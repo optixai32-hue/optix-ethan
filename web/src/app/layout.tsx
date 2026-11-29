@@ -12,12 +12,7 @@ import {
   WebVitals,
 } from "@/lib/analytics/shared";
 import Script from "next/script";
-import {
-  Bricolage_Grotesque,
-  Instrument_Sans,
-  JetBrains_Mono,
-  Source_Serif_4,
-} from "next/font/google";
+import { Bricolage_Grotesque, JetBrains_Mono } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { TooltipProvider } from "@radix-ui/react-tooltip";
 import StatsOverlayLoader from "@/components/dev/StatsOverlayLoader";
@@ -34,39 +29,14 @@ import { DirectionProvider } from "@radix-ui/react-direction";
 import { cookies } from "next/headers";
 import { htmlDirForLocale, messageLocale, type HtmlDir } from "@/i18n/config";
 
-// Claude-style typography system, three roles (font FAMILIES only — every
-// size / weight / line-height / letter-spacing token is untouched):
-//   --font-anthropic-sans  → the whole application UI (body default, the
-//     font-hanken/font-sans utilities and every Opal text preset resolve
-//     through the legacy aliases below)
-//   --font-chat-message   → chat message text (Bricolage Grotesque): AI
-//     replies and user questions, via custom-code-styles.css
-//   --font-anthropic-serif → other prose outside chat
-//   --font-anthropic-mono  → code blocks, inline code, terminal output
-//     (the font-mono utility + pre/code in chat)
-//
-// The Anthropic brand fonts themselves are proprietary, so licensed
-// equivalents are loaded here:
-//   Instrument Sans  ≈ Styrene B  (Anthropic Sans)
-//   Source Serif 4   ≈ Tiempos    (Anthropic Serif)
-//   JetBrains Mono   ≈ Söhne Mono (Anthropic Mono)
+// Typography system: Bricolage Grotesque is the sans-serif for the whole
+// interface (body, Opal presets and chat messages). Only code keeps a mono
+// stack. Every size / weight / line-height / letter-spacing token is untouched.
 //
 // No generic at the end of any fallback list: the generic comes last in
 // the composed --font-* variables on <html> below, after the per-locale
 // CJK tail (--font-cjk-sans, defined in globals.css). A generic here
 // would sit before the CJK fonts and swallow every CJK codepoint.
-const anthropicSans = Instrument_Sans({
-  subsets: ["latin"],
-  display: "swap",
-  fallback: ["-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto"],
-});
-
-const anthropicSerif = Source_Serif_4({
-  subsets: ["latin"],
-  display: "swap",
-  fallback: ["Georgia", "Times New Roman", "Times"],
-});
-
 const anthropicMono = JetBrains_Mono({
   subsets: ["latin"],
   display: "swap",
@@ -80,7 +50,7 @@ const anthropicMono = JetBrains_Mono({
   ],
 });
 
-// Chat messages (AI replies and user questions) use the same clean sans-serif.
+// The single clean sans-serif used across the whole interface.
 const bricolageGrotesque = Bricolage_Grotesque({
   subsets: ["latin"],
   display: "swap",
@@ -136,8 +106,8 @@ export default async function Layout({ children }: LayoutProps) {
       // design tokens.
       style={
         {
-          "--font-anthropic-sans": `${anthropicSans.style.fontFamily}, var(--font-cjk-sans), sans-serif`,
-          "--font-anthropic-serif": `${anthropicSerif.style.fontFamily}, var(--font-cjk-sans), serif`,
+          "--font-anthropic-sans": `${bricolageGrotesque.style.fontFamily}, var(--font-cjk-sans), sans-serif`,
+          "--font-anthropic-serif": `${bricolageGrotesque.style.fontFamily}, var(--font-cjk-sans), sans-serif`,
           "--font-anthropic-mono": `${anthropicMono.style.fontFamily}, var(--font-cjk-sans), monospace`,
           "--font-chat-message": `${bricolageGrotesque.style.fontFamily}, var(--font-cjk-sans), sans-serif`,
           "--font-hanken-grotesk": `var(--font-anthropic-sans)`,
