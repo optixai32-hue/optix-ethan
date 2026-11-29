@@ -74,7 +74,7 @@ describe("availableBuiltInDescriptors", () => {
     ]);
   });
 
-  it("hides configured Onyx-managed built-ins", () => {
+  it("hides configured Nelth-IA-managed built-ins", () => {
     const available = availableBuiltInDescriptors(ALL_DESCRIPTORS, [
       configuredApp("GMAIL", { is_onyx_managed: true }),
     ]);

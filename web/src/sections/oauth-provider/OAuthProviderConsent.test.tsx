@@ -9,10 +9,10 @@ jest.mock("@/lib/oauth-provider/api", () => ({
 const submit = jest.mocked(submitOAuthProviderConsent);
 const requestId = "a".repeat(43);
 const details = {
-  client_name: "Onyx test client",
+  client_name: "Nelth-IA test client",
   redirect_origin: "http://127.0.0.1:9876",
   account_email: "user@example.com",
-  workspace_name: "Onyx workspace",
+  workspace_name: "Nelth-IA workspace",
   scopes: ["read:search"],
   csrf_token: "c".repeat(43),
 };
@@ -34,7 +34,7 @@ test.each(["allow", "deny"] as const)(
 
     render(<OAuthProviderConsent requestId={requestId} userId="owner" />);
 
-    await screen.findByText("Allow Onyx test client to search Onyx?");
+    await screen.findByText("Allow Nelth-IA test client to search Nelth-IA?");
     expect(submit).not.toHaveBeenCalled();
     await user.click(
       screen.getByRole("button", {
@@ -105,6 +105,6 @@ test("renders client-supplied names as text", async () => {
     <OAuthProviderConsent requestId={requestId} userId="owner" />
   );
 
-  await screen.findByText("Allow <img src=x onerror=alert(1)> to search Onyx?");
+  await screen.findByText("Allow <img src=x onerror=alert(1)> to search Nelth-IA?");
   expect(container.querySelector("img")).toBeNull();
 });

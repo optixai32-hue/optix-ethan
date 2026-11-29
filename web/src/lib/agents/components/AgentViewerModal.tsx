@@ -281,7 +281,7 @@ export function AgentViewerModal({ agent, onClose }: AgentViewerModalProps) {
             )}
             <Content
               icon={SvgUser}
-              title={agent.owner?.email ?? "Onyx"}
+              title={agent.owner?.email ?? "Nelth-IA"}
               sizePreset="main-ui"
               variant="body"
               color="muted"

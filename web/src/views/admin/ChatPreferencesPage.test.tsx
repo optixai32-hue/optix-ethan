@@ -60,7 +60,7 @@ const settings: AppSettings = {
   query_history_type: QueryHistoryType.NORMAL,
   company_name: "Example team",
   enterprise: null,
-  appName: "Onyx",
+  appName: "Nelth-IA",
   logoUrl: null,
   vectorDbEnabled: false,
   isLoading: false,

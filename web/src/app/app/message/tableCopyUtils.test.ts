@@ -72,7 +72,7 @@ describe("tableToCopyContent", () => {
       [
         "| Tool | Site |",
         "| --- | --- |",
-        "| Onyx | [Home](https://onyx.app/home) |",
+        "| Nelth-IA | [Home](https://onyx.app/home) |",
         "| Bare | https://example.com |",
       ].join("\n")
     );
@@ -83,7 +83,7 @@ describe("tableToCopyContent", () => {
     expect(html).toContain(
       '<a href="https://example.com">https://example.com</a>'
     );
-    expect(tsv).toContain("Onyx\tHome (https://onyx.app/home)");
+    expect(tsv).toContain("Nelth-IA\tHome (https://onyx.app/home)");
     expect(tsv).toContain("Bare\thttps://example.com");
   });
 
@@ -147,7 +147,7 @@ describe("tableToCopyContent", () => {
       [
         "| Logo | Linked |",
         "| --- | --- |",
-        "| ![Onyx logo](https://onyx.app/logo.png) | [![Docs badge](https://onyx.app/badge.svg)](https://docs.onyx.app) |",
+        "| ![Nelth-IA logo](https://onyx.app/logo.png) | [![Docs badge](https://onyx.app/badge.svg)](https://docs.onyx.app) |",
         "| ![Inline chart](data:image/png;base64,AAAA) | [![Local](/api/chat/file/img)](/api/chat/file/img) |",
       ].join("\n")
     );
@@ -156,10 +156,10 @@ describe("tableToCopyContent", () => {
 
     expect(tsv).toBe(
       "Logo\tLinked\n" +
-        "Onyx logo\tDocs badge (https://docs.onyx.app)\n" +
+        "Nelth-IA logo\tDocs badge (https://docs.onyx.app)\n" +
         "Inline chart\tLocal"
     );
-    expect(html).toContain("<td>Onyx logo</td>");
+    expect(html).toContain("<td>Nelth-IA logo</td>");
     expect(html).toContain('<a href="https://docs.onyx.app">Docs badge</a>');
     expect(html).not.toContain("<img");
     expect(html).not.toContain("data:");

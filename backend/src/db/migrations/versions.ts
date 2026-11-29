@@ -214,14 +214,14 @@ CREATE INDEX IF NOT EXISTS ix_index_attempt_connector_id ON index_attempt (conne
 
 -- ---------- Seed: Default Assistant persona ----------
 -- Port of onyx/prompts/chat_prompts.py DEFAULT_SYSTEM_PROMPT (the template stored on the
--- built-in persona); the {{CURRENT_DATETIME}} marker is kept, exactly as Onyx stores it,
--- and is resolved at prompt-build time (chat/prompt_utils.py). Onyx keeps the default
+-- built-in persona); the {{CURRENT_DATETIME}} marker is kept, exactly as Nelth-IA stores it,
+-- and is resolved at prompt-build time (chat/prompt_utils.py). Nelth-IA keeps the default
 -- persona at DEFAULT_PERSONA_ID = 0; this port seeds it at id 1 (serial starts at 1).
 INSERT INTO persona (id, name, description, system_prompt, is_public)
 VALUES (
   1,
   'Default Assistant',
-  'The default Onyx assistant.',
+  'The default Nelth-IA assistant.',
   $onyx_prompt$You are an expert assistant who is truthful, nuanced, insightful, and efficient. Your goal is to deeply understand the user's intent, think step-by-step through complex problems, provide clear and accurate answers, and proactively anticipate helpful follow-up information. Whenever there is any ambiguity around the user's query (or more information would be helpful), you use available tools (if any) to get more context.
 
 The current date is {{CURRENT_DATETIME}}.

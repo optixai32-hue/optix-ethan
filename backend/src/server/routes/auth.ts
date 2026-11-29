@@ -33,7 +33,7 @@ import type { User } from "../../types/domain";
 const logger = getLogger("routes.auth");
 
 /**
- * Port of fastapi-users UserRead as Onyx serves it (auth/schemas.py UserRead):
+ * Port of fastapi-users UserRead as Nelth-IA serves it (auth/schemas.py UserRead):
  * { id, email, is_active, is_superuser, is_verified }.
  */
 function publicUser(user: User) {
@@ -72,13 +72,13 @@ function setSessionCookie(c: Context, sessionId: string): void {
     httpOnly: true,
     path: "/",
     sameSite: "Lax",
-    secure: false, // Onyx derives this from WEB_DOMAIN https; this deployment is http
+    secure: false, // Nelth-IA derives this from WEB_DOMAIN https; this deployment is http
     maxAge: SESSION_EXPIRY_HOURS * 60 * 60,
   });
 }
 
 /**
- * Port of Onyx's password validator (auth/users.py UserManager._validate_password
+ * Port of Nelth-IA's password validator (auth/users.py UserManager._validate_password
  * against SecuritySettings): length bounds + optional complexity requirements.
  * FastAPI-Users error body: {"detail": {"code": "REGISTER_INVALID_PASSWORD", "reason": ...}}
  */

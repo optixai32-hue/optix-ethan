@@ -51,7 +51,7 @@ export const INDEXING_EMBEDDING_MODEL =
 export const INDEXING_EMBEDDING_DIM = Number(process.env.ONYX_EMBEDDING_DIM ?? 384);
 export const INDEXING_BATCH_SIZE = Number(process.env.ONYX_INDEXING_BATCH_SIZE ?? 32);
 
-// Chunking (port of Onyx chunking settings)
+// Chunking (port of Nelth-IA chunking settings)
 export const DEFAULT_CHUNK_SIZE = Number(process.env.ONYX_CHUNK_SIZE ?? 512); // tokens
 export const DEFAULT_CHUNK_OVERLAP = Number(process.env.ONYX_CHUNK_OVERLAP ?? 76); // tokens
 export const CHUNK_MAX_TOKENS_HARD = DEFAULT_CHUNK_SIZE + 100;

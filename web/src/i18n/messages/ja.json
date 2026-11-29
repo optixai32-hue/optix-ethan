@@ -1,8 +1,8 @@
 {
   "mcpOAuth": {
     "consent": {
-      "title": "Onyx に接続",
-      "request": "{clientName} に Onyx の検索を許可しますか？",
+      "title": "Nelth-IA に接続",
+      "request": "{clientName} に Nelth-IA の検索を許可しますか？",
       "account": "ログイン中: {email}",
       "workspace": "ワークスペース: {workspaceName}",
       "appAddress": "アプリのアドレス: {origin}",
@@ -16,13 +16,13 @@
       "signInRequired": "このアプリを認可するにはログインしてください。",
       "signIn": "ログイン",
       "forbidden": "このアプリを認可できません。ワークスペース管理者にお問い合わせください。",
-      "loadFailed": "Onyx はこのリクエストを読み込めませんでした。もう一度お試しください。",
+      "loadFailed": "Nelth-IA はこのリクエストを読み込めませんでした。もう一度お試しください。",
       "retry": "再試行"
     },
     "connections": {
       "cancel": "キャンセル",
       "title": "接続済みアプリ",
-      "description": "Onyx の検索を許可したアプリです。",
+      "description": "Nelth-IA の検索を許可したアプリです。",
       "empty": "接続済みアプリはありません。",
       "loading": "接続済みアプリを読み込み中...",
       "expires": "有効期限: {date}",
@@ -32,7 +32,7 @@
       "failed": "アプリの接続を解除できませんでした。もう一度お試しください。",
       "loadFailed": "接続済みアプリを読み込めませんでした。",
       "confirmTitle": "{clientName} の接続を解除しますか？",
-      "confirmDescription": "このアプリは Onyx にアクセスできなくなります。後で再接続できます。"
+      "confirmDescription": "このアプリは Nelth-IA にアクセスできなくなります。後で再接続できます。"
     }
   },
   "accountPopover": {
@@ -171,7 +171,7 @@
         "planNote": "グループアクセスにはBusinessプランが必要です。"
       },
       "defaultChat": {
-        "title": "Onyx のデフォルトチャットで利用可能"
+        "title": "Nelth-IA のデフォルトチャットで利用可能"
       }
     },
     "addOpenApiModal": {
@@ -1245,7 +1245,7 @@
       "decisionModel": {
         "title": "判断モデル",
         "openAiDecisionsModelName": "OpenAI Decisions (GPT-6 Luna)",
-        "description": "今後の分類・レビュー機能に使用するモデルを選択します。Onyx はまだこのモデルを使用しません。",
+        "description": "今後の分類・レビュー機能に使用するモデルを選択します。Nelth-IA はまだこのモデルを使用しません。",
         "clear": "解除",
         "notConfigured": "未設定",
         "saveFailed": "判断モデルを更新できませんでした"
@@ -2024,7 +2024,7 @@
           "label": "ライセンスキーの有効期限が切れています"
         },
         "keyField": {
-          "description": "Onyx から受け取ったライセンスキーを貼り付けるか、ファイルを添付してください。",
+          "description": "Nelth-IA から受け取ったライセンスキーを貼り付けるか、ファイルを添付してください。",
           "title": "ライセンスキー"
         },
         "updateKey": {
@@ -3266,7 +3266,7 @@
         },
         "organizationLinks": {
           "label": "組織リンクを公開として扱う",
-          "description": "組織全体のリンクで共有されたファイルをすべての Onyx ユーザーに表示します。"
+          "description": "組織全体のリンクで共有されたファイルをすべての Nelth-IA ユーザーに表示します。"
         },
         "authorityHost": {
           "label": "機関ホスト",
@@ -3287,7 +3287,7 @@
           "label": "プロジェクト",
           "description": "インデックスする Linear のプロジェクト名または URL。空のままにすると、すべてのプロジェクトをインデックスします。チームも設定した場合、イシューは両方に一致する必要があります。"
         },
-        "syncNotice": "インデックスするすべてのプライベートチームに所属するワークスペースメンバー（ゲストではなく）として接続してください。接続ユーザーが所属していないプライベートチームは Onyx からは見えません。パブリックチームのイシューはワークスペースの全メンバーが、プライベートまたは制限付きチームのイシューはそのメンバーが検索できます。"
+        "syncNotice": "インデックスするすべてのプライベートチームに所属するワークスペースメンバー（ゲストではなく）として接続してください。接続ユーザーが所属していないプライベートチームは Nelth-IA からは見えません。パブリックチームのイシューはワークスペースの全メンバーが、プライベートまたは制限付きチームのイシューはそのメンバーが検索できます。"
       },
       "add": {
         "authorizeButton": {
@@ -3763,7 +3763,7 @@
             },
             "treat_link_access_as_public": {
               "label": "リンクアクセスを公開として扱う",
-              "description": "権限同期を使用する場合のみ有効です。オンにすると、リンクアクセスが「リンクを知っている全員」またはサインイン済みユーザー向けのルールになっている録画は、すべての Onyx ユーザーに表示され、ドメイン向けのルールの場合はそのドメインのユーザーに表示されます。オフにすると、Zoom は「アクセス権のあるユーザー」に誰が含まれるかを返せないため、すべての文字起こしは録画の所有者のみに表示されます。"
+              "description": "権限同期を使用する場合のみ有効です。オンにすると、リンクアクセスが「リンクを知っている全員」またはサインイン済みユーザー向けのルールになっている録画は、すべての Nelth-IA ユーザーに表示され、ドメイン向けのルールの場合はそのドメインのユーザーに表示されます。オフにすると、Zoom は「アクセス権のあるユーザー」に誰が含まれるかを返せないため、すべての文字起こしは録画の所有者のみに表示されます。"
             },
             "plan_tier": {
               "label": "Zoom プラン",
@@ -3876,7 +3876,7 @@
             },
             "everything": {
               "label": "すべてをインデックス",
-              "description": "Onyx は、オーナー {owner} について見つかったすべてのリポジトリをインデックスします。"
+              "description": "Nelth-IA は、オーナー {owner} について見つかったすべてのリポジトリをインデックスします。"
             },
             "include_prs": {
               "label": "プルリクエストを含める",
@@ -3977,7 +3977,7 @@
             },
             "workspace_tab": {
               "label": "ワークスペース内のすべてのリポジトリをインデックスします",
-              "description": "Onyx は、選択したアカウントが読み取れるワークスペース内のすべてのリポジトリをインデックスします。対象を絞るには、別のタブを選択してください。"
+              "description": "Nelth-IA は、選択したアカウントが読み取れるワークスペース内のすべてのリポジトリをインデックスします。対象を絞るには、別のタブを選択してください。"
             }
           }
         },
@@ -4009,8 +4009,8 @@
             "include_shared_drives": {
               "label": "共有ドライブを含める",
               "description": {
-                "oauth": "アクセス権のある共有ドライブ内のすべてをインデックスすることを Onyx に許可します。",
-                "serviceAccount": "組織の共有ドライブ内のすべてをインデックスすることを Onyx に許可します。"
+                "oauth": "アクセス権のある共有ドライブ内のすべてをインデックスすることを Nelth-IA に許可します。",
+                "serviceAccount": "組織の共有ドライブ内のすべてをインデックスすることを Nelth-IA に許可します。"
               }
             },
             "include_my_drives": {
@@ -4019,12 +4019,12 @@
                 "serviceAccount": "全員のマイドライブを含める"
               },
               "description": {
-                "oauth": "マイドライブ内のすべてをインデックスすることを Onyx に許可します。",
-                "serviceAccount": "全員のマイドライブ内のすべてをインデックスすることを Onyx に許可します。"
+                "oauth": "マイドライブ内のすべてをインデックスすることを Nelth-IA に許可します。",
+                "serviceAccount": "全員のマイドライブ内のすべてをインデックスすることを Nelth-IA に許可します。"
               }
             },
             "include_files_shared_with_me": {
-              "description": "あなたと共有されているすべてのファイルをインデックスすることを Onyx に許可します。",
+              "description": "あなたと共有されているすべてのファイルをインデックスすることを Nelth-IA に許可します。",
               "label": "あなたと共有されているすべてのファイルを含める"
             },
             "shared_drive_urls": {
@@ -4048,7 +4048,7 @@
             },
             "exclude_domain_link_only": {
               "label": "ドメイン内リンクのみのファイルを非表示にする",
-              "description": "有効にすると、Onyx は広範囲(ドメイン全体または公開)に共有されていても、アクセスにリンクが必要なファイルをスキップします。"
+              "description": "有効にすると、Nelth-IA は広範囲(ドメイン全体または公開)に共有されていても、アクセスにリンクが必要なファイルをスキップします。"
             }
           }
         },
@@ -4100,7 +4100,7 @@
             },
             "everything": {
               "label": "すべてをインデックス",
-              "description": "Onyx は、選択したアカウントがアクセスできるすべてのスペースとページをインデックスします。"
+              "description": "Nelth-IA は、選択したアカウントがアクセスできるすべてのスペースとページをインデックスします。"
             },
             "space": {
               "label": "スペース",
@@ -4121,7 +4121,7 @@
             },
             "cql_query": {
               "label": "CQL クエリ",
-              "description": "ページのみを返します。タイプフィルターは `type=page` のみにしてください。\n並べ替えと日付フィルターは避けてください。`order by` や `lastModified` は Onyx 独自のクエリを壊します。 [CQL リファレンス](https://developer.atlassian.com/server/confluence/advanced-searching-using-cql/)",
+              "description": "ページのみを返します。タイプフィルターは `type=page` のみにしてください。\n並べ替えと日付フィルターは避けてください。`order by` や `lastModified` は Nelth-IA 独自のクエリを壊します。 [CQL リファレンス](https://developer.atlassian.com/server/confluence/advanced-searching-using-cql/)",
               "testButton": {
                 "label": "クエリをテスト"
               },
@@ -4155,7 +4155,7 @@
             },
             "everything": {
               "label": "アカウントが読み取れるすべての課題をインデックスします",
-              "description": "Onyx は、選択したアカウントが読み取れるすべてのプロジェクトのすべての課題をインデックスします。対象を絞るには、別のタブを選択してください。"
+              "description": "Nelth-IA は、選択したアカウントが読み取れるすべてのプロジェクトのすべての課題をインデックスします。対象を絞るには、別のタブを選択してください。"
             },
             "project_key": {
               "label": "プロジェクトキー",
@@ -4187,7 +4187,7 @@
             },
             "requested_objects": {
               "label": "対象オブジェクト",
-              "description": "インデックスする Salesforce オブジェクトタイプを指定します。不明な場合はオブジェクトを指定しなければ、Onyx はデフォルトで 'Account' をインデックスします。\n\nヒント: オブジェクト名は単数形で指定してください(例: 'Opportunities' ではなく 'Opportunity')。"
+              "description": "インデックスする Salesforce オブジェクトタイプを指定します。不明な場合はオブジェクトを指定しなければ、Nelth-IA はデフォルトで 'Account' をインデックスします。\n\nヒント: オブジェクト名は単数形で指定してください(例: 'Opportunities' ではなく 'Opportunity')。"
             },
             "custom_query_config": {
               "label": "カスタムクエリ設定",
@@ -4200,7 +4200,7 @@
           "fields": {
             "sites": {
               "label": "サイト",
-              "description": "- サイトを指定しない場合、組織内のすべてのサイトがインデックスされます(`Sites.Read.All` 権限が必要)。\n- たとえば `https://onyxai.sharepoint.com/sites/support` を指定すると、このサイトのみがインデックスされます。\n- たとえば `https://onyxai.sharepoint.com/sites/support/subfolder` を指定すると、このフォルダーのみがインデックスされます。\n- ユーザーの個人サイトをインデックスするには、[OneDrive コネクター]({docsAdminsPath}/connectors/official/onedrive)を使用してください。\n- サイトの指定は現在、英語、スペイン語、ドイツ語を使用する SharePoint インスタンスで動作します。他の言語への対応が必要な場合は、Onyx チームにお問い合わせください。"
+              "description": "- サイトを指定しない場合、組織内のすべてのサイトがインデックスされます(`Sites.Read.All` 権限が必要)。\n- たとえば `https://onyxai.sharepoint.com/sites/support` を指定すると、このサイトのみがインデックスされます。\n- たとえば `https://onyxai.sharepoint.com/sites/support/subfolder` を指定すると、このフォルダーのみがインデックスされます。\n- ユーザーの個人サイトをインデックスするには、[OneDrive コネクター]({docsAdminsPath}/connectors/official/onedrive)を使用してください。\n- サイトの指定は現在、英語、スペイン語、ドイツ語を使用する SharePoint インスタンスで動作します。他の言語への対応が必要な場合は、Nelth-IA チームにお問い合わせください。"
             },
             "include_site_documents": {
               "label": "ドキュメントをインデックス",
@@ -4212,7 +4212,7 @@
             },
             "treat_sharing_link_as_public": {
               "label": "共有リンクを公開として扱う",
-              "description": "有効にすると、共有リンク(匿名または組織全体)があるドキュメントは公開(すべての Onyx ユーザーに表示)として扱われます。無効にすると、明示的なロールが割り当てられたユーザーとグループのみがドキュメントを閲覧できます。"
+              "description": "有効にすると、共有リンク(匿名または組織全体)があるドキュメントは公開(すべての Nelth-IA ユーザーに表示)として扱われます。無効にすると、明示的なロールが割り当てられたユーザーとグループのみがドキュメントを閲覧できます。"
             },
             "excluded_sites": {
               "label": "除外するサイト",
@@ -4281,7 +4281,7 @@
             },
             "mailbox_groups": {
               "label": "メールボックスグループ",
-              "description": "Entra グループの表示名またはオブジェクト ID。ネストされたグループのメンバーを含め、すべてのメンバーのメールボックスがインデックスされるため、テナントを Onyx を使用するユーザーに限定できます。GroupMember.Read.All アプリケーション権限が必要です。"
+              "description": "Entra グループの表示名またはオブジェクト ID。ネストされたグループのメンバーを含め、すべてのメンバーのメールボックスがインデックスされるため、テナントを Nelth-IA を使用するユーザーに限定できます。GroupMember.Read.All アプリケーション権限が必要です。"
             },
             "include_attachments": {
               "description": "ファイル添付のテキストをインデックスします。インライン画像、ネストされたアイテム、クラウドリンクはスキップされます。"
@@ -4343,7 +4343,7 @@
             },
             "everything_description": {
               "label": "アカウントが読み取れるすべてのスペースをインデックスします",
-              "description": "Onyx は、選択したアカウントが読み取れるすべてのスペースのすべてのページをインデックスします。対象を絞るには、別のタブを選択してください。"
+              "description": "Nelth-IA は、選択したアカウントが読み取れるすべてのスペースのすべてのページをインデックスします。対象を絞るには、別のタブを選択してください。"
             },
             "spaces": {
               "label": "スペース ID",
@@ -4784,7 +4784,7 @@
             },
             "everything_description": {
               "label": "トークンが読み取れるすべてのベースをインデックスします",
-              "description": "Onyx は、API トークンが読み取れるすべてのベースとテーブルを検出してインデックスします。対象を絞るには、別のタブを選択してください。"
+              "description": "Nelth-IA は、API トークンが読み取れるすべてのベースとテーブルを検出してインデックスします。対象を絞るには、別のタブを選択してください。"
             },
             "airtable_url": {
               "label": "Airtable の URL",
@@ -4824,7 +4824,7 @@
             },
             "everything": {
               "label": "アカウントが読み取れるすべてのスポットをインデックスします",
-              "description": "Onyx は、選択したアカウントが読み取れるすべてのスポットをインデックスします。対象を絞るには、別のタブを選択してください。"
+              "description": "Nelth-IA は、選択したアカウントが読み取れるすべてのスポットをインデックスします。対象を絞るには、別のタブを選択してください。"
             }
           }
         },
@@ -4974,7 +4974,7 @@
         "title": "ユーザーが見つかりません"
       },
       "header": {
-        "description": "Onyx のエージェント型アプリビルダーである Craft を使えるユーザーを管理します。",
+        "description": "Nelth-IA のエージェント型アプリビルダーである Craft を使えるユーザーを管理します。",
         "title": "アクセス"
       },
       "perUserAccess": {
@@ -5005,7 +5005,7 @@
         }
       },
       "unavailable": {
-        "description": "Craft はデプロイごとに Onyx が有効にします。利用するには、Onyx の担当者にお問い合わせください。",
+        "description": "Craft はデプロイごとに Nelth-IA が有効にします。利用するには、Nelth-IA の担当者にお問い合わせください。",
         "title": "このデプロイでは Craft を利用できません"
       },
       "usersLoadError": {
@@ -5085,7 +5085,7 @@
         "label": "Craft で試す"
       },
       "unavailable": {
-        "description": "Craft はデプロイごとに Onyx が有効にします。利用するには、Onyx の担当者にお問い合わせください。",
+        "description": "Craft はデプロイごとに Nelth-IA が有効にします。利用するには、Nelth-IA の担当者にお問い合わせください。",
         "title": "このデプロイでは Craft を利用できません"
       }
     },
@@ -5782,7 +5782,7 @@
         "title": "ログをエクスポート"
       },
       "header": {
-        "description": "サーバーログファイルのzipをダウンロードして、Onyxサポートスレッドに添付できます。"
+        "description": "サーバーログファイルのzipをダウンロードして、Nelth-IAサポートスレッドに添付できます。"
       },
       "receipt": {
         "duplicateHost": {
@@ -6272,7 +6272,7 @@
           "placeholder": "コスト上限",
           "unit": "(USD)"
         },
-        "disabledTooltip": "token レート制限は [Onyx の Enterprise 版](/admin/billing) でのみ利用できます。",
+        "disabledTooltip": "token レート制限は [Nelth-IA の Enterprise 版](/admin/billing) でのみ利用できます。",
         "section": {
           "description": "このグループが指定期間内に使用できる token 数を制限します。",
           "title": "Token レート制限"
@@ -6759,7 +6759,7 @@
     "indexSettings": {
       "advanced": {
         "title": "詳細オプション",
-        "description": "これらの設定は、{appName} が検索でドキュメントの権限を適用する効率を変更します。各ユーザーが閲覧できるドキュメントは変わりません。Onyx チームからの明示的な指示がない限り、変更しないでください。"
+        "description": "これらの設定は、{appName} が検索でドキュメントの権限を適用する効率を変更します。各ユーザーが閲覧できるドキュメントは変わりません。Nelth-IA チームからの明示的な指示がない限り、変更しないでください。"
       },
       "actions": {
         "applyForward": {
@@ -6848,7 +6848,7 @@
           "label": "または"
         },
         "quantizationOnly": {
-          "description": "変更されたのはベクトル量子化のみのため、Onyx は保存済みのベクトルからインデックスを再構築し、再埋め込みは行いません。完全な再インデックスよりはるかに高速です。",
+          "description": "変更されたのはベクトル量子化のみのため、Nelth-IA は保存済みのベクトルからインデックスを再構築し、再埋め込みは行いません。完全な再インデックスよりはるかに高速です。",
           "title": "インデックスを再構築します。"
         },
         "reindex": {
@@ -6860,7 +6860,7 @@
         }
       },
       "cloudDisabled": {
-        "tooltip": "この設定は Onyx Cloud が管理します。"
+        "tooltip": "この設定は Nelth-IA Cloud が管理します。"
       },
       "contextualModel": {
         "description": "このモデルはチャンクのコンテキストを生成するために使用します。",
@@ -6877,7 +6877,7 @@
       },
       "embeddingModel": {
         "cloudManaged": {
-          "title": "embedding モデルと関連設定は Onyx Cloud が管理します。"
+          "title": "embedding モデルと関連設定は Nelth-IA Cloud が管理します。"
         },
         "description": "{appName} はこのモデルを使用して、検索と取得のためにドキュメントをエンコードします。",
         "title": "Embedding モデル"
@@ -7032,7 +7032,7 @@
         }
       },
       "modelPicker": {
-        "cpuEstimateHint": "CPUの速度は目安で、ハードウェアと文書サイズによって異なります。推奨RAMは読み込んだモデル1つ分であり、Onyx全体の必要量ではありません。再インデックス時は追加のメモリを確保してください。",
+        "cpuEstimateHint": "CPUの速度は目安で、ハードウェアと文書サイズによって異なります。推奨RAMは読み込んだモデル1つ分であり、Nelth-IA全体の必要量ではありません。再インデックス時は追加のメモリを確保してください。",
         "addCustomModel": {
           "label": "カスタムモデルを追加"
         },
@@ -7092,7 +7092,7 @@
         },
         "copyTitle": "インデックスを再構築しています…",
         "description": {
-          "copy": "Onyx は保存済みのベクトルからインデックスを再構築しています。再埋め込みは行いません。再埋め込みよりはるかに高速です。",
+          "copy": "Nelth-IA は保存済みのベクトルからインデックスを再構築しています。再埋め込みは行いません。再埋め込みよりはるかに高速です。",
           "withModel": "再インデックスの進行に合わせて、新しい embedding 設定 (**{model}**) を適用しています。コーパスの規模によっては **数時間から数日** かかることがあります。",
           "withoutModel": "再インデックスの進行に合わせて、新しい embedding 設定を適用しています。コーパスの規模によっては **数時間から数日** かかることがあります。"
         },
@@ -8028,7 +8028,7 @@
         },
         "requestSentBody": "参加リクエストを送信しました。{domain} の管理者が承認するまで、自分のチームで操作を試すことができます。",
         "tryOnyxButton": {
-          "label": "待っている間に Onyx を試す"
+          "label": "待っている間に Nelth-IA を試す"
         }
       },
       "newTenant": {
@@ -8841,7 +8841,7 @@
         }
       },
       "liteModeNotice": {
-        "description": "このデプロイでは Onyx Lite が動作しています。ベクトルデータベースがないため、コネクターとドキュメントのインデックス作成は無効で、何もインデックスされません。データソースを接続してドキュメントをインデックスするには、Onyx を **Standard モード** でデプロイしてください。開始するには [デプロイガイド]({docsUrl}) を参照してください。",
+        "description": "このデプロイでは Nelth-IA Lite が動作しています。ベクトルデータベースがないため、コネクターとドキュメントのインデックス作成は無効で、何もインデックスされません。データソースを接続してドキュメントをインデックスするには、Nelth-IA を **Standard モード** でデプロイしてください。開始するには [デプロイガイド]({docsUrl}) を参照してください。",
         "title": "Lite モードではインデックス作成を利用できません"
       },
       "providerCard": {
@@ -9130,7 +9130,7 @@
           "item": "OnyxBot にダイレクトメッセージを送ると、Web UI と同じように検索できます。"
         },
         "docsPrompt": {
-          "text": "Onyx のドキュメントにある<link>ガイド</link>に沿って始めてください。"
+          "text": "Nelth-IA のドキュメントにある<link>ガイド</link>に沿って始めてください。"
         },
         "documentSets": {
           "item": "質問が投稿されるチャンネルに応じて、OnyxBot が回答に使用するドキュメントセットを選べます。"
@@ -9673,7 +9673,7 @@
         "label": "初回訪問時のポップアップ通知"
       },
       "appName": {
-        "description": "この名前はアプリ全体に表示され、UI内の「Onyx」を置き換えます。",
+        "description": "この名前はアプリ全体に表示され、UI内の「Nelth-IA」を置き換えます。",
         "label": "アプリケーションの表示名"
       },
       "chatFooter": {
@@ -9699,7 +9699,7 @@
         "label": "あいさつメッセージ"
       },
       "helpLink": {
-        "description": "Onyxのドキュメントに加えて、ユーザーメニューにカスタムヘルプリンクを追加します。",
+        "description": "Nelth-IAのドキュメントに加えて、ユーザーメニューにカスタムヘルプリンクを追加します。",
         "enterpriseTooltip": "カスタムヘルプリンクはEnterpriseプランの機能です。",
         "label": "カスタムヘルプリンク"
       },
@@ -10015,7 +10015,7 @@
             "project": {
               "label": "プロジェクト名",
               "description": "トレースを記録する Braintrust のプロジェクト名。",
-              "placeholder": "Onyx"
+              "placeholder": "Nelth-IA"
             },
             "apiUrl": {
               "label": "API URL",
@@ -11551,7 +11551,7 @@
         "label": "新しい組織を作成"
       },
       "createTeamOption": {
-        "text": "新しい Onyx チームを作成する"
+        "text": "新しい Nelth-IA チームを作成する"
       },
       "differentEmailPrompt": {
         "text": "別のメールアドレスのアカウントをお持ちですか？"
@@ -11560,10 +11560,10 @@
         "title": "アカウントが見つかりません"
       },
       "inviteOption": {
-        "text": "既存の Onyx チームに招待してもらう"
+        "text": "既存の Nelth-IA チームに招待してもらう"
       },
       "notFound": {
-        "description": "お客様のアカウントが記録内に見つかりませんでした。Onyx を利用するには、次のいずれかが必要です："
+        "description": "お客様のアカウントが記録内に見つかりませんでした。Nelth-IA を利用するには、次のいずれかが必要です："
       },
       "signInLink": {
         "label": "サインイン"
@@ -11632,7 +11632,7 @@
         "description": "アカウントのアクセス制限または権限"
       },
       "cloudSupportPrompt": {
-        "text": "問題が解決しない場合は、Onyx チーム（<link>support@onyx.app</link>）までご連絡ください"
+        "text": "問題が解決しない場合は、Nelth-IA チーム（<link>support@onyx.app</link>）までご連絡ください"
       },
       "code": {
         "accessDenied": "ID プロバイダーによってアクセスが拒否されました。",
@@ -11932,7 +11932,7 @@
         "placeholder": "選択してください"
       },
       "referralQuestion": {
-        "label": "Onyx をどこでお知りになりましたか？"
+        "label": "Nelth-IA をどこでお知りになりましたか？"
       },
       "subtitle": {
         "text": "{appName} を始めましょう"
@@ -12052,7 +12052,7 @@
       },
       "modal": {
         "title": "ツールを接続",
-        "description": "Onyxでこれらのツールを使用するには、認証情報を追加してください。",
+        "description": "Nelth-IAでこれらのツールを使用するには、認証情報を追加してください。",
         "hint": "これらのツールを接続しなくてもチャットを続けられますが、エージェントの機能が制限される場合があります。"
       },
       "connect": {
@@ -14159,7 +14159,7 @@
         "alt": "ロゴ"
       },
       "poweredBy": {
-        "label": "Powered by Onyx"
+        "label": "Powered by Nelth-IA"
       }
     },
     "modelSelectors": {
@@ -14231,11 +14231,11 @@
       },
       "business": {
         "title": "ビジネスプラン",
-        "tooltip": "この機能は [Onyx の Business 版または Enterprise 版](/admin/billing) でのみ利用できます。"
+        "tooltip": "この機能は [Nelth-IA の Business 版または Enterprise 版](/admin/billing) でのみ利用できます。"
       },
       "enterprise": {
         "title": "エンタープライズプラン",
-        "tooltip": "この機能は [Onyx の Enterprise 版](/admin/billing) でのみ利用できます。"
+        "tooltip": "この機能は [Nelth-IA の Enterprise 版](/admin/billing) でのみ利用できます。"
       },
       "upgrade": {
         "label": "プランをアップグレード"
@@ -14415,8 +14415,8 @@
             "label": "名前"
           }
         },
-        "managedDescription": "Onyx が提供。エージェントに許可する操作を設定してください。",
-        "managedNote": "認証情報は Onyx が管理します。「権限」でアクションのポリシーを設定します。メンバーは「プラグイン」から接続します。",
+        "managedDescription": "Nelth-IA が提供。エージェントに許可する操作を設定してください。",
+        "managedNote": "認証情報は Nelth-IA が管理します。「権限」でアクションのポリシーを設定します。メンバーは「プラグイン」から接続します。",
         "saveButton": "保存"
       },
       "customApp": {
@@ -14497,7 +14497,7 @@
           "title": "まだ接続できるものがありません"
         },
         "header": {
-          "description": "Onyx Craft が作業中にコンテキストとして使えるツールを接続します。",
+          "description": "Nelth-IA Craft が作業中にコンテキストとして使えるツールを接続します。",
           "title": "アプリ"
         },
         "loading": {
@@ -14909,7 +14909,7 @@
       },
       "llmLocked": {
         "backToChatButton": "チャットに戻る",
-        "description": "Onyx Craft にはモデルプロバイダーが必要で、設定できるのは管理者のみです。管理者に Anthropic、OpenAI、または OpenRouter の接続を依頼してください。",
+        "description": "Nelth-IA Craft にはモデルプロバイダーが必要で、設定できるのは管理者のみです。管理者に Anthropic、OpenAI、または OpenRouter の接続を依頼してください。",
         "title": "LLM プロバイダーが必要です"
       },
       "llmSetup": {
@@ -17434,7 +17434,7 @@
     "disk": "OpenSearchのデータノードでディスク使用率が85%以上です。ディスクがいっぱいになるとインデックス作成が停止する可能性があります。",
     "jvmMemory": "OpenSearchのJVMメモリ使用率が複数回のチェックで85%を超えています。検索やインデックス作成が失敗する可能性があります。",
     "vectorMemory": "OpenSearchのベクトルメモリがほぼ満杯、または上限に達しています。検索やインデックス作成が失敗する可能性があります。",
-    "contact": "システム管理者、またはOnyxチーム（[support@onyx.app](mailto:support@onyx.app)）にお問い合わせください。",
+    "contact": "システム管理者、またはNelth-IAチーム（[support@onyx.app](mailto:support@onyx.app)）にお問い合わせください。",
     "stale": "最新のチェックを利用できません。この警告は最後に成功したチェックに基づいており、復旧は確認されていません。",
     "dismiss": "閉じる",
     "diskTitle": "ディスク容量",

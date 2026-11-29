@@ -7,7 +7,7 @@
  *   persona(id serial, name, description, system_prompt,
  *           llm_model_version_override, is_public, created_at, updated_at)
  *
- * Default persona policy: Onyx's DEFAULT_PERSONA_ID is 0
+ * Default persona policy: Nelth-IA's DEFAULT_PERSONA_ID is 0
  * (backend/onyx/configs/constants.py line 72); this port tries id 1 first
  * (the seeded default in onyx-ts), falls back to the first persona row, and
  * finally returns an in-memory default mirroring DEFAULT_SYSTEM_PROMPT

@@ -767,7 +767,7 @@ export async function processMessage(
           }
 
           // NOTE (upstream fidelity — llm_loop.py:929-945): there is NO forced
-          // retrieval step before the agent loop. Onyx offers the Search tool
+          // retrieval step before the agent loop. Nelth-IA offers the Search tool
           // to the model with tool_choice=AUTO and the model itself decides
           // when to search. A forced pre-search made every single turn show
           // "Searching internal documents" (even for greetings), burned one

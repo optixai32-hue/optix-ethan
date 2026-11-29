@@ -34,7 +34,7 @@ jest.mock("@/hooks/useVoiceStatus", () => ({
   useVoiceStatus: () => ({ sttEnabled: false }),
 }));
 jest.mock("@/lib/settings/hooks", () => ({
-  useSettings: () => ({ appName: "Onyx" }),
+  useSettings: () => ({ appName: "Nelth-IA" }),
 }));
 jest.mock("@/lib/position/hooks", () => ({
   useAppPosition: () => ({

@@ -89,7 +89,7 @@ const mockAppSettings: AppSettings = {
   image_analysis_max_size_mb: 20,
   hide_provider_grouping: false,
   enterprise: null,
-  appName: "Onyx",
+  appName: "Nelth-IA",
   logoUrl: null,
   vectorDbEnabled: false,
   isLoading: false,

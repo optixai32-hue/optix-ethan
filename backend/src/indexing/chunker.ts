@@ -19,7 +19,7 @@
 import { decode, encode } from "gpt-tokenizer";
 import { DEFAULT_CHUNK_OVERLAP, DEFAULT_CHUNK_SIZE } from "../configs/constants";
 
-/** Token count using the o200k_base tokenizer (BaseTokenizer.encode in Onyx). */
+/** Token count using the o200k_base tokenizer (BaseTokenizer.encode in Nelth-IA). */
 export function tokenizeCount(text: string): number {
   if (text.length === 0) return 0;
   return encode(text).length;
@@ -155,9 +155,9 @@ function splitOversized(
 }
 
 export interface ChunkOptions {
-  /** Max tokens per chunk (Onyx DOC_EMBEDDING_CONTEXT_SIZE / our DEFAULT_CHUNK_SIZE). */
+  /** Max tokens per chunk (Nelth-IA DOC_EMBEDDING_CONTEXT_SIZE / our DEFAULT_CHUNK_SIZE). */
   maxTokens?: number;
-  /** Overlap between windows of one oversized section (Onyx CHUNK_OVERLAP). */
+  /** Overlap between windows of one oversized section (Nelth-IA CHUNK_OVERLAP). */
   overlapTokens?: number;
 }
 
@@ -230,7 +230,7 @@ export interface SectionInput {
 
 export interface SectionedChunk {
   content: string;
-  /** Source link of the first section merged into this chunk (Onyx keeps
+  /** Source link of the first section merged into this chunk (Nelth-IA keeps
    *  per-offset link maps; the mini-service metadata carries the primary one). */
   link?: string;
 }

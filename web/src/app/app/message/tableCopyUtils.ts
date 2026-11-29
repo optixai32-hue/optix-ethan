@@ -51,7 +51,7 @@ function escapeHtml(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
-/** Absolute http(s)/mailto links only: app-relative links do not work outside Onyx. */
+/** Absolute http(s)/mailto links only: app-relative links do not work outside Nelth-IA. */
 function copyableHref(href: string | null): string | null {
   if (!href) return null;
   const safe = transformLinkUri(href);

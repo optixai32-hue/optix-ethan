@@ -212,7 +212,7 @@ function PreviewStart({
                 font="main-ui-action"
                 color="text-04"
               >
-                {applicationDisplayName || "Onyx"}
+                {applicationDisplayName || "Nelth-IA"}
               </OverflowText>
             )}
           </div>

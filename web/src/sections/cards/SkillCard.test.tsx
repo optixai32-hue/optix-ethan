@@ -10,7 +10,7 @@ jest.mock("@/providers/UserProvider", () => ({
 }));
 
 jest.mock("@/lib/settings/hooks", () => ({
-  useSettings: () => ({ appName: "Onyx" }),
+  useSettings: () => ({ appName: "Nelth-IA" }),
 }));
 
 function builtIn(

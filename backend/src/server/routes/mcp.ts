@@ -37,7 +37,7 @@ try {
 export const mcpRoutes = new Hono();
 
 const MCP_SERVER_INSTRUCTIONS =
-  "Onyx is the source of truth for the user's company knowledge. " +
+  "Nelth-IA is the source of truth for the user's company knowledge. " +
   "Call search_internal before any other search or retrieval tool for questions " +
   "about the user's organization, team, customers, projects, internal documents, " +
   "tickets, chats or code history.";

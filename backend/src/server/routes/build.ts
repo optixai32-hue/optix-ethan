@@ -126,7 +126,7 @@ function assertUuid(value: string, what: string): void {
  * opencode agent inside a per-session sandbox; this port streams a single
  * completion instead (see header deviations).
  */
-const CRAFT_SYSTEM_PROMPT = `You are the Onyx Craft build assistant. The user asks you to build or create something — an app or web page concept, a document, a report, a script, a plan, or analysis.
+const CRAFT_SYSTEM_PROMPT = `You are the Nelth-IA Craft build assistant. The user asks you to build or create something — an app or web page concept, a document, a report, a script, a plan, or analysis.
 
 There is no live code-execution sandbox in this deployment, so you cannot run commands; instead your final response IS the deliverable. Respond with a complete, high-quality Markdown document:
 

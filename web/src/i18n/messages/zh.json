@@ -1,8 +1,8 @@
 {
   "mcpOAuth": {
     "consent": {
-      "title": "连接到 Onyx",
-      "request": "允许 {clientName} 搜索 Onyx 吗？",
+      "title": "连接到 Nelth-IA",
+      "request": "允许 {clientName} 搜索 Nelth-IA 吗？",
       "account": "当前登录账号：{email}",
       "workspace": "工作区：{workspaceName}",
       "appAddress": "应用地址：{origin}",
@@ -16,13 +16,13 @@
       "signInRequired": "请登录以授权此应用。",
       "signIn": "登录",
       "forbidden": "你无法授权此应用。请联系工作区管理员。",
-      "loadFailed": "Onyx 无法加载此请求。请重试。",
+      "loadFailed": "Nelth-IA 无法加载此请求。请重试。",
       "retry": "重试"
     },
     "connections": {
       "cancel": "取消",
       "title": "已连接的应用",
-      "description": "你已允许搜索 Onyx 的应用。",
+      "description": "你已允许搜索 Nelth-IA 的应用。",
       "empty": "没有已连接的应用。",
       "loading": "正在加载已连接的应用...",
       "expires": "到期日期：{date}",
@@ -32,7 +32,7 @@
       "failed": "无法断开应用连接。请重试。",
       "loadFailed": "无法加载已连接的应用。",
       "confirmTitle": "断开 {clientName} 的连接吗？",
-      "confirmDescription": "此应用将失去对 Onyx 的访问权限。你可以稍后重新连接。"
+      "confirmDescription": "此应用将失去对 Nelth-IA 的访问权限。你可以稍后重新连接。"
     }
   },
   "accountPopover": {
@@ -171,7 +171,7 @@
         "planNote": "用户组访问需要 Business 套餐。"
       },
       "defaultChat": {
-        "title": "在默认 Onyx 聊天中可用"
+        "title": "在默认 Nelth-IA 聊天中可用"
       }
     },
     "addOpenApiModal": {
@@ -1245,7 +1245,7 @@
       "decisionModel": {
         "title": "决策模型",
         "openAiDecisionsModelName": "OpenAI 决策 (GPT-6 Luna)",
-        "description": "选择用于未来分类和审核功能的模型。Onyx 尚未使用此模型。",
+        "description": "选择用于未来分类和审核功能的模型。Nelth-IA 尚未使用此模型。",
         "clear": "清除",
         "notConfigured": "未配置",
         "saveFailed": "无法更新决策模型"
@@ -2024,7 +2024,7 @@
           "label": "许可证密钥已过期"
         },
         "keyField": {
-          "description": "粘贴或附加您从 Onyx 收到的许可证密钥文件。",
+          "description": "粘贴或附加您从 Nelth-IA 收到的许可证密钥文件。",
           "title": "许可证密钥"
         },
         "updateKey": {
@@ -3266,7 +3266,7 @@
         },
         "organizationLinks": {
           "label": "将组织链接视为公开链接",
-          "description": "让所有 Onyx 用户都能看到通过组织范围链接共享的文件。"
+          "description": "让所有 Nelth-IA 用户都能看到通过组织范围链接共享的文件。"
         },
         "authorityHost": {
           "label": "授权主机",
@@ -3287,7 +3287,7 @@
           "label": "项目",
           "description": "要索引的 Linear 项目名称或 URL。留空则索引所有项目。若同时设置了团队，问题必须同时匹配两者。"
         },
-        "syncNotice": "请以属于您要索引的每个私有团队的工作区成员（而非访客）身份连接。Onyx 无法看到已连接用户不在其中的私有团队。公开团队的问题可由所有工作区成员搜索，私有或受限团队的问题仅可由其成员搜索。"
+        "syncNotice": "请以属于您要索引的每个私有团队的工作区成员（而非访客）身份连接。Nelth-IA 无法看到已连接用户不在其中的私有团队。公开团队的问题可由所有工作区成员搜索，私有或受限团队的问题仅可由其成员搜索。"
       },
       "add": {
         "authorizeButton": {
@@ -3763,7 +3763,7 @@
             },
             "treat_link_access_as_public": {
               "label": "将链接访问视为公开",
-              "description": "仅在启用权限同步时有效。开启后，链接访问权限为“任何拥有链接的人”或需登录规则的录制内容对所有 Onyx 用户可见，域规则则对这些域的用户可见。关闭后，每份转录文本仅对录制所有者可见，因为 Zoom 无法提供“有权访问的人员”中包含哪些人。"
+              "description": "仅在启用权限同步时有效。开启后，链接访问权限为“任何拥有链接的人”或需登录规则的录制内容对所有 Nelth-IA 用户可见，域规则则对这些域的用户可见。关闭后，每份转录文本仅对录制所有者可见，因为 Zoom 无法提供“有权访问的人员”中包含哪些人。"
             },
             "plan_tier": {
               "label": "Zoom 套餐",
@@ -3876,7 +3876,7 @@
             },
             "everything": {
               "label": "索引全部",
-              "description": "Onyx 将索引为所有者 {owner} 找到的所有仓库。"
+              "description": "Nelth-IA 将索引为所有者 {owner} 找到的所有仓库。"
             },
             "include_prs": {
               "label": "包含拉取请求",
@@ -3977,7 +3977,7 @@
             },
             "workspace_tab": {
               "label": "索引工作区中的所有仓库",
-              "description": "Onyx 会索引工作区中所选账户可读取的全部仓库。如需缩小范围，请选择其他标签页。"
+              "description": "Nelth-IA 会索引工作区中所选账户可读取的全部仓库。如需缩小范围，请选择其他标签页。"
             }
           }
         },
@@ -4009,8 +4009,8 @@
             "include_shared_drives": {
               "label": "包含共享云端硬盘",
               "description": {
-                "oauth": "这将允许 Onyx 索引您有权访问的共享云端硬盘中的所有内容。",
-                "serviceAccount": "这将允许 Onyx 索引贵组织共享云端硬盘中的所有内容。"
+                "oauth": "这将允许 Nelth-IA 索引您有权访问的共享云端硬盘中的所有内容。",
+                "serviceAccount": "这将允许 Nelth-IA 索引贵组织共享云端硬盘中的所有内容。"
               }
             },
             "include_my_drives": {
@@ -4019,12 +4019,12 @@
                 "serviceAccount": "包含所有人的我的云端硬盘"
               },
               "description": {
-                "oauth": "这将允许 Onyx 索引您的我的云端硬盘中的所有内容。",
-                "serviceAccount": "这将允许 Onyx 索引所有人的我的云端硬盘中的所有内容。"
+                "oauth": "这将允许 Nelth-IA 索引您的我的云端硬盘中的所有内容。",
+                "serviceAccount": "这将允许 Nelth-IA 索引所有人的我的云端硬盘中的所有内容。"
               }
             },
             "include_files_shared_with_me": {
-              "description": "这将允许 Onyx 索引与您共享的所有文件。",
+              "description": "这将允许 Nelth-IA 索引与您共享的所有文件。",
               "label": "包含与您共享的所有文件"
             },
             "shared_drive_urls": {
@@ -4048,7 +4048,7 @@
             },
             "exclude_domain_link_only": {
               "label": "隐藏仅限域链接的文件",
-              "description": "启用后，Onyx 会跳过广泛共享（域内或公开）但需要通过链接访问的文件。"
+              "description": "启用后，Nelth-IA 会跳过广泛共享（域内或公开）但需要通过链接访问的文件。"
             }
           }
         },
@@ -4100,7 +4100,7 @@
             },
             "everything": {
               "label": "索引全部",
-              "description": "Onyx 将索引所选账户有权访问的所有空间和页面。"
+              "description": "Nelth-IA 将索引所选账户有权访问的所有空间和页面。"
             },
             "space": {
               "label": "空间",
@@ -4121,7 +4121,7 @@
             },
             "cql_query": {
               "label": "CQL 查询",
-              "description": "仅返回页面。类型过滤器只保留 `type=page`。\n避免排序和日期过滤器。`order by` 或 `lastModified` 会破坏 Onyx 自身的查询。 [CQL 参考](https://developer.atlassian.com/server/confluence/advanced-searching-using-cql/)",
+              "description": "仅返回页面。类型过滤器只保留 `type=page`。\n避免排序和日期过滤器。`order by` 或 `lastModified` 会破坏 Nelth-IA 自身的查询。 [CQL 参考](https://developer.atlassian.com/server/confluence/advanced-searching-using-cql/)",
               "testButton": {
                 "label": "测试查询"
               },
@@ -4155,7 +4155,7 @@
             },
             "everything": {
               "label": "索引该账户可读取的所有问题",
-              "description": "Onyx 会索引所选账户可读取的每个项目中的全部问题。如需缩小范围，请选择其他标签页。"
+              "description": "Nelth-IA 会索引所选账户可读取的每个项目中的全部问题。如需缩小范围，请选择其他标签页。"
             },
             "project_key": {
               "label": "项目键",
@@ -4187,7 +4187,7 @@
             },
             "requested_objects": {
               "label": "请求的对象",
-              "description": "指定要索引的 Salesforce 对象类型。如果不确定，请不要指定任何对象，Onyx 将默认按“Account”索引。\n\n提示：请使用对象名称的单数形式（例如使用“Opportunity”而不是“Opportunities”）。"
+              "description": "指定要索引的 Salesforce 对象类型。如果不确定，请不要指定任何对象，Nelth-IA 将默认按“Account”索引。\n\n提示：请使用对象名称的单数形式（例如使用“Opportunity”而不是“Opportunities”）。"
             },
             "custom_query_config": {
               "label": "自定义查询配置",
@@ -4200,7 +4200,7 @@
           "fields": {
             "sites": {
               "label": "站点",
-              "description": "- 如果未指定站点，将索引您组织中的所有站点（需要 `Sites.Read.All` 权限）。\n- 例如，指定 `https://onyxai.sharepoint.com/sites/support` 只会索引该站点。\n- 例如，指定 `https://onyxai.sharepoint.com/sites/support/subfolder` 只会索引该文件夹。\n- 如需索引用户的个人站点，请使用 [OneDrive 连接器]({docsAdminsPath}/connectors/official/onedrive)。\n- 目前，指定站点适用于使用英语、西班牙语或德语的 SharePoint 实例。如需支持其他语言，请联系 Onyx 团队。"
+              "description": "- 如果未指定站点，将索引您组织中的所有站点（需要 `Sites.Read.All` 权限）。\n- 例如，指定 `https://onyxai.sharepoint.com/sites/support` 只会索引该站点。\n- 例如，指定 `https://onyxai.sharepoint.com/sites/support/subfolder` 只会索引该文件夹。\n- 如需索引用户的个人站点，请使用 [OneDrive 连接器]({docsAdminsPath}/connectors/official/onedrive)。\n- 目前，指定站点适用于使用英语、西班牙语或德语的 SharePoint 实例。如需支持其他语言，请联系 Nelth-IA 团队。"
             },
             "include_site_documents": {
               "label": "索引文档",
@@ -4212,7 +4212,7 @@
             },
             "treat_sharing_link_as_public": {
               "label": "将共享链接视为公开",
-              "description": "启用后，带有共享链接（匿名或全组织范围）的文档将被视为公开（对所有 Onyx 用户可见）。禁用后，只有被明确分配角色的用户和群组才能查看该文档。"
+              "description": "启用后，带有共享链接（匿名或全组织范围）的文档将被视为公开（对所有 Nelth-IA 用户可见）。禁用后，只有被明确分配角色的用户和群组才能查看该文档。"
             },
             "excluded_sites": {
               "label": "排除的站点",
@@ -4281,7 +4281,7 @@
             },
             "mailbox_groups": {
               "label": "邮箱组",
-              "description": "Entra 组的显示名称或对象 ID。将索引每位成员的邮箱，包括嵌套组的成员，因此可将租户限定为使用 Onyx 的人员。需要 GroupMember.Read.All 应用程序权限。"
+              "description": "Entra 组的显示名称或对象 ID。将索引每位成员的邮箱，包括嵌套组的成员，因此可将租户限定为使用 Nelth-IA 的人员。需要 GroupMember.Read.All 应用程序权限。"
             },
             "include_attachments": {
               "description": "索引文件附件中的文本。内嵌图片、嵌套项目和云链接会被跳过。"
@@ -4343,7 +4343,7 @@
             },
             "everything_description": {
               "label": "索引该账户可读取的所有空间",
-              "description": "Onyx 会索引所选账户可读取的每个空间中的全部页面。如需缩小范围，请选择其他标签页。"
+              "description": "Nelth-IA 会索引所选账户可读取的每个空间中的全部页面。如需缩小范围，请选择其他标签页。"
             },
             "spaces": {
               "label": "空间 ID",
@@ -4784,7 +4784,7 @@
             },
             "everything_description": {
               "label": "索引该令牌可读取的所有 Base",
-              "description": "Onyx 会查找并索引 API 令牌可读取的全部 Base 和表。如需缩小范围，请选择其他标签页。"
+              "description": "Nelth-IA 会查找并索引 API 令牌可读取的全部 Base 和表。如需缩小范围，请选择其他标签页。"
             },
             "airtable_url": {
               "label": "Airtable URL",
@@ -4824,7 +4824,7 @@
             },
             "everything": {
               "label": "索引该账户可读取的所有 Spot",
-              "description": "Onyx 会索引所选账户可读取的全部 Spot。如需缩小范围，请选择其他标签页。"
+              "description": "Nelth-IA 会索引所选账户可读取的全部 Spot。如需缩小范围，请选择其他标签页。"
             }
           }
         },
@@ -4974,7 +4974,7 @@
         "title": "未找到用户"
       },
       "header": {
-        "description": "控制谁可以使用 Craft，即 Onyx 的智能体式应用构建器。",
+        "description": "控制谁可以使用 Craft，即 Nelth-IA 的智能体式应用构建器。",
         "title": "访问权限"
       },
       "perUserAccess": {
@@ -5005,7 +5005,7 @@
         }
       },
       "unavailable": {
-        "description": "Craft 由 Onyx 按部署逐一启用。请联系您的 Onyx 客户代表以获取访问权限。",
+        "description": "Craft 由 Nelth-IA 按部署逐一启用。请联系您的 Nelth-IA 客户代表以获取访问权限。",
         "title": "此部署不提供 Craft"
       },
       "usersLoadError": {
@@ -5085,7 +5085,7 @@
         "label": "在 Craft 中试用"
       },
       "unavailable": {
-        "description": "Craft 由 Onyx 按部署逐一启用。请联系您的 Onyx 客户代表以获取访问权限。",
+        "description": "Craft 由 Nelth-IA 按部署逐一启用。请联系您的 Nelth-IA 客户代表以获取访问权限。",
         "title": "此部署不提供 Craft"
       }
     },
@@ -5782,7 +5782,7 @@
         "title": "导出日志"
       },
       "header": {
-        "description": "下载服务器日志文件的 zip 压缩包,以附加到 Onyx 支持工单中。"
+        "description": "下载服务器日志文件的 zip 压缩包,以附加到 Nelth-IA 支持工单中。"
       },
       "receipt": {
         "duplicateHost": {
@@ -6272,7 +6272,7 @@
           "placeholder": "费用上限",
           "unit": "(USD)"
         },
-        "disabledTooltip": "Token 速率限制仅在 [Onyx 企业版](/admin/billing) 中提供。",
+        "disabledTooltip": "Token 速率限制仅在 [Nelth-IA 企业版](/admin/billing) 中提供。",
         "section": {
           "description": "限制此用户组在指定时间段内可以使用的 token 数量。",
           "title": "Token 速率限制"
@@ -6759,7 +6759,7 @@
     "indexSettings": {
       "advanced": {
         "title": "高级选项",
-        "description": "这些设置会改变 {appName} 在搜索中应用文档权限的效率，不会改变每个用户可以看到的文档。如无 Onyx 团队的明确指导，请勿更改。"
+        "description": "这些设置会改变 {appName} 在搜索中应用文档权限的效率，不会改变每个用户可以看到的文档。如无 Nelth-IA 团队的明确指导，请勿更改。"
       },
       "actions": {
         "applyForward": {
@@ -6848,7 +6848,7 @@
           "label": "或"
         },
         "quantizationOnly": {
-          "description": "仅更改了向量量化，因此 Onyx 会使用已存储的向量重建索引，无需重新嵌入。这比完整重新索引快得多。",
+          "description": "仅更改了向量量化，因此 Nelth-IA 会使用已存储的向量重建索引，无需重新嵌入。这比完整重新索引快得多。",
           "title": "将重建索引。"
         },
         "reindex": {
@@ -6860,7 +6860,7 @@
         }
       },
       "cloudDisabled": {
-        "tooltip": "此设置由 Onyx Cloud 管理。"
+        "tooltip": "此设置由 Nelth-IA Cloud 管理。"
       },
       "contextualModel": {
         "description": "此模型用于为分块生成上下文。",
@@ -6877,7 +6877,7 @@
       },
       "embeddingModel": {
         "cloudManaged": {
-          "title": "Embedding 模型和相关设置由 Onyx Cloud 管理。"
+          "title": "Embedding 模型和相关设置由 Nelth-IA Cloud 管理。"
         },
         "description": "{appName} 使用此模型对文档进行编码，以供搜索和检索。",
         "title": "Embedding 模型"
@@ -7032,7 +7032,7 @@
         }
       },
       "modelPicker": {
-        "cpuEstimateHint": "CPU 速度为估计值，会因硬件和文档大小而异。RAM 建议适用于一个已加载模型，并非整个 Onyx 系统的内存要求。重新索引时请预留更多内存。",
+        "cpuEstimateHint": "CPU 速度为估计值，会因硬件和文档大小而异。RAM 建议适用于一个已加载模型，并非整个 Nelth-IA 系统的内存要求。重新索引时请预留更多内存。",
         "addCustomModel": {
           "label": "添加自定义模型"
         },
@@ -7092,7 +7092,7 @@
         },
         "copyTitle": "正在重建索引…",
         "description": {
-          "copy": "Onyx 正在使用已存储的向量重建索引，无需重新嵌入。这比重新嵌入快得多。",
+          "copy": "Nelth-IA 正在使用已存储的向量重建索引，无需重新嵌入。这比重新嵌入快得多。",
           "withModel": "随着重新索引的进行，新的 embedding 设置（**{model}**）正在生效。这可能需要**数小时或数天**，具体取决于语料库规模。",
           "withoutModel": "随着重新索引的进行，新的 embedding 设置正在生效。这可能需要**数小时或数天**，具体取决于语料库规模。"
         },
@@ -8028,7 +8028,7 @@
         },
         "requestSentBody": "您的加入请求已发送。在等待 {domain} 管理员批准期间，您可以先以自己的团队身份浏览体验。",
         "tryOnyxButton": {
-          "label": "等待期间先试用 Onyx"
+          "label": "等待期间先试用 Nelth-IA"
         }
       },
       "newTenant": {
@@ -8841,7 +8841,7 @@
         }
       },
       "liteModeNotice": {
-        "description": "此部署运行的是 Onyx Lite，它没有向量数据库，因此连接器和文档索引均已禁用，不会索引任何内容。要连接数据源并索引文档，请以**标准模式**部署 Onyx。请查看[部署指南]({docsUrl})开始使用。",
+        "description": "此部署运行的是 Nelth-IA Lite，它没有向量数据库，因此连接器和文档索引均已禁用，不会索引任何内容。要连接数据源并索引文档，请以**标准模式**部署 Nelth-IA。请查看[部署指南]({docsUrl})开始使用。",
         "title": "Lite 模式下无法使用索引功能"
       },
       "providerCard": {
@@ -9130,7 +9130,7 @@
           "item": "像在 Web 界面中一样，直接给 OnyxBot 发消息进行搜索。"
         },
         "docsPrompt": {
-          "text": "请按照 Onyx 文档中的<link>指南</link>开始使用！"
+          "text": "请按照 Nelth-IA 文档中的<link>指南</link>开始使用！"
         },
         "documentSets": {
           "item": "根据提问所在的频道，选择 OnyxBot 应基于哪些文档集回答。"
@@ -9673,7 +9673,7 @@
         "label": "首次访问弹窗通知"
       },
       "appName": {
-        "description": "此名称将在整个应用中显示,并替换界面中的\"Onyx\"。",
+        "description": "此名称将在整个应用中显示,并替换界面中的\"Nelth-IA\"。",
         "label": "应用显示名称"
       },
       "chatFooter": {
@@ -9699,7 +9699,7 @@
         "label": "问候语"
       },
       "helpLink": {
-        "description": "除 Onyx 文档外,在用户菜单中添加自定义帮助链接。",
+        "description": "除 Nelth-IA 文档外,在用户菜单中添加自定义帮助链接。",
         "enterpriseTooltip": "自定义帮助链接是企业版套餐的功能。",
         "label": "自定义帮助链接"
       },
@@ -10015,7 +10015,7 @@
             "project": {
               "label": "项目名称",
               "description": "记录跟踪数据的 Braintrust 项目名称。",
-              "placeholder": "Onyx"
+              "placeholder": "Nelth-IA"
             },
             "apiUrl": {
               "label": "API URL",
@@ -11551,7 +11551,7 @@
         "label": "创建新组织"
       },
       "createTeamOption": {
-        "text": "创建新的 Onyx 团队"
+        "text": "创建新的 Nelth-IA 团队"
       },
       "differentEmailPrompt": {
         "text": "拥有使用其他邮箱的账户？"
@@ -11560,10 +11560,10 @@
         "title": "未找到账户"
       },
       "inviteOption": {
-        "text": "受邀加入现有的 Onyx 团队"
+        "text": "受邀加入现有的 Nelth-IA 团队"
       },
       "notFound": {
-        "description": "我们在记录中找不到您的账户。要访问 Onyx，您需要执行以下操作之一："
+        "description": "我们在记录中找不到您的账户。要访问 Nelth-IA，您需要执行以下操作之一："
       },
       "signInLink": {
         "label": "登录"
@@ -11632,7 +11632,7 @@
         "description": "账户访问限制或权限问题"
       },
       "cloudSupportPrompt": {
-        "text": "如果问题持续存在，请通过 <link>support@onyx.app</link> 联系 Onyx 团队"
+        "text": "如果问题持续存在，请通过 <link>support@onyx.app</link> 联系 Nelth-IA 团队"
       },
       "code": {
         "accessDenied": "您的身份提供方拒绝了访问。",
@@ -12052,7 +12052,7 @@
       },
       "modal": {
         "title": "连接工具",
-        "description": "添加你的凭据，即可在 Onyx 中使用这些工具。",
+        "description": "添加你的凭据，即可在 Nelth-IA 中使用这些工具。",
         "hint": "你可以在不连接这些工具的情况下继续聊天，但智能体的功能可能会受到限制。"
       },
       "connect": {
@@ -14159,7 +14159,7 @@
         "alt": "徽标"
       },
       "poweredBy": {
-        "label": "由 Onyx 提供支持"
+        "label": "由 Nelth-IA 提供支持"
       }
     },
     "modelSelectors": {
@@ -14231,11 +14231,11 @@
       },
       "business": {
         "title": "商业版",
-        "tooltip": "此功能仅在 [Onyx 商业版或企业版](/admin/billing) 中提供。"
+        "tooltip": "此功能仅在 [Nelth-IA 商业版或企业版](/admin/billing) 中提供。"
       },
       "enterprise": {
         "title": "企业版",
-        "tooltip": "此功能仅在 [Onyx 企业版](/admin/billing) 中提供。"
+        "tooltip": "此功能仅在 [Nelth-IA 企业版](/admin/billing) 中提供。"
       },
       "upgrade": {
         "label": "升级方案"
@@ -14415,8 +14415,8 @@
             "label": "名称"
           }
         },
-        "managedDescription": "由 Onyx 提供，请配置智能体可以执行的操作。",
-        "managedNote": "Onyx 管理凭据。在“权限”中设置操作策略。成员可从“插件”连接。",
+        "managedDescription": "由 Nelth-IA 提供，请配置智能体可以执行的操作。",
+        "managedNote": "Nelth-IA 管理凭据。在“权限”中设置操作策略。成员可从“插件”连接。",
         "saveButton": "保存"
       },
       "customApp": {
@@ -14497,7 +14497,7 @@
           "title": "暂无可连接的内容"
         },
         "header": {
-          "description": "连接 Onyx Craft 在工作时可用作上下文的工具。",
+          "description": "连接 Nelth-IA Craft 在工作时可用作上下文的工具。",
           "title": "应用"
         },
         "loading": {
@@ -14909,7 +14909,7 @@
       },
       "llmLocked": {
         "backToChatButton": "返回聊天",
-        "description": "Onyx Craft 需要模型提供商，且只有管理员可以设置。请让您的管理员连接 Anthropic、OpenAI 或 OpenRouter。",
+        "description": "Nelth-IA Craft 需要模型提供商，且只有管理员可以设置。请让您的管理员连接 Anthropic、OpenAI 或 OpenRouter。",
         "title": "需要 LLM 提供商"
       },
       "llmSetup": {
@@ -17434,7 +17434,7 @@
     "disk": "OpenSearch 数据节点的磁盘使用率至少为 85%。磁盘空间耗尽时，索引可能停止。",
     "jvmMemory": "多次检查显示 OpenSearch JVM 内存使用率持续超过 85%。搜索和索引可能失败。",
     "vectorMemory": "OpenSearch 向量内存接近满载或已达到上限。搜索和索引可能失败。",
-    "contact": "请联系系统管理员或通过 [support@onyx.app](mailto:support@onyx.app) 联系 Onyx 团队。",
+    "contact": "请联系系统管理员或通过 [support@onyx.app](mailto:support@onyx.app) 联系 Nelth-IA 团队。",
     "stale": "最新检查不可用。此警告反映上次成功检查的结果，尚未确认恢复。",
     "dismiss": "关闭",
     "diskTitle": "磁盘空间",

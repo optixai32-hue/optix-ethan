@@ -205,7 +205,7 @@ function useSettingsItems({
                 orientation="reverse"
                 icon={SvgOnyxLogo}
                 title={markdown(
-                  `[Onyx ${
+                  `[Nelth-IA ${
                     settings.version ?? "dev"
                   }](https://docs.onyx.app/changelog)`
                 )}

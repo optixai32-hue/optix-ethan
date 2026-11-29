@@ -94,7 +94,7 @@ interface UpdateExternalAppBody {
 }
 
 /**
- * Partial update of any app (PATCH /admin/apps/{id}). For Onyx-managed built-ins
+ * Partial update of any app (PATCH /admin/apps/{id}). For Nelth-IA-managed built-ins
  * the gateway-config fields are ignored server-side (only policies
  * apply).
  */

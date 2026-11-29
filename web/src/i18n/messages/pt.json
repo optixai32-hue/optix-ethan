@@ -1,8 +1,8 @@
 {
   "mcpOAuth": {
     "consent": {
-      "title": "Conectar ao Onyx",
-      "request": "Permitir que {clientName} pesquise no Onyx?",
+      "title": "Conectar ao Nelth-IA",
+      "request": "Permitir que {clientName} pesquise no Nelth-IA?",
       "account": "Conectado como {email}",
       "workspace": "Espaço de trabalho: {workspaceName}",
       "appAddress": "Endereço do aplicativo: {origin}",
@@ -16,13 +16,13 @@
       "signInRequired": "Entre para autorizar este aplicativo.",
       "signIn": "Entrar",
       "forbidden": "Você não pode autorizar este aplicativo. Contate o administrador do seu espaço de trabalho.",
-      "loadFailed": "O Onyx não conseguiu carregar esta solicitação. Tente novamente.",
+      "loadFailed": "O Nelth-IA não conseguiu carregar esta solicitação. Tente novamente.",
       "retry": "Tentar novamente"
     },
     "connections": {
       "cancel": "Cancelar",
       "title": "Aplicativos conectados",
-      "description": "Aplicativos que você autorizou a pesquisar no Onyx.",
+      "description": "Aplicativos que você autorizou a pesquisar no Nelth-IA.",
       "empty": "Nenhum aplicativo conectado.",
       "loading": "Carregando aplicativos conectados...",
       "expires": "Expira em {date}",
@@ -32,7 +32,7 @@
       "failed": "Não foi possível desconectar o aplicativo. Tente novamente.",
       "loadFailed": "Não foi possível carregar os aplicativos conectados.",
       "confirmTitle": "Desconectar {clientName}?",
-      "confirmDescription": "Este aplicativo perderá o acesso ao Onyx. Você poderá conectá-lo novamente mais tarde."
+      "confirmDescription": "Este aplicativo perderá o acesso ao Nelth-IA. Você poderá conectá-lo novamente mais tarde."
     }
   },
   "accountPopover": {
@@ -171,7 +171,7 @@
         "planNote": "O acesso por grupos exige um plano Business."
       },
       "defaultChat": {
-        "title": "Disponível no chat padrão do Onyx"
+        "title": "Disponível no chat padrão do Nelth-IA"
       }
     },
     "addOpenApiModal": {
@@ -1245,7 +1245,7 @@
       "decisionModel": {
         "title": "Modelo de decisão",
         "openAiDecisionsModelName": "Decisões da OpenAI (GPT-6 Luna)",
-        "description": "Selecione um modelo para futuros recursos de classificação e revisão. O Onyx ainda não usa este modelo.",
+        "description": "Selecione um modelo para futuros recursos de classificação e revisão. O Nelth-IA ainda não usa este modelo.",
         "clear": "Limpar",
         "notConfigured": "Não configurado",
         "saveFailed": "Não foi possível atualizar o modelo de decisão"
@@ -2024,7 +2024,7 @@
           "label": "Chave de licença expirada"
         },
         "keyField": {
-          "description": "Cole ou anexe o arquivo da chave de licença que você recebeu da Onyx.",
+          "description": "Cole ou anexe o arquivo da chave de licença que você recebeu da Nelth-IA.",
           "title": "Chave de licença"
         },
         "updateKey": {
@@ -3266,7 +3266,7 @@
         },
         "organizationLinks": {
           "label": "Tratar links da organização como públicos",
-          "description": "Torne os arquivos compartilhados por um link de toda a organização visíveis para todos os usuários do Onyx."
+          "description": "Torne os arquivos compartilhados por um link de toda a organização visíveis para todos os usuários do Nelth-IA."
         },
         "authorityHost": {
           "label": "Host de autoridade",
@@ -3287,7 +3287,7 @@
           "label": "Projetos",
           "description": "Nomes ou URLs de projetos do Linear a indexar. Deixe vazio para indexar todos os projetos. Com equipes definidas também, um issue deve corresponder a ambos."
         },
-        "syncNotice": "Conecte-se como membro do workspace, não como convidado, que pertença a todas as equipes privadas que você quer indexar. O Onyx não vê equipes privadas das quais o usuário conectado não faz parte. Issues de equipes públicas podem ser pesquisados por todos os membros do workspace, e os de equipes privadas ou restritas, por seus membros."
+        "syncNotice": "Conecte-se como membro do workspace, não como convidado, que pertença a todas as equipes privadas que você quer indexar. O Nelth-IA não vê equipes privadas das quais o usuário conectado não faz parte. Issues de equipes públicas podem ser pesquisados por todos os membros do workspace, e os de equipes privadas ou restritas, por seus membros."
       },
       "add": {
         "authorizeButton": {
@@ -3763,7 +3763,7 @@
             },
             "treat_link_access_as_public": {
               "label": "Tratar acesso por link como público",
-              "description": "Só importa com a sincronização de permissões. Quando ativado, uma gravação cujo Acesso por link é \"Qualquer pessoa com o link\" ou uma regra de login fica visível para todos os usuários do Onyx, e uma regra de domínio para os usuários desses domínios. Quando desativado, cada transcrição fica visível somente para o proprietário da gravação, pois o Zoom não informa quem está em \"Pessoas com acesso\"."
+              "description": "Só importa com a sincronização de permissões. Quando ativado, uma gravação cujo Acesso por link é \"Qualquer pessoa com o link\" ou uma regra de login fica visível para todos os usuários do Nelth-IA, e uma regra de domínio para os usuários desses domínios. Quando desativado, cada transcrição fica visível somente para o proprietário da gravação, pois o Zoom não informa quem está em \"Pessoas com acesso\"."
             },
             "plan_tier": {
               "label": "Plano do Zoom",
@@ -3876,7 +3876,7 @@
             },
             "everything": {
               "label": "Indexar tudo",
-              "description": "O Onyx indexará todos os repositórios encontrados para o proprietário {owner}."
+              "description": "O Nelth-IA indexará todos os repositórios encontrados para o proprietário {owner}."
             },
             "include_prs": {
               "label": "Incluir pull requests",
@@ -3977,7 +3977,7 @@
             },
             "workspace_tab": {
               "label": "Indexa todos os repositórios do workspace",
-              "description": "O Onyx indexa todos os repositórios do workspace que a conta selecionada pode ler. Para indexar menos, escolha outra aba."
+              "description": "O Nelth-IA indexa todos os repositórios do workspace que a conta selecionada pode ler. Para indexar menos, escolha outra aba."
             }
           }
         },
@@ -4009,8 +4009,8 @@
             "include_shared_drives": {
               "label": "Incluir drives compartilhados",
               "description": {
-                "oauth": "Isso permite que o Onyx indexe tudo nos drives compartilhados aos quais você tem acesso.",
-                "serviceAccount": "Isso permite que o Onyx indexe tudo nos drives compartilhados da sua organização."
+                "oauth": "Isso permite que o Nelth-IA indexe tudo nos drives compartilhados aos quais você tem acesso.",
+                "serviceAccount": "Isso permite que o Nelth-IA indexe tudo nos drives compartilhados da sua organização."
               }
             },
             "include_my_drives": {
@@ -4019,12 +4019,12 @@
                 "serviceAccount": "Incluir o Meu Drive de todos"
               },
               "description": {
-                "oauth": "Isso permite que o Onyx indexe tudo no seu Meu Drive.",
-                "serviceAccount": "Isso permite que o Onyx indexe tudo no Meu Drive de todos."
+                "oauth": "Isso permite que o Nelth-IA indexe tudo no seu Meu Drive.",
+                "serviceAccount": "Isso permite que o Nelth-IA indexe tudo no Meu Drive de todos."
               }
             },
             "include_files_shared_with_me": {
-              "description": "Isso permite que o Onyx indexe todos os arquivos compartilhados com você.",
+              "description": "Isso permite que o Nelth-IA indexe todos os arquivos compartilhados com você.",
               "label": "Incluir todos os arquivos compartilhados com você"
             },
             "shared_drive_urls": {
@@ -4048,7 +4048,7 @@
             },
             "exclude_domain_link_only": {
               "label": "Ocultar arquivos acessíveis só por link de domínio",
-              "description": "Quando ativado, o Onyx ignora arquivos compartilhados de forma ampla (domínio ou público), mas que exigem o link para acesso."
+              "description": "Quando ativado, o Nelth-IA ignora arquivos compartilhados de forma ampla (domínio ou público), mas que exigem o link para acesso."
             }
           }
         },
@@ -4100,7 +4100,7 @@
             },
             "everything": {
               "label": "Indexar tudo",
-              "description": "O Onyx indexará todos os espaços e páginas aos quais a conta selecionada tem acesso."
+              "description": "O Nelth-IA indexará todos os espaços e páginas aos quais a conta selecionada tem acesso."
             },
             "space": {
               "label": "Espaços",
@@ -4121,7 +4121,7 @@
             },
             "cql_query": {
               "label": "Consulta CQL",
-              "description": "Retorne apenas páginas. Mantenha `type=page` como o único filtro de tipo.\nEvite ordenação e filtros de data. `order by` ou `lastModified` quebrarão a consulta do próprio Onyx. [Referência de CQL](https://developer.atlassian.com/server/confluence/advanced-searching-using-cql/)",
+              "description": "Retorne apenas páginas. Mantenha `type=page` como o único filtro de tipo.\nEvite ordenação e filtros de data. `order by` ou `lastModified` quebrarão a consulta do próprio Nelth-IA. [Referência de CQL](https://developer.atlassian.com/server/confluence/advanced-searching-using-cql/)",
               "testButton": {
                 "label": "Testar consulta"
               },
@@ -4155,7 +4155,7 @@
             },
             "everything": {
               "label": "Indexa todas as issues que a conta pode ler",
-              "description": "O Onyx indexa todas as issues de cada projeto que a conta selecionada pode ler. Para indexar menos, escolha outra aba."
+              "description": "O Nelth-IA indexa todas as issues de cada projeto que a conta selecionada pode ler. Para indexar menos, escolha outra aba."
             },
             "project_key": {
               "label": "Chave do projeto",
@@ -4187,7 +4187,7 @@
             },
             "requested_objects": {
               "label": "Objetos solicitados",
-              "description": "Especifique os tipos de objeto do Salesforce que você quer indexar. Se não tiver certeza, não especifique nenhum objeto e o Onyx indexará 'Account' por padrão.\n\nDica: Use a forma singular do nome do objeto (por exemplo, 'Opportunity' em vez de 'Opportunities')."
+              "description": "Especifique os tipos de objeto do Salesforce que você quer indexar. Se não tiver certeza, não especifique nenhum objeto e o Nelth-IA indexará 'Account' por padrão.\n\nDica: Use a forma singular do nome do objeto (por exemplo, 'Opportunity' em vez de 'Opportunities')."
             },
             "custom_query_config": {
               "label": "Configuração de consulta personalizada",
@@ -4200,7 +4200,7 @@
           "fields": {
             "sites": {
               "label": "Sites",
-              "description": "- Se nenhum site for especificado, todos os sites da sua organização serão indexados (permissão `Sites.Read.All` necessária).\n- Especificar `https://onyxai.sharepoint.com/sites/support`, por exemplo, indexa somente este site.\n- Especificar `https://onyxai.sharepoint.com/sites/support/subfolder`, por exemplo, indexa somente esta pasta.\n- Para indexar os sites pessoais dos usuários, use o [conector do OneDrive]({docsAdminsPath}/connectors/official/onedrive).\n- Especificar sites funciona atualmente para instâncias do SharePoint em inglês, espanhol ou alemão. Fale com a equipe do Onyx se precisar de suporte a outro idioma."
+              "description": "- Se nenhum site for especificado, todos os sites da sua organização serão indexados (permissão `Sites.Read.All` necessária).\n- Especificar `https://onyxai.sharepoint.com/sites/support`, por exemplo, indexa somente este site.\n- Especificar `https://onyxai.sharepoint.com/sites/support/subfolder`, por exemplo, indexa somente esta pasta.\n- Para indexar os sites pessoais dos usuários, use o [conector do OneDrive]({docsAdminsPath}/connectors/official/onedrive).\n- Especificar sites funciona atualmente para instâncias do SharePoint em inglês, espanhol ou alemão. Fale com a equipe do Nelth-IA se precisar de suporte a outro idioma."
             },
             "include_site_documents": {
               "label": "Indexar documentos",
@@ -4212,7 +4212,7 @@
             },
             "treat_sharing_link_as_public": {
               "label": "Tratar links de compartilhamento como públicos",
-              "description": "Quando ativado, documentos com um link de compartilhamento (anônimo ou para toda a organização) são tratados como públicos (visíveis para todos os usuários do Onyx). Quando desativado, somente usuários e grupos com atribuições de função explícitas podem ver o documento."
+              "description": "Quando ativado, documentos com um link de compartilhamento (anônimo ou para toda a organização) são tratados como públicos (visíveis para todos os usuários do Nelth-IA). Quando desativado, somente usuários e grupos com atribuições de função explícitas podem ver o documento."
             },
             "excluded_sites": {
               "label": "Sites excluídos",
@@ -4281,7 +4281,7 @@
             },
             "mailbox_groups": {
               "label": "Grupos de caixas de correio",
-              "description": "Nomes de exibição ou IDs de objeto de grupos do Entra. A caixa de correio de cada membro é indexada, incluindo membros de grupos aninhados, de modo que um tenant possa ser limitado às pessoas que usam o Onyx. Exige a permissão de aplicativo GroupMember.Read.All."
+              "description": "Nomes de exibição ou IDs de objeto de grupos do Entra. A caixa de correio de cada membro é indexada, incluindo membros de grupos aninhados, de modo que um tenant possa ser limitado às pessoas que usam o Nelth-IA. Exige a permissão de aplicativo GroupMember.Read.All."
             },
             "include_attachments": {
               "description": "Indexa o texto dos anexos de arquivo. Imagens embutidas, itens aninhados e links da nuvem são ignorados."
@@ -4343,7 +4343,7 @@
             },
             "everything_description": {
               "label": "Indexa todos os espaços que a conta pode ler",
-              "description": "O Onyx indexa todas as páginas de cada espaço que a conta selecionada pode ler. Para indexar menos, escolha outra aba."
+              "description": "O Nelth-IA indexa todas as páginas de cada espaço que a conta selecionada pode ler. Para indexar menos, escolha outra aba."
             },
             "spaces": {
               "label": "IDs de spaces",
@@ -4784,7 +4784,7 @@
             },
             "everything_description": {
               "label": "Indexa todas as bases que o token pode ler",
-              "description": "O Onyx encontra e indexa todas as bases e tabelas que o token de API pode ler. Para indexar menos, escolha outra aba."
+              "description": "O Nelth-IA encontra e indexa todas as bases e tabelas que o token de API pode ler. Para indexar menos, escolha outra aba."
             },
             "airtable_url": {
               "label": "URL do Airtable",
@@ -4824,7 +4824,7 @@
             },
             "everything": {
               "label": "Indexa todos os spots que a conta pode ler",
-              "description": "O Onyx indexa todos os spots que a conta selecionada pode ler. Para indexar menos, escolha outra aba."
+              "description": "O Nelth-IA indexa todos os spots que a conta selecionada pode ler. Para indexar menos, escolha outra aba."
             }
           }
         },
@@ -4974,7 +4974,7 @@
         "title": "Nenhum usuário encontrado"
       },
       "header": {
-        "description": "Controle quem pode usar o Craft, o criador de aplicativos com agentes do Onyx.",
+        "description": "Controle quem pode usar o Craft, o criador de aplicativos com agentes do Nelth-IA.",
         "title": "Acesso"
       },
       "perUserAccess": {
@@ -5005,7 +5005,7 @@
         }
       },
       "unavailable": {
-        "description": "O Craft é ativado por implantação pela Onyx. Entre em contato com seu representante Onyx para obter acesso.",
+        "description": "O Craft é ativado por implantação pela Nelth-IA. Entre em contato com seu representante Nelth-IA para obter acesso.",
         "title": "O Craft não está disponível nesta implantação"
       },
       "usersLoadError": {
@@ -5085,7 +5085,7 @@
         "label": "Testar no Craft"
       },
       "unavailable": {
-        "description": "O Craft é ativado por implantação pela Onyx. Entre em contato com seu representante Onyx para obter acesso.",
+        "description": "O Craft é ativado por implantação pela Nelth-IA. Entre em contato com seu representante Nelth-IA para obter acesso.",
         "title": "O Craft não está disponível nesta implantação"
       }
     },
@@ -5782,7 +5782,7 @@
         "title": "Exportar logs"
       },
       "header": {
-        "description": "Baixe um zip com os arquivos de log do servidor para anexar a um chamado de suporte da Onyx."
+        "description": "Baixe um zip com os arquivos de log do servidor para anexar a um chamado de suporte da Nelth-IA."
       },
       "receipt": {
         "duplicateHost": {
@@ -6272,7 +6272,7 @@
           "placeholder": "Limite de custo",
           "unit": "(USD)"
         },
-        "disabledTooltip": "Os limites de taxa de tokens estão disponíveis apenas na [versão Enterprise do Onyx](/admin/billing).",
+        "disabledTooltip": "Os limites de taxa de tokens estão disponíveis apenas na [versão Enterprise do Nelth-IA](/admin/billing).",
         "section": {
           "description": "Limite o número de tokens que este grupo pode usar dentro de um período de tempo.",
           "title": "Limite de taxa de tokens"
@@ -6759,7 +6759,7 @@
     "indexSettings": {
       "advanced": {
         "title": "Opções avançadas",
-        "description": "Estas configurações alteram a eficiência com que o {appName} aplica as permissões de documentos na pesquisa. Elas não alteram quais documentos cada usuário pode ver. Não as altere sem orientação explícita da equipe Onyx."
+        "description": "Estas configurações alteram a eficiência com que o {appName} aplica as permissões de documentos na pesquisa. Elas não alteram quais documentos cada usuário pode ver. Não as altere sem orientação explícita da equipe Nelth-IA."
       },
       "actions": {
         "applyForward": {
@@ -6848,7 +6848,7 @@
           "label": "ou"
         },
         "quantizationOnly": {
-          "description": "Somente a quantização de vetores mudou, então o Onyx reconstrói o índice a partir dos vetores armazenados, sem gerar embeddings novamente. Isso é muito mais rápido do que uma reindexação completa.",
+          "description": "Somente a quantização de vetores mudou, então o Nelth-IA reconstrói o índice a partir dos vetores armazenados, sem gerar embeddings novamente. Isso é muito mais rápido do que uma reindexação completa.",
           "title": "O índice será reconstruído."
         },
         "reindex": {
@@ -6860,7 +6860,7 @@
         }
       },
       "cloudDisabled": {
-        "tooltip": "Esta configuração é gerenciada pelo Onyx Cloud."
+        "tooltip": "Esta configuração é gerenciada pelo Nelth-IA Cloud."
       },
       "contextualModel": {
         "description": "Este modelo será usado para gerar contexto para os chunks.",
@@ -6877,7 +6877,7 @@
       },
       "embeddingModel": {
         "cloudManaged": {
-          "title": "O modelo de embedding e as configurações são gerenciados pelo Onyx Cloud."
+          "title": "O modelo de embedding e as configurações são gerenciados pelo Nelth-IA Cloud."
         },
         "description": "O {appName} usa este modelo para codificar documentos para pesquisa e recuperação.",
         "title": "Modelo de embedding"
@@ -7032,7 +7032,7 @@
         }
       },
       "modelPicker": {
-        "cpuEstimateHint": "As velocidades de CPU são estimativas e variam conforme o hardware e o tamanho dos documentos. A RAM recomendada cobre um modelo carregado, não toda a infraestrutura do Onyx. Reserve mais memória durante a reindexação.",
+        "cpuEstimateHint": "As velocidades de CPU são estimativas e variam conforme o hardware e o tamanho dos documentos. A RAM recomendada cobre um modelo carregado, não toda a infraestrutura do Nelth-IA. Reserve mais memória durante a reindexação.",
         "addCustomModel": {
           "label": "Adicionar modelo personalizado"
         },
@@ -7092,7 +7092,7 @@
         },
         "copyTitle": "Reconstruindo o índice…",
         "description": {
-          "copy": "O Onyx está reconstruindo o índice a partir dos vetores armazenados, sem gerar embeddings novamente. Isso é muito mais rápido do que gerar os embeddings de novo.",
+          "copy": "O Nelth-IA está reconstruindo o índice a partir dos vetores armazenados, sem gerar embeddings novamente. Isso é muito mais rápido do que gerar os embeddings de novo.",
           "withModel": "As novas configurações de embedding (**{model}**) são aplicadas conforme a reindexação avança. Isso pode levar **horas ou dias** dependendo do tamanho do corpus.",
           "withoutModel": "As novas configurações de embedding são aplicadas conforme a reindexação avança. Isso pode levar **horas ou dias** dependendo do tamanho do corpus."
         },
@@ -8028,7 +8028,7 @@
         },
         "requestSentBody": "Sua solicitação de entrada foi enviada. Você pode explorar como sua própria equipe enquanto espera que um administrador de {domain} aprove sua solicitação.",
         "tryOnyxButton": {
-          "label": "Testar o Onyx enquanto espera"
+          "label": "Testar o Nelth-IA enquanto espera"
         }
       },
       "newTenant": {
@@ -8841,7 +8841,7 @@
         }
       },
       "liteModeNotice": {
-        "description": "Esta implantação executa o Onyx Lite, que não tem banco de dados vetorial — os conectores e a indexação de documentos estão desativados, e nada é indexado. Para conectar fontes de dados e indexar documentos, implante o Onyx no **modo Standard**. Consulte o [guia de implantação]({docsUrl}) para começar.",
+        "description": "Esta implantação executa o Nelth-IA Lite, que não tem banco de dados vetorial — os conectores e a indexação de documentos estão desativados, e nada é indexado. Para conectar fontes de dados e indexar documentos, implante o Nelth-IA no **modo Standard**. Consulte o [guia de implantação]({docsUrl}) para começar.",
         "title": "A indexação não está disponível no modo Lite"
       },
       "providerCard": {
@@ -9130,7 +9130,7 @@
           "item": "Enviar uma mensagem direta ao OnyxBot para pesquisar como você faria na interface web."
         },
         "docsPrompt": {
-          "text": "Siga o <link>guia</link> da documentação do Onyx para começar!"
+          "text": "Siga o <link>guia</link> da documentação do Nelth-IA para começar!"
         },
         "documentSets": {
           "item": "Escolher de quais conjuntos de documentos o OnyxBot deve responder, conforme o canal em que a pergunta é feita."
@@ -9673,7 +9673,7 @@
         "label": "Aviso pop-up na primeira visita"
       },
       "appName": {
-        "description": "Este nome aparecerá em todo o aplicativo e substituirá \"Onyx\" na interface.",
+        "description": "Este nome aparecerá em todo o aplicativo e substituirá \"Nelth-IA\" na interface.",
         "label": "Nome de exibição do aplicativo"
       },
       "chatFooter": {
@@ -9699,7 +9699,7 @@
         "label": "Mensagem de saudação"
       },
       "helpLink": {
-        "description": "Adicione um link de ajuda personalizado no menu do usuário, além da documentação do Onyx.",
+        "description": "Adicione um link de ajuda personalizado no menu do usuário, além da documentação do Nelth-IA.",
         "enterpriseTooltip": "O link de ajuda personalizado é um recurso do plano Enterprise.",
         "label": "Link de ajuda personalizado"
       },
@@ -10015,7 +10015,7 @@
             "project": {
               "label": "Nome do projeto",
               "description": "Nome do projeto do Braintrust onde os traces são registrados.",
-              "placeholder": "Onyx"
+              "placeholder": "Nelth-IA"
             },
             "apiUrl": {
               "label": "URL da API",
@@ -11551,7 +11551,7 @@
         "label": "Criar nova organização"
       },
       "createTeamOption": {
-        "text": "Criar uma nova equipe do Onyx"
+        "text": "Criar uma nova equipe do Nelth-IA"
       },
       "differentEmailPrompt": {
         "text": "Tem uma conta com outro e-mail?"
@@ -11560,10 +11560,10 @@
         "title": "Conta não encontrada"
       },
       "inviteOption": {
-        "text": "Ser convidado para uma equipe do Onyx existente"
+        "text": "Ser convidado para uma equipe do Nelth-IA existente"
       },
       "notFound": {
-        "description": "Não encontramos sua conta em nossos registros. Para acessar o Onyx, você precisa de uma destas opções:"
+        "description": "Não encontramos sua conta em nossos registros. Para acessar o Nelth-IA, você precisa de uma destas opções:"
       },
       "signInLink": {
         "label": "Entrar"
@@ -11632,7 +11632,7 @@
         "description": "Restrições de acesso ou permissões da conta"
       },
       "cloudSupportPrompt": {
-        "text": "Se o problema continuar, entre em contato com a equipe do Onyx em <link>support@onyx.app</link>"
+        "text": "Se o problema continuar, entre em contato com a equipe do Nelth-IA em <link>support@onyx.app</link>"
       },
       "code": {
         "accessDenied": "Seu provedor de identidade negou o acesso.",
@@ -12052,7 +12052,7 @@
       },
       "modal": {
         "title": "Conectar ferramentas",
-        "description": "Adicione suas credenciais para usar estas ferramentas no Onyx.",
+        "description": "Adicione suas credenciais para usar estas ferramentas no Nelth-IA.",
         "hint": "Você pode continuar conversando sem conectar estas ferramentas, mas os recursos do seu agente podem ficar limitados."
       },
       "connect": {
@@ -14159,7 +14159,7 @@
         "alt": "Logotipo"
       },
       "poweredBy": {
-        "label": "Desenvolvido com Onyx"
+        "label": "Desenvolvido com Nelth-IA"
       }
     },
     "modelSelectors": {
@@ -14231,11 +14231,11 @@
       },
       "business": {
         "title": "Plano Business",
-        "tooltip": "Este recurso está disponível apenas na [versão Business ou Enterprise do Onyx](/admin/billing)."
+        "tooltip": "Este recurso está disponível apenas na [versão Business ou Enterprise do Nelth-IA](/admin/billing)."
       },
       "enterprise": {
         "title": "Plano Enterprise",
-        "tooltip": "Este recurso está disponível apenas na [versão Enterprise do Onyx](/admin/billing)."
+        "tooltip": "Este recurso está disponível apenas na [versão Enterprise do Nelth-IA](/admin/billing)."
       },
       "upgrade": {
         "label": "Fazer upgrade do plano"
@@ -14415,8 +14415,8 @@
             "label": "Nome"
           }
         },
-        "managedDescription": "Fornecido pela Onyx: configure o que o agente pode fazer.",
-        "managedNote": "O Onyx gerencia as credenciais. Defina as políticas de ações em Permissões. Os membros se conectam em Plugins.",
+        "managedDescription": "Fornecido pela Nelth-IA: configure o que o agente pode fazer.",
+        "managedNote": "O Nelth-IA gerencia as credenciais. Defina as políticas de ações em Permissões. Os membros se conectam em Plugins.",
         "saveButton": "Salvar"
       },
       "customApp": {
@@ -14497,7 +14497,7 @@
           "title": "Nada para conectar ainda"
         },
         "header": {
-          "description": "Conecte as ferramentas que o Onyx Craft pode usar como contexto enquanto trabalha.",
+          "description": "Conecte as ferramentas que o Nelth-IA Craft pode usar como contexto enquanto trabalha.",
           "title": "Apps"
         },
         "loading": {
@@ -14909,7 +14909,7 @@
       },
       "llmLocked": {
         "backToChatButton": "Voltar ao chat",
-        "description": "O Onyx Craft precisa de um provedor de modelos e somente administradores podem configurá-lo. Peça ao seu administrador para conectar Anthropic, OpenAI ou OpenRouter.",
+        "description": "O Nelth-IA Craft precisa de um provedor de modelos e somente administradores podem configurá-lo. Peça ao seu administrador para conectar Anthropic, OpenAI ou OpenRouter.",
         "title": "É necessário um provedor de LLM"
       },
       "llmSetup": {
@@ -17434,7 +17434,7 @@
     "disk": "O uso de disco do OpenSearch é de pelo menos 85% em um nó de dados. A indexação pode parar se o disco ficar cheio.",
     "jvmMemory": "O uso de memória JVM do OpenSearch permaneceu acima de 85% em verificações repetidas. A pesquisa e a indexação podem falhar.",
     "vectorMemory": "A memória vetorial do OpenSearch está quase cheia ou atingiu seu limite. A pesquisa e a indexação podem falhar.",
-    "contact": "Entre em contato com o administrador do sistema ou com a equipe Onyx em [support@onyx.app](mailto:support@onyx.app).",
+    "contact": "Entre em contato com o administrador do sistema ou com a equipe Nelth-IA em [support@onyx.app](mailto:support@onyx.app).",
     "stale": "A última verificação está indisponível. Este aviso reflete a última verificação bem-sucedida; a recuperação não foi confirmada.",
     "dismiss": "Fechar",
     "diskTitle": "Espaço em disco",

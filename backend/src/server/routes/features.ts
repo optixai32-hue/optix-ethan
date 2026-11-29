@@ -161,7 +161,7 @@ featuresRoutes.get("/enterprise-settings", requireAuth, async (c) => {
 // ---------------------------------------------------------------------------
 // Application logo (web/src/app/app/components/AppPopup.tsx and other
 // consumers request /api/enterprise-settings/logo; the Python backend serves
-// the uploaded file). This port serves the default Onyx mark — the same SVG
+// the uploaded file). This port serves the default Nelth-IA mark — the same SVG
 // the frontend ships at web/public/logo.svg — so every <img> consumer renders
 // the real logo instead of a broken image.
 // ---------------------------------------------------------------------------
