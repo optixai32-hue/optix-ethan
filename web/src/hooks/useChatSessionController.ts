@@ -33,6 +33,7 @@ import type { ProjectFile } from "@/lib/projects/types";
 import { getProjectFilesForSession } from "@/lib/projects/svc";
 import { AppInputBarHandle } from "@/sections/input/AppInputBar";
 import type { ErrorResponseBody } from "@/lib/fetcher";
+import { SMALL_BREAKPOINT_PX } from "@/lib/constants";
 
 // Runs currently being re-attached; module-level so effect re-runs (incl.
 // strict mode) can't start a second tail for the same run.
@@ -125,7 +126,11 @@ export default function useChatSessionController({
     chatSessionIdRef.current = existingChatSessionId;
     loadedIdSessionRef.current = existingChatSessionId;
 
-    chatInputBarRef.current?.focus();
+    // On mobile a session change (notably the first message creating the
+    // chat) must not reopen the keyboard the send just dismissed.
+    const isMobileViewport =
+      typeof window !== "undefined" && window.innerWidth < SMALL_BREAKPOINT_PX;
+    if (!isMobileViewport) chatInputBarRef.current?.focus();
 
     const isCreatingNewSession =
       priorChatSessionId === null && existingChatSessionId !== null;
