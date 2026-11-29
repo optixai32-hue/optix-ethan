@@ -249,7 +249,7 @@ const HumanMessage = React.memo(function HumanMessage({
                 <Text
                   as="p"
                   dir="auto"
-                  className="inline-block align-middle"
+                  className="chat-user-message inline-block align-middle"
                   mainContentBody
                   text04
                 >

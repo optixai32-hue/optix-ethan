@@ -13,6 +13,7 @@ import {
 } from "@/lib/analytics/shared";
 import Script from "next/script";
 import {
+  Bricolage_Grotesque,
   Instrument_Sans,
   JetBrains_Mono,
   Source_Serif_4,
@@ -38,8 +39,9 @@ import { htmlDirForLocale, messageLocale, type HtmlDir } from "@/i18n/config";
 //   --font-anthropic-sans  → the whole application UI (body default, the
 //     font-hanken/font-sans utilities and every Opal text preset resolve
 //     through the legacy aliases below)
-//   --font-anthropic-serif → assistant-generated prose (.prose-onyx in
-//     custom-code-styles.css): paragraphs, headings, lists, quotations
+//   --font-chat-message   → chat message text (Bricolage Grotesque): AI
+//     replies and user questions, via custom-code-styles.css
+//   --font-anthropic-serif → other prose outside chat
 //   --font-anthropic-mono  → code blocks, inline code, terminal output
 //     (the font-mono utility + pre/code in chat)
 //
@@ -76,6 +78,13 @@ const anthropicMono = JetBrains_Mono({
     "Consolas",
     "Courier New",
   ],
+});
+
+// Chat messages (AI replies and user questions) use the same clean sans-serif.
+const bricolageGrotesque = Bricolage_Grotesque({
+  subsets: ["latin"],
+  display: "swap",
+  fallback: ["-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto"],
 });
 
 // force-dynamic prevents Next.js from statically prerendering pages at build
@@ -130,6 +139,7 @@ export default async function Layout({ children }: LayoutProps) {
           "--font-anthropic-sans": `${anthropicSans.style.fontFamily}, var(--font-cjk-sans), sans-serif`,
           "--font-anthropic-serif": `${anthropicSerif.style.fontFamily}, var(--font-cjk-sans), serif`,
           "--font-anthropic-mono": `${anthropicMono.style.fontFamily}, var(--font-cjk-sans), monospace`,
+          "--font-chat-message": `${bricolageGrotesque.style.fontFamily}, var(--font-cjk-sans), sans-serif`,
           "--font-hanken-grotesk": `var(--font-anthropic-sans)`,
           "--font-dm-mono": `var(--font-anthropic-mono)`,
         } as React.CSSProperties

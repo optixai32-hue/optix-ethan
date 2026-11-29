@@ -54,25 +54,21 @@
   --onyx-prose-text: var(--text-05);
 }
 
-/* Claude-style typography — font FAMILIES only (no size / weight /
-   line-height / letter-spacing changes). The three variables are composed
-   in src/app/layout.tsx:
-     --font-anthropic-sans  → the whole application UI
-     --font-anthropic-serif → assistant-generated prose (this rule)
-     --font-anthropic-mono  → code blocks, inline code, terminal output
+/* Chat message typography — font FAMILIES only (no size / line-height /
+   letter-spacing changes). Chat messages use Bricolage Grotesque through
+     --font-chat-message → composed in src/app/layout.tsx
+   UI chrome keeps --font-anthropic-sans; code keeps --font-anthropic-mono.
    Unlayered so it overrides the font-main-content-body utility on the same
-   element; paragraphs, headings, lists and quotations inherit the serif.
-   Code inside prose keeps the mono stack (font-mono utility + pre rule
-   below). User messages and all UI chrome stay on the sans stack. */
+   element; paragraphs, headings, lists and quotations inherit it. */
 .prose-onyx {
-  font-family: var(--font-anthropic-serif);
+  font-family: var(--font-chat-message);
 }
 
 /* Prose children re-declare the sans stack themselves (MemoizedParagraph
    renders the mainContentBody text preset, headings/lists may carry font
-   utilities too), so re-apply the serif and the full-black prose colour at
-   the same level. Unlayered rules beat the layered utilities, including the
-   explicit text05 on MemoizedParagraph, without touching any metric. */
+   utilities too), so re-apply the chat font and the full-black prose colour
+   at the same level. Unlayered rules beat the layered utilities, including
+   the explicit text05 on MemoizedParagraph, without touching any metric. */
 .prose-onyx p,
 .prose-onyx h1,
 .prose-onyx h2,
@@ -87,8 +83,24 @@
 .prose-onyx figcaption,
 .prose-onyx td,
 .prose-onyx th {
-  font-family: var(--font-anthropic-serif);
+  font-family: var(--font-chat-message);
   color: var(--onyx-prose-text);
+}
+
+/* Normal message text is regular weight; headings and code keep their own. */
+.prose-onyx p,
+.prose-onyx li,
+.prose-onyx blockquote,
+.prose-onyx figcaption,
+.prose-onyx td,
+.prose-onyx th {
+  font-weight: 400;
+}
+
+/* User questions use the same typography as AI replies. */
+.chat-user-message {
+  font-family: var(--font-chat-message);
+  font-weight: 400;
 }
 
 /* Fenced code blocks in chat: the Tailwind Typography plugin leaves
