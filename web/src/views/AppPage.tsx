@@ -10,6 +10,7 @@ import { SourceMetadata, ValidSources } from "@/lib/connectors/types/source";
 import { loginPath } from "@/lib/auth/paths";
 import { endIncognitoSession } from "@/app/app/services/lib";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { SEARCH_PARAM_NAMES } from "@/app/app/services/searchParams";
 import { Section } from "@/layouts/general-layouts";
 import { useLlmManager } from "@/lib/hooks";
@@ -441,6 +442,14 @@ export default function AppPage({ firstMessage }: ChatPageProps) {
     autoScrollPreference && (!isStreamDraining || isStreaming);
 
   const multiModel = useMultiModelChat(llmManager);
+
+  // The selector lives in the app header's top-left slot, rendered from here
+  // because the multi-model state belongs to this page.
+  const [modelSelectorSlot, setModelSelectorSlot] =
+    useState<HTMLElement | null>(null);
+  useEffect(() => {
+    setModelSelectorSlot(document.getElementById("chat-model-selector-slot"));
+  }, []);
 
   const { fullWidthChat } = useFullWidthChat();
 
@@ -1012,21 +1021,6 @@ export default function AppPage({ firstMessage }: ChatPageProps) {
                         agent={activeAgent}
                         isDefaultAgent={isPlainChat}
                       />
-                      {!isSearch &&
-                        !(
-                          state.phase === "idle" && state.appMode === "search"
-                        ) &&
-                        activeAgent &&
-                        llmManager.hasAnyProvider && (
-                          <MultiModelSelector
-                            selectedModels={multiModel.selectedModels}
-                            onAdd={multiModel.addModel}
-                            onRemove={multiModel.removeModel}
-                            onReplace={multiModel.replaceModel}
-                            temperatureManager={llmManager}
-                            reasoningManager={llmManager}
-                          />
-                        )}
                     </Section>
                     <Spacer rem={1.5} />
                   </Fade>
@@ -1100,8 +1094,12 @@ export default function AppPage({ firstMessage }: ChatPageProps) {
                           isSearch ? "h-[14px]" : "h-0"
                         )}
                       />
-                      {appPosition.isChat() && activeAgent && (
-                        <div className="pb-1">
+                      {modelSelectorSlot &&
+                        (appPosition.isChat() ||
+                          appPosition.isNewSession()) &&
+                        activeAgent &&
+                        llmManager.hasAnyProvider &&
+                        createPortal(
                           <MultiModelSelector
                             selectedModels={multiModel.selectedModels}
                             onAdd={multiModel.addModel}
@@ -1109,9 +1107,9 @@ export default function AppPage({ firstMessage }: ChatPageProps) {
                             onReplace={multiModel.replaceModel}
                             temperatureManager={llmManager}
                             reasoningManager={llmManager}
-                          />
-                        </div>
-                      )}
+                          />,
+                          modelSelectorSlot
+                        )}
                       <AppInputBar
                         toolConfiguration={toolConfiguration}
                         memberPlugins={memberPlugins.plugins}

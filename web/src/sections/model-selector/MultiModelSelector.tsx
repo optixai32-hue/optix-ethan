@@ -3,14 +3,8 @@
 import { useState, useMemo, useRef, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { getModelIcon } from "@/lib/languageModels/utils";
-import {
-  Button,
-  SelectButton,
-  Popover,
-  Divider,
-  Tooltip,
-} from "@opal/components";
-import { SvgPlusCircle, SvgSparkle, SvgX } from "@opal/icons";
+import { SelectButton, Popover, Divider, Tooltip } from "@opal/components";
+import { SvgSparkle, SvgX } from "@opal/icons";
 import type { IconFunctionComponent } from "@opal/types";
 import { cn } from "@opal/utils";
 import { useSettings } from "@/lib/settings/hooks";
@@ -60,7 +54,7 @@ export default function MultiModelSelector({
 }: MultiModelSelectorProps) {
   const t = useTranslations("chat.modelSelector");
   const [open, setOpen] = useState(false);
-  // The pill whose switch list is open; null for the add list.
+  // The pill whose switch list is open; null means no pill is switching.
   const [replacingIndex, setReplacingIndex] = useState<number | null>(null);
   // Remounts the content per open, so a menu opened over another starts on its list.
   const [menuKey, setMenuKey] = useState(0);
@@ -68,7 +62,7 @@ export default function MultiModelSelector({
   const [closedByRemoval, setClosedByRemoval] = useState<boolean>(false);
   const rowRef = useRef<HTMLDivElement>(null);
   // The opener's rect frozen at open: a pick can move or unmount the opener
-  // (pills prepend, + hides at max, a replaced pill remounts) while the menu fades.
+  // (pills prepend, a replaced pill remounts) while the menu fades.
   // Only a window resize while open re-measures it, since that reflows the row.
   const openerRef = useRef<HTMLElement | null>(null);
   const openerRectRef = useRef<DOMRect>(new DOMRect());
@@ -218,7 +212,7 @@ export default function MultiModelSelector({
   };
 
   // Radix Popover runs its outside-pointerdown dismissal at the document click,
-  // after a + or pill onClick opened its menu; the row's buttons own their close instead.
+  // after a pill onClick opened its menu; the row's buttons own their close instead.
   const keepOpenForRowButton = (
     event: CustomEvent<{ originalEvent: Event }>
   ) => {
@@ -244,28 +238,8 @@ export default function MultiModelSelector({
               "cursor-not-allowed select-none opacity-50 [&>*]:pointer-events-none"
           )}
         >
-          {canAdd && (
-            <Button
-              prominence="tertiary"
-              icon={SvgPlusCircle}
-              size="sm"
-              tooltip={t("multiModel.addModelButton.label")}
-              aria-label={t("multiModel.addModelButton.label")}
-              onClick={(e: React.MouseEvent<HTMLElement>) =>
-                openPicker(e.currentTarget, null)
-              }
-            />
-          )}
-
           {selectedModels.length > 0 && (
             <>
-              {canAdd && (
-                <Divider
-                  orientation="vertical"
-                  paddingParallel={2}
-                  paddingPerpendicular={2}
-                />
-              )}
               <div className="flex items-center shrink-0">
                 {selectedModels.map((model, index) => {
                   const isAutoModel: boolean =

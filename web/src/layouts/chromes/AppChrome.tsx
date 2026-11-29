@@ -393,6 +393,8 @@ function Header() {
           - app-mode (for Unified S+C [EE gated])
         */}
               <div className="flex-1 flex flex-row items-center gap-2">
+                {/* The chat model selector is portalled here from AppPage. */}
+                <div id="chat-model-selector-slot" className="flex items-center" />
                 {isMobile && (
                   <Button
                     prominence="internal"
