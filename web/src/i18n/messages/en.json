@@ -1783,8 +1783,8 @@
       },
       "slackChannelChart": {
         "description": "Total Queries vs Auto Resolved",
-        "empty": "No OnyxBot activity in this workspace for the selected time range.",
-        "error": "Failed to fetch OnyxBot data.",
+        "empty": "No Nelth-IA Bot activity in this workspace for the selected time range.",
+        "error": "Failed to fetch Nelth-IA Bot data.",
         "series": {
           "autoResolved": {
             "label": "Automatically Resolved"
@@ -8867,10 +8867,10 @@
     "slackBots": {
       "channelConfig": {
         "createError": {
-          "toast": "Error creating OnyxBot config - {error}"
+          "toast": "Error creating Nelth-IA Bot config - {error}"
         },
         "updateError": {
-          "toast": "Error updating OnyxBot config - {error}"
+          "toast": "Error updating Nelth-IA Bot config - {error}"
         }
       },
       "channels": {
@@ -8988,16 +8988,16 @@
         },
         "disableDefault": {
           "label": "Disable Default Configuration",
-          "warning": "Warning: Disabling the default configuration means OnyxBot won't respond in Slack channels unless they are explicitly configured. Additionally, OnyxBot will not respond to DMs."
+          "warning": "Warning: Disabling the default configuration means Nelth-IA Bot won't respond in Slack channels unless they are explicitly configured. Additionally, Nelth-IA Bot will not respond to DMs."
         },
         "documentSets": {
           "autoSyncedDisabled": {
-            "tooltip": "Unable to use this document set because it contains a connector with auto-sync permissions. OnyxBot's responses in this channel are visible to all Slack users, so mirroring the asker's permissions could inadvertently expose private information."
+            "tooltip": "Unable to use this document set because it contains a connector with auto-sync permissions. Nelth-IA Bot's responses in this channel are visible to all Slack users, so mirroring the asker's permissions could inadvertently expose private information."
           },
           "autoSyncedNote": {
             "text": "These document sets cannot be attached as they have auto-synced docs:"
           },
-          "description": "Select the document sets OnyxBot will use while answering questions in Slack.",
+          "description": "Select the document sets Nelth-IA Bot will use while answering questions in Slack.",
           "hideUnselectableButton": {
             "label": "Hide un-selectable document sets"
           },
@@ -9022,12 +9022,12 @@
         },
         "isEphemeral": {
           "label": "Respond to user in a private (ephemeral) message",
-          "tooltip": "If set, OnyxBot will respond only to the user in a private (ephemeral) message. If you also chose 'Search' Agent above, selecting this option will make documents that are private to the user available for their queries."
+          "tooltip": "If set, Nelth-IA Bot will respond only to the user in a private (ephemeral) message. If you also chose 'Search' Agent above, selecting this option will make documents that are private to the user available for their queries."
         },
         "knowledgeSource": {
           "allPublic": {
             "label": "All Organization-Wide Knowledge",
-            "sublabel": "Let OnyxBot respond based on information from all organization-wide connectors"
+            "sublabel": "Let Nelth-IA Bot respond based on information from all organization-wide connectors"
           },
           "documentSets": {
             "label": "Specific Document Sets",
@@ -9044,7 +9044,7 @@
           }
         },
         "nonSearchAgent": {
-          "description": "Select the non-search agent OnyxBot will use while answering questions in Slack."
+          "description": "Select the non-search agent Nelth-IA Bot will use while answering questions in Slack."
         },
         "privacyAlert": {
           "connectors": {
@@ -9055,7 +9055,7 @@
         },
         "questionmarkPrefilter": {
           "label": "Only respond to questions",
-          "tooltip": "If set, OnyxBot will only respond to messages that contain a question mark"
+          "tooltip": "If set, Nelth-IA Bot will only respond to messages that contain a question mark"
         },
         "removedDocumentSets": {
           "toast": "We removed one or more document sets from your selection because they are no longer valid. Please review and update your configuration."
@@ -9065,15 +9065,15 @@
             "tooltip": "Disabled while 'Respond to user in a private (ephemeral) message' is on — ephemeral responses target a single user only."
           },
           "label": "(Optional) Respond to Certain Users / Groups",
-          "subtext": "If specified, only these users / groups can invoke OnyxBot in this channel, and responses are visible only to them."
+          "subtext": "If specified, only these users / groups can invoke Nelth-IA Bot in this channel, and responses are visible only to them."
         },
         "respondTagOnly": {
-          "label": "Respond to @OnyxBot Only",
-          "tooltip": "If set, OnyxBot will only respond when directly tagged"
+          "label": "Respond to @Nelth-IA Bot Only",
+          "tooltip": "If set, Nelth-IA Bot will only respond when directly tagged"
         },
         "respondToBots": {
           "label": "Respond to Bot messages",
-          "tooltip": "If not set, OnyxBot will always ignore messages from Bots"
+          "tooltip": "If not set, Nelth-IA Bot will always ignore messages from Bots"
         },
         "responseType": {
           "detailed": {
@@ -9083,10 +9083,10 @@
           "standard": {
             "label": "Standard"
           },
-          "tooltip": "Controls the format of OnyxBot's responses."
+          "tooltip": "Controls the format of Nelth-IA Bot's responses."
         },
         "searchAgent": {
-          "description": "Select the search-enabled agent OnyxBot will use while answering questions in Slack."
+          "description": "Select the search-enabled agent Nelth-IA Bot will use while answering questions in Slack."
         },
         "searchConfig": {
           "section": {
@@ -9102,7 +9102,7 @@
           "section": {
             "prompt": "Configure Still Need Help Button"
           },
-          "tooltip": "OnyxBot's response will include a button at the bottom of the response that asks the user if they still need help."
+          "tooltip": "Nelth-IA Bot's response will include a button at the bottom of the response that asks the user if they still need help."
         },
         "syncEnabledAgents": {
           "hideButton": {
@@ -9123,17 +9123,17 @@
       },
       "intro": {
         "autoAnswer": {
-          "item": "Setup OnyxBot to automatically answer questions in certain channels."
+          "item": "Setup Nelth-IA Bot to automatically answer questions in certain channels."
         },
         "description": "Setup Slack bots that connect to {appName}. Once setup, you will be able to ask questions to {appName} directly from Slack. Additionally, you can:",
         "directMessage": {
-          "item": "Directly message OnyxBot to search just as you would in the web UI."
+          "item": "Directly message Nelth-IA Bot to search just as you would in the web UI."
         },
         "docsPrompt": {
           "text": "Follow the <link>guide</link> found in the Nelth-IA documentation to get started!"
         },
         "documentSets": {
-          "item": "Choose which document sets OnyxBot should answer from, depending on the channel the question is being asked."
+          "item": "Choose which document sets Nelth-IA Bot should answer from, depending on the channel the question is being asked."
         }
       },
       "list": {
@@ -9151,7 +9151,7 @@
       },
       "newChannel": {
         "header": {
-          "title": "Configure OnyxBot for Slack Channel"
+          "title": "Configure Nelth-IA Bot for Slack Channel"
         }
       },
       "table": {

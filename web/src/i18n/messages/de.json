@@ -1783,8 +1783,8 @@
       },
       "slackChannelChart": {
         "description": "Gesamtzahl der Abfragen gegenüber automatisch gelösten Abfragen",
-        "empty": "Keine OnyxBot-Aktivität in diesem Arbeitsbereich im ausgewählten Zeitraum.",
-        "error": "OnyxBot-Daten konnten nicht abgerufen werden.",
+        "empty": "Keine Nelth-IA Bot-Aktivität in diesem Arbeitsbereich im ausgewählten Zeitraum.",
+        "error": "Nelth-IA Bot-Daten konnten nicht abgerufen werden.",
         "series": {
           "autoResolved": {
             "label": "Automatisch gelöst"
@@ -8867,10 +8867,10 @@
     "slackBots": {
       "channelConfig": {
         "createError": {
-          "toast": "Fehler beim Erstellen der OnyxBot-Konfiguration - {error}"
+          "toast": "Fehler beim Erstellen der Nelth-IA Bot-Konfiguration - {error}"
         },
         "updateError": {
-          "toast": "Fehler beim Aktualisieren der OnyxBot-Konfiguration - {error}"
+          "toast": "Fehler beim Aktualisieren der Nelth-IA Bot-Konfiguration - {error}"
         }
       },
       "channels": {
@@ -8988,16 +8988,16 @@
         },
         "disableDefault": {
           "label": "Standardkonfiguration deaktivieren",
-          "warning": "Warnung: Wenn Sie die Standardkonfiguration deaktivieren, antwortet OnyxBot nur in Slack-Kanälen, die ausdrücklich konfiguriert sind. Außerdem antwortet OnyxBot nicht auf Direktnachrichten."
+          "warning": "Warnung: Wenn Sie die Standardkonfiguration deaktivieren, antwortet Nelth-IA Bot nur in Slack-Kanälen, die ausdrücklich konfiguriert sind. Außerdem antwortet Nelth-IA Bot nicht auf Direktnachrichten."
         },
         "documentSets": {
           "autoSyncedDisabled": {
-            "tooltip": "Dieser Dokumentensatz kann nicht verwendet werden, weil er einen Konnektor mit automatisch synchronisierten Berechtigungen enthält. Die Antworten von OnyxBot in diesem Kanal sind für alle Slack-Benutzer sichtbar. Die Berechtigungen der fragenden Person zu spiegeln, könnte daher versehentlich private Informationen offenlegen."
+            "tooltip": "Dieser Dokumentensatz kann nicht verwendet werden, weil er einen Konnektor mit automatisch synchronisierten Berechtigungen enthält. Die Antworten von Nelth-IA Bot in diesem Kanal sind für alle Slack-Benutzer sichtbar. Die Berechtigungen der fragenden Person zu spiegeln, könnte daher versehentlich private Informationen offenlegen."
           },
           "autoSyncedNote": {
             "text": "Diese Dokumentensätze können nicht angehängt werden, da sie automatisch synchronisierte Dokumente enthalten:"
           },
-          "description": "Wählen Sie die Dokumentensätze aus, die OnyxBot beim Beantworten von Fragen in Slack verwendet.",
+          "description": "Wählen Sie die Dokumentensätze aus, die Nelth-IA Bot beim Beantworten von Fragen in Slack verwendet.",
           "hideUnselectableButton": {
             "label": "Nicht auswählbare Dokumentensätze ausblenden"
           },
@@ -9022,12 +9022,12 @@
         },
         "isEphemeral": {
           "label": "Dem Benutzer in einer privaten (kurzlebigen) Nachricht antworten",
-          "tooltip": "Wenn aktiviert, antwortet OnyxBot nur dem Benutzer in einer privaten (kurzlebigen) Nachricht. Wenn Sie oben außerdem den Agenten „Suche“ gewählt haben, macht diese Option auch Dokumente verfügbar, die für den Benutzer privat sind."
+          "tooltip": "Wenn aktiviert, antwortet Nelth-IA Bot nur dem Benutzer in einer privaten (kurzlebigen) Nachricht. Wenn Sie oben außerdem den Agenten „Suche“ gewählt haben, macht diese Option auch Dokumente verfügbar, die für den Benutzer privat sind."
         },
         "knowledgeSource": {
           "allPublic": {
             "label": "Gesamtes organisationsweites Wissen",
-            "sublabel": "OnyxBot antwortet auf Basis der Informationen aus allen organisationsweiten Konnektoren"
+            "sublabel": "Nelth-IA Bot antwortet auf Basis der Informationen aus allen organisationsweiten Konnektoren"
           },
           "documentSets": {
             "label": "Bestimmte Dokumentensätze",
@@ -9044,7 +9044,7 @@
           }
         },
         "nonSearchAgent": {
-          "description": "Wählen Sie den Agenten ohne Suche aus, den OnyxBot beim Beantworten von Fragen in Slack verwendet."
+          "description": "Wählen Sie den Agenten ohne Suche aus, den Nelth-IA Bot beim Beantworten von Fragen in Slack verwendet."
         },
         "privacyAlert": {
           "connectors": {
@@ -9055,7 +9055,7 @@
         },
         "questionmarkPrefilter": {
           "label": "Nur auf Fragen antworten",
-          "tooltip": "Wenn aktiviert, antwortet OnyxBot nur auf Nachrichten, die ein Fragezeichen enthalten"
+          "tooltip": "Wenn aktiviert, antwortet Nelth-IA Bot nur auf Nachrichten, die ein Fragezeichen enthalten"
         },
         "removedDocumentSets": {
           "toast": "Wir haben einen oder mehrere Dokumentensätze aus Ihrer Auswahl entfernt, weil sie nicht mehr gültig sind. Bitte prüfen und aktualisieren Sie Ihre Konfiguration."
@@ -9065,15 +9065,15 @@
             "tooltip": "Deaktiviert, solange „Dem Benutzer in einer privaten (kurzlebigen) Nachricht antworten“ aktiv ist — kurzlebige Antworten richten sich nur an einen einzelnen Benutzer."
           },
           "label": "(Optional) Nur bestimmten Benutzern / Gruppen antworten",
-          "subtext": "Wenn angegeben, können nur diese Benutzer / Gruppen OnyxBot in diesem Kanal aufrufen, und die Antworten sind nur für sie sichtbar."
+          "subtext": "Wenn angegeben, können nur diese Benutzer / Gruppen Nelth-IA Bot in diesem Kanal aufrufen, und die Antworten sind nur für sie sichtbar."
         },
         "respondTagOnly": {
-          "label": "Nur auf @OnyxBot antworten",
-          "tooltip": "Wenn aktiviert, antwortet OnyxBot nur, wenn er direkt markiert wird"
+          "label": "Nur auf @Nelth-IA Bot antworten",
+          "tooltip": "Wenn aktiviert, antwortet Nelth-IA Bot nur, wenn er direkt markiert wird"
         },
         "respondToBots": {
           "label": "Auf Bot-Nachrichten antworten",
-          "tooltip": "Wenn nicht aktiviert, ignoriert OnyxBot Nachrichten von Bots immer"
+          "tooltip": "Wenn nicht aktiviert, ignoriert Nelth-IA Bot Nachrichten von Bots immer"
         },
         "responseType": {
           "detailed": {
@@ -9083,10 +9083,10 @@
           "standard": {
             "label": "Standard"
           },
-          "tooltip": "Steuert das Format der Antworten von OnyxBot."
+          "tooltip": "Steuert das Format der Antworten von Nelth-IA Bot."
         },
         "searchAgent": {
-          "description": "Wählen Sie den suchfähigen Agenten aus, den OnyxBot beim Beantworten von Fragen in Slack verwendet."
+          "description": "Wählen Sie den suchfähigen Agenten aus, den Nelth-IA Bot beim Beantworten von Fragen in Slack verwendet."
         },
         "searchConfig": {
           "section": {
@@ -9102,7 +9102,7 @@
           "section": {
             "prompt": "Schaltfläche \"Brauchen Sie noch Hilfe?\" konfigurieren"
           },
-          "tooltip": "Die Antwort von OnyxBot enthält am Ende eine Schaltfläche, die den Benutzer fragt, ob er noch Hilfe braucht."
+          "tooltip": "Die Antwort von Nelth-IA Bot enthält am Ende eine Schaltfläche, die den Benutzer fragt, ob er noch Hilfe braucht."
         },
         "syncEnabledAgents": {
           "hideButton": {
@@ -9123,17 +9123,17 @@
       },
       "intro": {
         "autoAnswer": {
-          "item": "Richten Sie OnyxBot so ein, dass er Fragen in bestimmten Kanälen automatisch beantwortet."
+          "item": "Richten Sie Nelth-IA Bot so ein, dass er Fragen in bestimmten Kanälen automatisch beantwortet."
         },
         "description": "Richten Sie Slack-Bots ein, die sich mit {appName} verbinden. Nach der Einrichtung können Sie {appName} direkt aus Slack Fragen stellen. Außerdem können Sie:",
         "directMessage": {
-          "item": "Schreiben Sie OnyxBot direkt eine Nachricht, um wie in der Weboberfläche zu suchen."
+          "item": "Schreiben Sie Nelth-IA Bot direkt eine Nachricht, um wie in der Weboberfläche zu suchen."
         },
         "docsPrompt": {
           "text": "Folgen Sie der <link>Anleitung</link> in der Nelth-IA-Dokumentation, um zu beginnen!"
         },
         "documentSets": {
-          "item": "Wählen Sie je nach Kanal, in dem die Frage gestellt wird, aus welchen Dokumentensätzen OnyxBot antworten soll."
+          "item": "Wählen Sie je nach Kanal, in dem die Frage gestellt wird, aus welchen Dokumentensätzen Nelth-IA Bot antworten soll."
         }
       },
       "list": {
@@ -9151,7 +9151,7 @@
       },
       "newChannel": {
         "header": {
-          "title": "OnyxBot für Slack-Kanal konfigurieren"
+          "title": "Nelth-IA Bot für Slack-Kanal konfigurieren"
         }
       },
       "table": {
