@@ -13,6 +13,7 @@ import { MinimalAgent } from "@/lib/agents/types";
 import { InputPrompt } from "@/app/app/interfaces";
 import { LlmManager } from "@/lib/hooks";
 import usePromptShortcuts from "@/hooks/usePromptShortcuts";
+import useScreenSize from "@/hooks/useScreenSize";
 import { useContentEditable } from "@/hooks/useContentEditable";
 import useFilter from "@/hooks/useFilter";
 import { useAvailableSources } from "@/lib/connectors/hooks";
@@ -134,6 +135,7 @@ const AppInputBar = React.memo(
     onToggleTabReading,
   }: AppInputBarProps) => {
     const t = useTranslations("chat.input");
+    const { isMobile } = useScreenSize();
     const { incognitoEnabled } = useIncognito();
     const [isRecording, setIsRecording] = useState(false);
     const [recordingCycleCount, setRecordingCycleCount] = useState(0);
@@ -308,8 +310,10 @@ const AppInputBar = React.memo(
         }
         handleSubmit(text);
         clearChatDraft();
+        // On mobile, dismiss the on-screen keyboard once the message is sent.
+        if (isMobile) inputRef.current?.blur();
       },
-      [handleSubmit, clearChatDraft]
+      [handleSubmit, clearChatDraft, isMobile]
     );
 
     const { currentMessageFiles, setCurrentMessageFiles } =
