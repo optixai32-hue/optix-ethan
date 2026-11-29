@@ -4200,7 +4200,7 @@
           "fields": {
             "sites": {
               "label": "Sites",
-              "description": "- If no sites are specified, all sites in your organization will be indexed (`Sites.Read.All` permission required).\n- Specifying `https://onyxai.sharepoint.com/sites/support` for example only indexes this site.\n- Specifying `https://onyxai.sharepoint.com/sites/support/subfolder` for example only indexes this folder.\n- To index users' personal sites, use the [OneDrive connector]({docsAdminsPath}/connectors/official/onedrive).\n- Specifying sites currently works for SharePoint instances using English, Spanish, or German. Contact the Nelth-IA team if you need another language supported."
+              "description": "- If no sites are specified, all sites in your organization will be indexed (`Sites.Read.All` permission required).\n- Specifying `https://nelth-ia.sharepoint.com/sites/support` for example only indexes this site.\n- Specifying `https://nelth-ia.sharepoint.com/sites/support/subfolder` for example only indexes this folder.\n- To index users' personal sites, use the [OneDrive connector]({docsAdminsPath}/connectors/official/onedrive).\n- Specifying sites currently works for SharePoint instances using English, Spanish, or German. Contact the Nelth-IA team if you need another language supported."
             },
             "include_site_documents": {
               "label": "Index Documents",
@@ -4241,7 +4241,7 @@
           "fields": {
             "teams": {
               "label": "Teams",
-              "description": "Specify 0 or more Teams to index. For example, specifying the Team 'Support' for the 'onyxai' Org will cause us to only index messages sent in channels belonging to the 'Support' Team. If no Teams are specified, all Teams in your organization will be indexed."
+              "description": "Specify 0 or more Teams to index. For example, specifying the Team 'Support' for the 'nelth-ia' Org will cause us to only index messages sent in channels belonging to the 'Support' Team. If no Teams are specified, all Teams in your organization will be indexed."
             },
             "include_attachments": {
               "description": "Index the files in each channel's Files tab as their own documents, with the readers SharePoint grants them. Needs a certificate credential, Files.Read.All or Sites.Read.All on Graph, and Sites.FullControl.All on the SharePoint API to read each file's readers. With Sites.Selected, grant the app full control on each channel site."
@@ -4401,7 +4401,7 @@
           "fields": {
             "base_url": {
               "label": "Base URL",
-              "description": "Specify the base URL for your Slab team. This will look something like: https://onyx.slab.com/"
+              "description": "Specify the base URL for your Slab team. This will look something like: https://nelth-ia.slab.com/"
             }
           }
         },
@@ -6837,11 +6837,11 @@
           "title": "Choose how to apply this Contextual Retrieval LLM"
         },
         "default": {
-          "description": "Modifying embedding or retrieval settings requires a full re-index of all documents to take effect, which may take **hours or days** depending on corpus size. [Learn More](https://docs.onyx.app/security/architecture/data_flows)",
+          "description": "Modifying embedding or retrieval settings requires a full re-index of all documents to take effect, which may take **hours or days** depending on corpus size. [Learn More](https://docs.nelth-ia.app/security/architecture/data_flows)",
           "title": "Changes require a full re-index."
         },
         "doNotReindex": {
-          "description": "Image processing settings will take effect only for documents indexed going forward. Existing documents will not be updated unless you run a full re-index.\n\nRe-indexing may take *hours or days* depending on corpus size. [Learn More](https://docs.onyx.app/security/architecture/data_flows).",
+          "description": "Image processing settings will take effect only for documents indexed going forward. Existing documents will not be updated unless you run a full re-index.\n\nRe-indexing may take *hours or days* depending on corpus size. [Learn More](https://docs.nelth-ia.app/security/architecture/data_flows).",
           "title": "Changes apply to newly indexed content only."
         },
         "orSeparator": {
@@ -6852,7 +6852,7 @@
           "title": "The index will be rebuilt."
         },
         "reindex": {
-          "description": "Re-indexing may take *hours or days* depending on corpus size. [Learn More](https://docs.onyx.app/security/architecture/data_flows)",
+          "description": "Re-indexing may take *hours or days* depending on corpus size. [Learn More](https://docs.nelth-ia.app/security/architecture/data_flows)",
           "title": "A full re-index will run."
         },
         "reindexModel": {
@@ -7607,7 +7607,7 @@
             "addButton": {
               "label": "Add Line"
             },
-            "description": "Add extra properties as needed by the model provider. These are passed to LiteLLM's `completion()` call as [environment variables](https://docs.litellm.ai/docs/set_keys#environment-variables). See [documentation](https://docs.onyx.app/admins/ai_models/custom_inference_provider) for more instructions.",
+            "description": "Add extra properties as needed by the model provider. These are passed to LiteLLM's `completion()` call as [environment variables](https://docs.litellm.ai/docs/set_keys#environment-variables). See [documentation](https://docs.nelth-ia.app/admins/ai_models/custom_inference_provider) for more instructions.",
             "keyInput": {
               "placeholder": "e.g. OPENAI_ORGANIZATION"
             },
@@ -8534,7 +8534,7 @@
       },
       "authentication": {
         "allowedEmailDomains": {
-          "placeholder": "Add a domain (e.g. onyx.app)",
+          "placeholder": "Add a domain (e.g. nelth-ia.app)",
           "subDescription": "New users can only register new accounts with emails in this domain list.",
           "title": "Allowed Email Domains"
         },
@@ -8657,7 +8657,7 @@
       },
       "placeholders": {
         "jwksUrl": "https://idp.example.com/.well-known/jwks.json",
-        "audience": "onyx",
+        "audience": "Nelth-IA",
         "issuer": "https://idp.example.com"
       }
     },
@@ -9334,7 +9334,7 @@
           "emailDomainsField": {
             "description": "Only emails in these domains may sign in through this provider.",
             "optionalDescription": "Only emails in these domains may sign in through this provider. Recommended, but you can leave it empty to allow any.",
-            "placeholder": "Add a domain (e.g. onyx.app)",
+            "placeholder": "Add a domain (e.g. nelth-ia.app)",
             "recommendedTitle": "Allowed Email Domains (Recommended)",
             "title": "Allowed Email Domains"
           },
@@ -9443,7 +9443,7 @@
         "spEntityId": {
           "label": "SP Entity ID",
           "description": "This instance's entity ID, registered with the IdP.",
-          "placeholder": "onyx"
+          "placeholder": "Nelth-IA"
         },
         "spX509Cert": {
           "label": "SP X.509 Certificate",
@@ -9791,7 +9791,7 @@
         }
       },
       "placeholders": {
-        "helpUrl": "https://docs.onyx.app"
+        "helpUrl": "https://docs.nelth-ia.app"
       }
     },
     "tokenRateLimits": {
@@ -11632,7 +11632,7 @@
         "description": "Account access restrictions or permissions"
       },
       "cloudSupportPrompt": {
-        "text": "If you continue to experience problems, please reach out to the Nelth-IA team at <link>support@onyx.app</link>"
+        "text": "If you continue to experience problems, please reach out to the Nelth-IA team at <link>support@nelth-ia.app</link>"
       },
       "code": {
         "accessDenied": "Access was denied by your identity provider.",
@@ -11716,7 +11716,7 @@
     },
     "impersonate": {
       "adminNote": {
-        "text": "Note: This feature is only available for @onyx.app administrators"
+        "text": "Note: This feature is only available for @nelth-ia.app administrators"
       },
       "apiKeyField": {
         "label": "API Key",
@@ -13877,7 +13877,7 @@
     "errorPages": {
       "accessRestricted": {
         "billingAdminHint": {
-          "text": "If you are the administrator, please visit the <billingLink>Admin Billing</billingLink> page to {hadLicense, select, true {renew} other {activate}} your license, sign up through Stripe or reach out to <supportLink>support@onyx.app</supportLink> for billing assistance."
+          "text": "If you are the administrator, please visit the <billingLink>Admin Billing</billingLink> page to {hadLicense, select, true {renew} other {activate}} your license, sign up through Stripe or reach out to <supportLink>support@nelth-ia.app</supportLink> for billing assistance."
         },
         "downgradeButton": {
           "label": "Downgrade to Community"
@@ -17434,7 +17434,7 @@
     "disk": "OpenSearch disk usage is at least 85% on a data node. Indexing may stop as the disk fills.",
     "jvmMemory": "OpenSearch JVM memory usage stayed above 85% across repeated checks. Search and indexing may fail.",
     "vectorMemory": "OpenSearch vector memory is nearly full or has reached its limit. Search and indexing may fail.",
-    "contact": "Contact your system administrator or the Nelth-IA team at [support@onyx.app](mailto:support@onyx.app).",
+    "contact": "Contact your system administrator or the Nelth-IA team at [support@nelth-ia.app](mailto:support@nelth-ia.app).",
     "stale": "The latest check is unavailable. This warning reflects the last successful check; recovery has not been confirmed.",
     "dismiss": "Dismiss",
     "diskTitle": "Disk space",

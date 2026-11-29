@@ -4200,7 +4200,7 @@
           "fields": {
             "sites": {
               "label": "Sites",
-              "description": "- Si aucun site n'est indiqué, tous les sites de votre organisation sont indexés (autorisation `Sites.Read.All` requise).\n- Indiquer `https://onyxai.sharepoint.com/sites/support`, par exemple, n'indexe que ce site.\n- Indiquer `https://onyxai.sharepoint.com/sites/support/subfolder`, par exemple, n'indexe que ce dossier.\n- Pour indexer les sites personnels des utilisateurs, utilisez le [connecteur OneDrive]({docsAdminsPath}/connectors/official/onedrive).\n- L'indication de sites fonctionne actuellement pour les instances SharePoint en anglais, en espagnol ou en allemand. Contactez l'équipe Nelth-IA si vous avez besoin d'une autre langue."
+              "description": "- Si aucun site n'est indiqué, tous les sites de votre organisation sont indexés (autorisation `Sites.Read.All` requise).\n- Indiquer `https://nelth-ia.sharepoint.com/sites/support`, par exemple, n'indexe que ce site.\n- Indiquer `https://nelth-ia.sharepoint.com/sites/support/subfolder`, par exemple, n'indexe que ce dossier.\n- Pour indexer les sites personnels des utilisateurs, utilisez le [connecteur OneDrive]({docsAdminsPath}/connectors/official/onedrive).\n- L'indication de sites fonctionne actuellement pour les instances SharePoint en anglais, en espagnol ou en allemand. Contactez l'équipe Nelth-IA si vous avez besoin d'une autre langue."
             },
             "include_site_documents": {
               "label": "Indexer les documents",
@@ -4241,7 +4241,7 @@
           "fields": {
             "teams": {
               "label": "Équipes",
-              "description": "Indiquez 0 équipe ou plus à indexer. Par exemple, indiquer l'équipe 'Support' pour l'organisation 'onyxai' limite l'indexation aux messages envoyés dans les canaux de l'équipe 'Support'. Si aucune équipe n'est indiquée, toutes les équipes de votre organisation sont indexées."
+              "description": "Indiquez 0 équipe ou plus à indexer. Par exemple, indiquer l'équipe 'Support' pour l'organisation 'nelth-ia' limite l'indexation aux messages envoyés dans les canaux de l'équipe 'Support'. Si aucune équipe n'est indiquée, toutes les équipes de votre organisation sont indexées."
             },
             "include_attachments": {
               "description": "Indexer les fichiers de l'onglet Fichiers de chaque canal comme des documents à part entière, avec les lecteurs que SharePoint leur accorde. Nécessite un identifiant par certificat, Files.Read.All ou Sites.Read.All sur Graph, et Sites.FullControl.All sur l'API SharePoint pour lire les lecteurs de chaque fichier. Avec Sites.Selected, accordez à l'application le contrôle total sur le site de chaque canal."
@@ -4401,7 +4401,7 @@
           "fields": {
             "base_url": {
               "label": "URL de base",
-              "description": "Indiquez l'URL de base de votre équipe Slab. Elle ressemble à ceci : https://onyx.slab.com/"
+              "description": "Indiquez l'URL de base de votre équipe Slab. Elle ressemble à ceci : https://nelth-ia.slab.com/"
             }
           }
         },
@@ -6837,11 +6837,11 @@
           "title": "Choisissez comment appliquer ce LLM de récupération contextuelle"
         },
         "default": {
-          "description": "La modification des paramètres d'embedding ou de récupération exige une réindexation complète de tous les documents pour prendre effet. Cela peut prendre **des heures ou des jours** selon la taille du corpus. [En savoir plus](https://docs.onyx.app/security/architecture/data_flows)",
+          "description": "La modification des paramètres d'embedding ou de récupération exige une réindexation complète de tous les documents pour prendre effet. Cela peut prendre **des heures ou des jours** selon la taille du corpus. [En savoir plus](https://docs.nelth-ia.app/security/architecture/data_flows)",
           "title": "Les modifications exigent une réindexation complète."
         },
         "doNotReindex": {
-          "description": "Les paramètres de traitement d’images ne prendront effet que pour les documents indexés à partir de maintenant. Les documents existants ne seront pas mis à jour sauf si vous lancez une réindexation complète.\n\nLa réindexation peut prendre *des heures ou des jours* selon la taille du corpus. [En savoir plus](https://docs.onyx.app/security/architecture/data_flows).",
+          "description": "Les paramètres de traitement d’images ne prendront effet que pour les documents indexés à partir de maintenant. Les documents existants ne seront pas mis à jour sauf si vous lancez une réindexation complète.\n\nLa réindexation peut prendre *des heures ou des jours* selon la taille du corpus. [En savoir plus](https://docs.nelth-ia.app/security/architecture/data_flows).",
           "title": "Les modifications s’appliquent uniquement au contenu nouvellement indexé."
         },
         "orSeparator": {
@@ -6852,7 +6852,7 @@
           "title": "L'index sera reconstruit."
         },
         "reindex": {
-          "description": "La réindexation peut prendre *des heures ou des jours* selon la taille du corpus. [En savoir plus](https://docs.onyx.app/security/architecture/data_flows)",
+          "description": "La réindexation peut prendre *des heures ou des jours* selon la taille du corpus. [En savoir plus](https://docs.nelth-ia.app/security/architecture/data_flows)",
           "title": "Une réindexation complète va s’exécuter."
         },
         "reindexModel": {
@@ -7607,7 +7607,7 @@
             "addButton": {
               "label": "Ajouter une ligne"
             },
-            "description": "Ajoutez les propriétés supplémentaires exigées par le fournisseur de modèles. Elles sont transmises à l'appel `completion()` de LiteLLM comme [variables d'environnement](https://docs.litellm.ai/docs/set_keys#environment-variables). Consultez la [documentation](https://docs.onyx.app/admins/ai_models/custom_inference_provider) pour plus d'instructions.",
+            "description": "Ajoutez les propriétés supplémentaires exigées par le fournisseur de modèles. Elles sont transmises à l'appel `completion()` de LiteLLM comme [variables d'environnement](https://docs.litellm.ai/docs/set_keys#environment-variables). Consultez la [documentation](https://docs.nelth-ia.app/admins/ai_models/custom_inference_provider) pour plus d'instructions.",
             "keyInput": {
               "placeholder": "par ex. OPENAI_ORGANIZATION"
             },
@@ -8534,7 +8534,7 @@
       },
       "authentication": {
         "allowedEmailDomains": {
-          "placeholder": "Ajoutez un domaine (ex. onyx.app)",
+          "placeholder": "Ajoutez un domaine (ex. nelth-ia.app)",
           "subDescription": "Les nouveaux utilisateurs peuvent seulement créer un compte avec une adresse e-mail de cette liste de domaines.",
           "title": "Domaines de messagerie autorisés"
         },
@@ -8657,7 +8657,7 @@
       },
       "placeholders": {
         "jwksUrl": "https://idp.example.com/.well-known/jwks.json",
-        "audience": "onyx",
+        "audience": "Nelth-IA",
         "issuer": "https://idp.example.com"
       }
     },
@@ -9334,7 +9334,7 @@
           "emailDomainsField": {
             "description": "Seules les adresses e-mail de ces domaines peuvent se connecter via ce fournisseur.",
             "optionalDescription": "Seules les adresses e-mail de ces domaines peuvent se connecter via ce fournisseur. Recommandé, mais vous pouvez laisser vide pour tout autoriser.",
-            "placeholder": "Ajoutez un domaine (par ex. onyx.app)",
+            "placeholder": "Ajoutez un domaine (par ex. nelth-ia.app)",
             "recommendedTitle": "Domaines de messagerie autorisés (recommandé)",
             "title": "Domaines de messagerie autorisés"
           },
@@ -9443,7 +9443,7 @@
         "spEntityId": {
           "label": "ID d'entité SP",
           "description": "L'ID d'entité de cette instance, enregistré auprès de l'IdP.",
-          "placeholder": "onyx"
+          "placeholder": "Nelth-IA"
         },
         "spX509Cert": {
           "label": "Certificat X.509 du SP",
@@ -9791,7 +9791,7 @@
         }
       },
       "placeholders": {
-        "helpUrl": "https://docs.onyx.app"
+        "helpUrl": "https://docs.nelth-ia.app"
       }
     },
     "tokenRateLimits": {
@@ -11632,7 +11632,7 @@
         "description": "Restrictions d'accès ou autorisations du compte"
       },
       "cloudSupportPrompt": {
-        "text": "Si le problème persiste, contactez l'équipe Nelth-IA à <link>support@onyx.app</link>"
+        "text": "Si le problème persiste, contactez l'équipe Nelth-IA à <link>support@nelth-ia.app</link>"
       },
       "code": {
         "accessDenied": "Votre fournisseur d'identité a refusé l'accès.",
@@ -11716,7 +11716,7 @@
     },
     "impersonate": {
       "adminNote": {
-        "text": "Remarque : cette fonctionnalité est réservée aux administrateurs @onyx.app"
+        "text": "Remarque : cette fonctionnalité est réservée aux administrateurs @nelth-ia.app"
       },
       "apiKeyField": {
         "label": "Clé d'API",
@@ -13877,7 +13877,7 @@
     "errorPages": {
       "accessRestricted": {
         "billingAdminHint": {
-          "text": "Si vous êtes l'administrateur, rendez-vous sur la page <billingLink>Facturation admin</billingLink> pour {hadLicense, select, true {renouveler} other {activer}} votre licence, inscrivez-vous via Stripe ou contactez <supportLink>support@onyx.app</supportLink> pour toute question de facturation."
+          "text": "Si vous êtes l'administrateur, rendez-vous sur la page <billingLink>Facturation admin</billingLink> pour {hadLicense, select, true {renouveler} other {activer}} votre licence, inscrivez-vous via Stripe ou contactez <supportLink>support@nelth-ia.app</supportLink> pour toute question de facturation."
         },
         "downgradeButton": {
           "label": "Passer à Community"
@@ -17434,7 +17434,7 @@
     "disk": "L’utilisation du disque OpenSearch atteint au moins 85 % sur un nœud de données. L’indexation peut s’arrêter si le disque se remplit.",
     "jvmMemory": "L’utilisation de la mémoire JVM d’OpenSearch est restée supérieure à 85 % lors de contrôles répétés. La recherche et l’indexation peuvent échouer.",
     "vectorMemory": "La mémoire vectorielle d’OpenSearch est presque pleine ou a atteint sa limite. La recherche et l’indexation peuvent échouer.",
-    "contact": "Contactez votre administrateur système ou l’équipe Nelth-IA à [support@onyx.app](mailto:support@onyx.app).",
+    "contact": "Contactez votre administrateur système ou l’équipe Nelth-IA à [support@nelth-ia.app](mailto:support@nelth-ia.app).",
     "stale": "Le dernier contrôle est indisponible. Cet avertissement reflète le dernier contrôle réussi ; le rétablissement n’a pas été confirmé.",
     "dismiss": "Fermer",
     "diskTitle": "Espace disque",

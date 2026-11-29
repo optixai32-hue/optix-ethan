@@ -4200,7 +4200,7 @@
           "fields": {
             "sites": {
               "label": "المواقع",
-              "description": "- إذا لم تُحدد مواقع، فستُفهرس جميع المواقع في مؤسستك (يتطلب الإذن `Sites.Read.All`).\n- تحديد `https://onyxai.sharepoint.com/sites/support` مثلاً يفهرس هذا الموقع فقط.\n- تحديد `https://onyxai.sharepoint.com/sites/support/subfolder` مثلاً يفهرس هذا المجلد فقط.\n- لفهرسة المواقع الشخصية للمستخدمين، استخدم [موصل OneDrive]({docsAdminsPath}/connectors/official/onedrive).\n- يعمل تحديد المواقع حاليًا مع نُسخ SharePoint التي تستخدم الإنجليزية أو الإسبانية أو الألمانية. تواصل مع فريق Nelth-IA إذا احتجت إلى دعم لغة أخرى."
+              "description": "- إذا لم تُحدد مواقع، فستُفهرس جميع المواقع في مؤسستك (يتطلب الإذن `Sites.Read.All`).\n- تحديد `https://nelth-ia.sharepoint.com/sites/support` مثلاً يفهرس هذا الموقع فقط.\n- تحديد `https://nelth-ia.sharepoint.com/sites/support/subfolder` مثلاً يفهرس هذا المجلد فقط.\n- لفهرسة المواقع الشخصية للمستخدمين، استخدم [موصل OneDrive]({docsAdminsPath}/connectors/official/onedrive).\n- يعمل تحديد المواقع حاليًا مع نُسخ SharePoint التي تستخدم الإنجليزية أو الإسبانية أو الألمانية. تواصل مع فريق Nelth-IA إذا احتجت إلى دعم لغة أخرى."
             },
             "include_site_documents": {
               "label": "فهرسة المستندات",
@@ -4241,7 +4241,7 @@
           "fields": {
             "teams": {
               "label": "الفرق",
-              "description": "حدّد 0 أو أكثر من الفرق للفهرسة. مثلاً، تحديد الفريق \"Support\" للمؤسسة \"onyxai\" يجعلنا نفهرس فقط الرسائل المرسلة في القنوات التابعة للفريق \"Support\". إذا لم تُحدد فرق، فستُفهرس جميع الفرق في مؤسستك."
+              "description": "حدّد 0 أو أكثر من الفرق للفهرسة. مثلاً، تحديد الفريق \"Support\" للمؤسسة \"nelth-ia\" يجعلنا نفهرس فقط الرسائل المرسلة في القنوات التابعة للفريق \"Support\". إذا لم تُحدد فرق، فستُفهرس جميع الفرق في مؤسستك."
             },
             "include_attachments": {
               "description": "فهرسة الملفات في تبويب الملفات لكل قناة كمستندات مستقلة، مع القرّاء الذين يمنحهم SharePoint حق الوصول إليها. يتطلب بيانات اعتماد شهادة، وFiles.Read.All أو Sites.Read.All على Graph، وSites.FullControl.All على SharePoint API لقراءة قرّاء كل ملف. مع Sites.Selected، امنح التطبيق تحكمًا كاملاً في موقع كل قناة."
@@ -4401,7 +4401,7 @@
           "fields": {
             "base_url": {
               "label": "عنوان URL الأساسي",
-              "description": "حدّد عنوان URL الأساسي لفريق Slab لديك. سيبدو شيئًا مثل: https://onyx.slab.com/"
+              "description": "حدّد عنوان URL الأساسي لفريق Slab لديك. سيبدو شيئًا مثل: https://nelth-ia.slab.com/"
             }
           }
         },
@@ -6837,11 +6837,11 @@
           "title": "اختر كيفية تطبيق نموذج LLM للاسترجاع السياقي"
         },
         "default": {
-          "description": "يتطلب تعديل إعدادات التضمين أو الاسترجاع إعادة فهرسة كاملة لجميع المستندات لتسري، وقد يستغرق ذلك **ساعات أو أيامًا** بحسب حجم المحتوى. [اعرف المزيد](https://docs.onyx.app/security/architecture/data_flows)",
+          "description": "يتطلب تعديل إعدادات التضمين أو الاسترجاع إعادة فهرسة كاملة لجميع المستندات لتسري، وقد يستغرق ذلك **ساعات أو أيامًا** بحسب حجم المحتوى. [اعرف المزيد](https://docs.nelth-ia.app/security/architecture/data_flows)",
           "title": "تتطلب التغييرات إعادة فهرسة كاملة."
         },
         "doNotReindex": {
-          "description": "ستسري إعدادات معالجة الصور فقط على المستندات المفهرسة من الآن فصاعدًا. لن يتم تحديث المستندات الحالية ما لم تقم بإعادة فهرسة كاملة.\n\nقد تستغرق إعادة الفهرسة *ساعات أو أيامًا* حسب حجم المحتوى. [اعرف المزيد](https://docs.onyx.app/security/architecture/data_flows).",
+          "description": "ستسري إعدادات معالجة الصور فقط على المستندات المفهرسة من الآن فصاعدًا. لن يتم تحديث المستندات الحالية ما لم تقم بإعادة فهرسة كاملة.\n\nقد تستغرق إعادة الفهرسة *ساعات أو أيامًا* حسب حجم المحتوى. [اعرف المزيد](https://docs.nelth-ia.app/security/architecture/data_flows).",
           "title": "تنطبق التغييرات على المحتوى المفهرس حديثًا فقط."
         },
         "orSeparator": {
@@ -6852,7 +6852,7 @@
           "title": "ستتم إعادة بناء الفهرس."
         },
         "reindex": {
-          "description": "قد تستغرق إعادة الفهرسة *ساعات أو أيامًا* حسب حجم المحتوى. [اعرف المزيد](https://docs.onyx.app/security/architecture/data_flows)",
+          "description": "قد تستغرق إعادة الفهرسة *ساعات أو أيامًا* حسب حجم المحتوى. [اعرف المزيد](https://docs.nelth-ia.app/security/architecture/data_flows)",
           "title": "ستُجرى إعادة فهرسة كاملة."
         },
         "reindexModel": {
@@ -7607,7 +7607,7 @@
             "addButton": {
               "label": "إضافة سطر"
             },
-            "description": "أضف خصائص إضافية بحسب حاجة موفر النموذج. تُمرَّر هذه إلى استدعاء `completion()` في LiteLLM كـ[متغيرات بيئة](https://docs.litellm.ai/docs/set_keys#environment-variables). راجع [الوثائق](https://docs.onyx.app/admins/ai_models/custom_inference_provider) لمزيد من التعليمات.",
+            "description": "أضف خصائص إضافية بحسب حاجة موفر النموذج. تُمرَّر هذه إلى استدعاء `completion()` في LiteLLM كـ[متغيرات بيئة](https://docs.litellm.ai/docs/set_keys#environment-variables). راجع [الوثائق](https://docs.nelth-ia.app/admins/ai_models/custom_inference_provider) لمزيد من التعليمات.",
             "keyInput": {
               "placeholder": "مثل OPENAI_ORGANIZATION"
             },
@@ -8534,7 +8534,7 @@
       },
       "authentication": {
         "allowedEmailDomains": {
-          "placeholder": "أضف نطاقًا (مثل onyx.app)",
+          "placeholder": "أضف نطاقًا (مثل nelth-ia.app)",
           "subDescription": "لا يمكن للمستخدمين الجدد تسجيل حسابات جديدة إلا ببريد ضمن قائمة النطاقات هذه.",
           "title": "نطاقات البريد الإلكتروني المسموح بها"
         },
@@ -8657,7 +8657,7 @@
       },
       "placeholders": {
         "jwksUrl": "https://idp.example.com/.well-known/jwks.json",
-        "audience": "onyx",
+        "audience": "Nelth-IA",
         "issuer": "https://idp.example.com"
       }
     },
@@ -9334,7 +9334,7 @@
           "emailDomainsField": {
             "description": "لا يمكن تسجيل الدخول عبر هذا الموفر إلا لعناوين البريد ضمن هذه النطاقات.",
             "optionalDescription": "لا يمكن تسجيل الدخول عبر هذا الموفر إلا لعناوين البريد ضمن هذه النطاقات. موصى به، لكن يمكنك تركه فارغًا للسماح للجميع.",
-            "placeholder": "أضف نطاقًا (مثل onyx.app)",
+            "placeholder": "أضف نطاقًا (مثل nelth-ia.app)",
             "recommendedTitle": "نطاقات البريد المسموح بها (موصى به)",
             "title": "نطاقات البريد المسموح بها"
           },
@@ -9443,7 +9443,7 @@
         "spEntityId": {
           "label": "معرّف كيان موفّر الخدمة",
           "description": "معرّف كيان هذا المثيل، المسجّل لدى موفّر الهوية.",
-          "placeholder": "onyx"
+          "placeholder": "Nelth-IA"
         },
         "spX509Cert": {
           "label": "شهادة X.509 لموفّر الخدمة",
@@ -9791,7 +9791,7 @@
         }
       },
       "placeholders": {
-        "helpUrl": "https://docs.onyx.app"
+        "helpUrl": "https://docs.nelth-ia.app"
       }
     },
     "tokenRateLimits": {
@@ -11632,7 +11632,7 @@
         "description": "قيود أو أذونات الوصول إلى الحساب"
       },
       "cloudSupportPrompt": {
-        "text": "إذا استمرت المشكلة، يرجى التواصل مع فريق Nelth-IA على <link>support@onyx.app</link>"
+        "text": "إذا استمرت المشكلة، يرجى التواصل مع فريق Nelth-IA على <link>support@nelth-ia.app</link>"
       },
       "code": {
         "accessDenied": "رفض موفر الهوية الوصول.",
@@ -11716,7 +11716,7 @@
     },
     "impersonate": {
       "adminNote": {
-        "text": "ملاحظة: هذه الميزة متاحة فقط لمسؤولي @onyx.app"
+        "text": "ملاحظة: هذه الميزة متاحة فقط لمسؤولي @nelth-ia.app"
       },
       "apiKeyField": {
         "label": "مفتاح API",
@@ -13877,7 +13877,7 @@
     "errorPages": {
       "accessRestricted": {
         "billingAdminHint": {
-          "text": "إذا كنت المسؤول، فيرجى زيارة صفحة <billingLink>فوترة المسؤول</billingLink> من أجل {hadLicense, select, true {تجديد} other {تفعيل}} ترخيصك، أو التسجيل عبر Stripe، أو التواصل مع <supportLink>support@onyx.app</supportLink> للمساعدة في الفوترة."
+          "text": "إذا كنت المسؤول، فيرجى زيارة صفحة <billingLink>فوترة المسؤول</billingLink> من أجل {hadLicense, select, true {تجديد} other {تفعيل}} ترخيصك، أو التسجيل عبر Stripe، أو التواصل مع <supportLink>support@nelth-ia.app</supportLink> للمساعدة في الفوترة."
         },
         "downgradeButton": {
           "label": "الرجوع إلى إصدار المجتمع"
@@ -17434,7 +17434,7 @@
     "disk": "يبلغ استخدام قرص OpenSearch ‏85% على الأقل على إحدى عقد البيانات. قد تتوقف الفهرسة عند امتلاء القرص.",
     "jvmMemory": "ظل استخدام ذاكرة JVM في OpenSearch أعلى من 85% عبر فحوصات متكررة. قد يفشل البحث والفهرسة.",
     "vectorMemory": "ذاكرة المتجهات في OpenSearch شبه ممتلئة أو وصلت إلى حدها. قد يفشل البحث والفهرسة.",
-    "contact": "تواصل مع مسؤول النظام أو فريق Nelth-IA على [support@onyx.app](mailto:support@onyx.app).",
+    "contact": "تواصل مع مسؤول النظام أو فريق Nelth-IA على [support@nelth-ia.app](mailto:support@nelth-ia.app).",
     "stale": "الفحص الأخير غير متاح. يعكس هذا التحذير آخر فحص ناجح؛ لم يتم تأكيد التعافي.",
     "dismiss": "إغلاق",
     "diskTitle": "مساحة القرص",

@@ -4200,7 +4200,7 @@
           "fields": {
             "sites": {
               "label": "サイト",
-              "description": "- サイトを指定しない場合、組織内のすべてのサイトがインデックスされます(`Sites.Read.All` 権限が必要)。\n- たとえば `https://onyxai.sharepoint.com/sites/support` を指定すると、このサイトのみがインデックスされます。\n- たとえば `https://onyxai.sharepoint.com/sites/support/subfolder` を指定すると、このフォルダーのみがインデックスされます。\n- ユーザーの個人サイトをインデックスするには、[OneDrive コネクター]({docsAdminsPath}/connectors/official/onedrive)を使用してください。\n- サイトの指定は現在、英語、スペイン語、ドイツ語を使用する SharePoint インスタンスで動作します。他の言語への対応が必要な場合は、Nelth-IA チームにお問い合わせください。"
+              "description": "- サイトを指定しない場合、組織内のすべてのサイトがインデックスされます(`Sites.Read.All` 権限が必要)。\n- たとえば `https://nelth-ia.sharepoint.com/sites/support` を指定すると、このサイトのみがインデックスされます。\n- たとえば `https://nelth-ia.sharepoint.com/sites/support/subfolder` を指定すると、このフォルダーのみがインデックスされます。\n- ユーザーの個人サイトをインデックスするには、[OneDrive コネクター]({docsAdminsPath}/connectors/official/onedrive)を使用してください。\n- サイトの指定は現在、英語、スペイン語、ドイツ語を使用する SharePoint インスタンスで動作します。他の言語への対応が必要な場合は、Nelth-IA チームにお問い合わせください。"
             },
             "include_site_documents": {
               "label": "ドキュメントをインデックス",
@@ -4241,7 +4241,7 @@
           "fields": {
             "teams": {
               "label": "チーム",
-              "description": "インデックスするチームを 0 個以上指定します。たとえば、'onyxai' 組織の 'Support' チームを指定すると、'Support' チームに属するチャンネルで送信されたメッセージのみがインデックスされます。チームを指定しない場合は、組織内のすべてのチームがインデックスされます。"
+              "description": "インデックスするチームを 0 個以上指定します。たとえば、'nelth-ia' 組織の 'Support' チームを指定すると、'Support' チームに属するチャンネルで送信されたメッセージのみがインデックスされます。チームを指定しない場合は、組織内のすべてのチームがインデックスされます。"
             },
             "include_attachments": {
               "description": "各チャンネルの「ファイル」タブにあるファイルを、SharePoint が付与する閲覧者付きの独立したドキュメントとしてインデックスします。証明書認証情報、Graph の Files.Read.All または Sites.Read.All、および各ファイルの閲覧者を読み取るための SharePoint API の Sites.FullControl.All が必要です。Sites.Selected を使用する場合は、各チャンネルサイトでアプリにフルコントロールを付与してください。"
@@ -4401,7 +4401,7 @@
           "fields": {
             "base_url": {
               "label": "ベース URL",
-              "description": "Slab チームのベース URL を指定します。次のような形式です: https://onyx.slab.com/"
+              "description": "Slab チームのベース URL を指定します。次のような形式です: https://nelth-ia.slab.com/"
             }
           }
         },
@@ -6837,11 +6837,11 @@
           "title": "このコンテキスト検索 LLM の適用方法を選択してください"
         },
         "default": {
-          "description": "embedding または検索の設定を変更すると、反映するためにすべてのドキュメントの完全な再インデックスが必要です。コーパスの規模によっては **数時間から数日** かかることがあります。[詳細を見る](https://docs.onyx.app/security/architecture/data_flows)",
+          "description": "embedding または検索の設定を変更すると、反映するためにすべてのドキュメントの完全な再インデックスが必要です。コーパスの規模によっては **数時間から数日** かかることがあります。[詳細を見る](https://docs.nelth-ia.app/security/architecture/data_flows)",
           "title": "変更には完全な再インデックスが必要です。"
         },
         "doNotReindex": {
-          "description": "画像処理設定は、今後インデックスされるドキュメントにのみ適用されます。既存のドキュメントは、完全な再インデックスを実行しない限り更新されません。\n\n再インデックスにはコーパスの規模に応じて*数時間から数日*かかることがあります。[詳細](https://docs.onyx.app/security/architecture/data_flows)。",
+          "description": "画像処理設定は、今後インデックスされるドキュメントにのみ適用されます。既存のドキュメントは、完全な再インデックスを実行しない限り更新されません。\n\n再インデックスにはコーパスの規模に応じて*数時間から数日*かかることがあります。[詳細](https://docs.nelth-ia.app/security/architecture/data_flows)。",
           "title": "変更は新しくインデックスされたコンテンツにのみ適用されます。"
         },
         "orSeparator": {
@@ -6852,7 +6852,7 @@
           "title": "インデックスを再構築します。"
         },
         "reindex": {
-          "description": "再インデックスにはコーパスの規模に応じて*数時間から数日*かかることがあります。[詳細](https://docs.onyx.app/security/architecture/data_flows)",
+          "description": "再インデックスにはコーパスの規模に応じて*数時間から数日*かかることがあります。[詳細](https://docs.nelth-ia.app/security/architecture/data_flows)",
           "title": "完全な再インデックスが実行されます。"
         },
         "reindexModel": {
@@ -7607,7 +7607,7 @@
             "addButton": {
               "label": "行を追加"
             },
-            "description": "モデルプロバイダーが必要とする追加のプロパティを指定します。これらは [環境変数](https://docs.litellm.ai/docs/set_keys#environment-variables) として LiteLLM の `completion()` 呼び出しに渡されます。詳しい手順は [ドキュメント](https://docs.onyx.app/admins/ai_models/custom_inference_provider) を参照してください。",
+            "description": "モデルプロバイダーが必要とする追加のプロパティを指定します。これらは [環境変数](https://docs.litellm.ai/docs/set_keys#environment-variables) として LiteLLM の `completion()` 呼び出しに渡されます。詳しい手順は [ドキュメント](https://docs.nelth-ia.app/admins/ai_models/custom_inference_provider) を参照してください。",
             "keyInput": {
               "placeholder": "例: OPENAI_ORGANIZATION"
             },
@@ -8534,7 +8534,7 @@
       },
       "authentication": {
         "allowedEmailDomains": {
-          "placeholder": "ドメインを追加（例：onyx.app）",
+          "placeholder": "ドメインを追加（例：nelth-ia.app）",
           "subDescription": "新規ユーザーは、このドメイン一覧に含まれるメールアドレスでのみアカウントを登録できます。",
           "title": "許可するメールドメイン"
         },
@@ -8657,7 +8657,7 @@
       },
       "placeholders": {
         "jwksUrl": "https://idp.example.com/.well-known/jwks.json",
-        "audience": "onyx",
+        "audience": "Nelth-IA",
         "issuer": "https://idp.example.com"
       }
     },
@@ -9334,7 +9334,7 @@
           "emailDomainsField": {
             "description": "これらのドメインのメールアドレスのみ、このプロバイダーでサインインできます。",
             "optionalDescription": "これらのドメインのメールアドレスのみ、このプロバイダーでサインインできます。設定を推奨しますが、空のままにするとすべてのドメインを許可します。",
-            "placeholder": "ドメインを追加(例: onyx.app)",
+            "placeholder": "ドメインを追加(例: nelth-ia.app)",
             "recommendedTitle": "許可するメールドメイン(推奨)",
             "title": "許可するメールドメイン"
           },
@@ -9443,7 +9443,7 @@
         "spEntityId": {
           "label": "SP エンティティ ID",
           "description": "IdP に登録されたこのインスタンスのエンティティ ID。",
-          "placeholder": "onyx"
+          "placeholder": "Nelth-IA"
         },
         "spX509Cert": {
           "label": "SP X.509 証明書",
@@ -9791,7 +9791,7 @@
         }
       },
       "placeholders": {
-        "helpUrl": "https://docs.onyx.app"
+        "helpUrl": "https://docs.nelth-ia.app"
       }
     },
     "tokenRateLimits": {
@@ -11632,7 +11632,7 @@
         "description": "アカウントのアクセス制限または権限"
       },
       "cloudSupportPrompt": {
-        "text": "問題が解決しない場合は、Nelth-IA チーム（<link>support@onyx.app</link>）までご連絡ください"
+        "text": "問題が解決しない場合は、Nelth-IA チーム（<link>support@nelth-ia.app</link>）までご連絡ください"
       },
       "code": {
         "accessDenied": "ID プロバイダーによってアクセスが拒否されました。",
@@ -11716,7 +11716,7 @@
     },
     "impersonate": {
       "adminNote": {
-        "text": "注：この機能は @onyx.app の管理者のみが利用できます"
+        "text": "注：この機能は @nelth-ia.app の管理者のみが利用できます"
       },
       "apiKeyField": {
         "label": "API キー",
@@ -13877,7 +13877,7 @@
     "errorPages": {
       "accessRestricted": {
         "billingAdminHint": {
-          "text": "管理者の場合は、<billingLink>管理者請求</billingLink>ページでライセンスを{hadLicense, select, true {更新} other {有効化}}するか、Stripe経由で登録するか、請求に関するサポートは<supportLink>support@onyx.app</supportLink>までお問い合わせください。"
+          "text": "管理者の場合は、<billingLink>管理者請求</billingLink>ページでライセンスを{hadLicense, select, true {更新} other {有効化}}するか、Stripe経由で登録するか、請求に関するサポートは<supportLink>support@nelth-ia.app</supportLink>までお問い合わせください。"
         },
         "downgradeButton": {
           "label": "Community にダウングレード"
@@ -17434,7 +17434,7 @@
     "disk": "OpenSearchのデータノードでディスク使用率が85%以上です。ディスクがいっぱいになるとインデックス作成が停止する可能性があります。",
     "jvmMemory": "OpenSearchのJVMメモリ使用率が複数回のチェックで85%を超えています。検索やインデックス作成が失敗する可能性があります。",
     "vectorMemory": "OpenSearchのベクトルメモリがほぼ満杯、または上限に達しています。検索やインデックス作成が失敗する可能性があります。",
-    "contact": "システム管理者、またはNelth-IAチーム（[support@onyx.app](mailto:support@onyx.app)）にお問い合わせください。",
+    "contact": "システム管理者、またはNelth-IAチーム（[support@nelth-ia.app](mailto:support@nelth-ia.app)）にお問い合わせください。",
     "stale": "最新のチェックを利用できません。この警告は最後に成功したチェックに基づいており、復旧は確認されていません。",
     "dismiss": "閉じる",
     "diskTitle": "ディスク容量",

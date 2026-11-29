@@ -4200,7 +4200,7 @@
           "fields": {
             "sites": {
               "label": "站点",
-              "description": "- 如果未指定站点，将索引您组织中的所有站点（需要 `Sites.Read.All` 权限）。\n- 例如，指定 `https://onyxai.sharepoint.com/sites/support` 只会索引该站点。\n- 例如，指定 `https://onyxai.sharepoint.com/sites/support/subfolder` 只会索引该文件夹。\n- 如需索引用户的个人站点，请使用 [OneDrive 连接器]({docsAdminsPath}/connectors/official/onedrive)。\n- 目前，指定站点适用于使用英语、西班牙语或德语的 SharePoint 实例。如需支持其他语言，请联系 Nelth-IA 团队。"
+              "description": "- 如果未指定站点，将索引您组织中的所有站点（需要 `Sites.Read.All` 权限）。\n- 例如，指定 `https://nelth-ia.sharepoint.com/sites/support` 只会索引该站点。\n- 例如，指定 `https://nelth-ia.sharepoint.com/sites/support/subfolder` 只会索引该文件夹。\n- 如需索引用户的个人站点，请使用 [OneDrive 连接器]({docsAdminsPath}/connectors/official/onedrive)。\n- 目前，指定站点适用于使用英语、西班牙语或德语的 SharePoint 实例。如需支持其他语言，请联系 Nelth-IA 团队。"
             },
             "include_site_documents": {
               "label": "索引文档",
@@ -4241,7 +4241,7 @@
           "fields": {
             "teams": {
               "label": "团队",
-              "description": "指定 0 个或多个要索引的团队。例如，为“onyxai”组织指定团队“Support”，将只索引发送到属于“Support”团队的频道中的消息。如果未指定团队，将索引您组织中的所有团队。"
+              "description": "指定 0 个或多个要索引的团队。例如，为“nelth-ia”组织指定团队“Support”，将只索引发送到属于“Support”团队的频道中的消息。如果未指定团队，将索引您组织中的所有团队。"
             },
             "include_attachments": {
               "description": "将每个频道“文件”选项卡中的文件作为独立文档进行索引，并沿用 SharePoint 授予的读取者。需要证书凭据、Graph 上的 Files.Read.All 或 Sites.Read.All，以及 SharePoint API 上的 Sites.FullControl.All，以读取每个文件的读取者。使用 Sites.Selected 时，请为每个频道站点授予该应用完全控制权限。"
@@ -4401,7 +4401,7 @@
           "fields": {
             "base_url": {
               "label": "基础 URL",
-              "description": "指定您的 Slab 团队的基础 URL，格式类似：https://onyx.slab.com/"
+              "description": "指定您的 Slab 团队的基础 URL，格式类似：https://nelth-ia.slab.com/"
             }
           }
         },
@@ -6837,11 +6837,11 @@
           "title": "选择此上下文检索 LLM 的应用方式"
         },
         "default": {
-          "description": "修改 embedding 或检索设置后，需要对所有文档进行完整的重新索引才能生效，这可能需要**数小时或数天**，具体取决于语料库规模。[了解更多](https://docs.onyx.app/security/architecture/data_flows)",
+          "description": "修改 embedding 或检索设置后，需要对所有文档进行完整的重新索引才能生效，这可能需要**数小时或数天**，具体取决于语料库规模。[了解更多](https://docs.nelth-ia.app/security/architecture/data_flows)",
           "title": "更改需要完整的重新索引。"
         },
         "doNotReindex": {
-          "description": "图片处理设置仅对今后索引的文档生效。除非运行完整的重新索引，否则现有文档不会更新。\n\n重新索引可能需要*数小时或数天*，具体取决于语料库大小。[了解更多](https://docs.onyx.app/security/architecture/data_flows)。",
+          "description": "图片处理设置仅对今后索引的文档生效。除非运行完整的重新索引，否则现有文档不会更新。\n\n重新索引可能需要*数小时或数天*，具体取决于语料库大小。[了解更多](https://docs.nelth-ia.app/security/architecture/data_flows)。",
           "title": "更改仅适用于新索引的内容。"
         },
         "orSeparator": {
@@ -6852,7 +6852,7 @@
           "title": "将重建索引。"
         },
         "reindex": {
-          "description": "重新索引可能需要*数小时或数天*，具体取决于语料库大小。[了解更多](https://docs.onyx.app/security/architecture/data_flows)",
+          "description": "重新索引可能需要*数小时或数天*，具体取决于语料库大小。[了解更多](https://docs.nelth-ia.app/security/architecture/data_flows)",
           "title": "将运行完整的重新索引。"
         },
         "reindexModel": {
@@ -7607,7 +7607,7 @@
             "addButton": {
               "label": "添加行"
             },
-            "description": "按模型提供商的要求添加额外属性。这些属性会作为[环境变量](https://docs.litellm.ai/docs/set_keys#environment-variables)传递给 LiteLLM 的 `completion()` 调用。更多说明请参见[文档](https://docs.onyx.app/admins/ai_models/custom_inference_provider)。",
+            "description": "按模型提供商的要求添加额外属性。这些属性会作为[环境变量](https://docs.litellm.ai/docs/set_keys#environment-variables)传递给 LiteLLM 的 `completion()` 调用。更多说明请参见[文档](https://docs.nelth-ia.app/admins/ai_models/custom_inference_provider)。",
             "keyInput": {
               "placeholder": "例如 OPENAI_ORGANIZATION"
             },
@@ -8534,7 +8534,7 @@
       },
       "authentication": {
         "allowedEmailDomains": {
-          "placeholder": "添加域名（例如 onyx.app）",
+          "placeholder": "添加域名（例如 nelth-ia.app）",
           "subDescription": "新用户只能使用此域名列表中的邮箱注册新账户。",
           "title": "允许的邮箱域名"
         },
@@ -8657,7 +8657,7 @@
       },
       "placeholders": {
         "jwksUrl": "https://idp.example.com/.well-known/jwks.json",
-        "audience": "onyx",
+        "audience": "Nelth-IA",
         "issuer": "https://idp.example.com"
       }
     },
@@ -9334,7 +9334,7 @@
           "emailDomainsField": {
             "description": "只有这些域名下的邮箱才能通过此提供商登录。",
             "optionalDescription": "只有这些域名下的邮箱才能通过此提供商登录。建议填写，也可以留空以允许任何域名。",
-            "placeholder": "添加域名（例如 onyx.app）",
+            "placeholder": "添加域名（例如 nelth-ia.app）",
             "recommendedTitle": "允许的邮箱域名（推荐）",
             "title": "允许的邮箱域名"
           },
@@ -9443,7 +9443,7 @@
         "spEntityId": {
           "label": "SP 实体 ID",
           "description": "此实例在 IdP 注册的实体 ID。",
-          "placeholder": "onyx"
+          "placeholder": "Nelth-IA"
         },
         "spX509Cert": {
           "label": "SP X.509 证书",
@@ -9791,7 +9791,7 @@
         }
       },
       "placeholders": {
-        "helpUrl": "https://docs.onyx.app"
+        "helpUrl": "https://docs.nelth-ia.app"
       }
     },
     "tokenRateLimits": {
@@ -11632,7 +11632,7 @@
         "description": "账户访问限制或权限问题"
       },
       "cloudSupportPrompt": {
-        "text": "如果问题持续存在，请通过 <link>support@onyx.app</link> 联系 Nelth-IA 团队"
+        "text": "如果问题持续存在，请通过 <link>support@nelth-ia.app</link> 联系 Nelth-IA 团队"
       },
       "code": {
         "accessDenied": "您的身份提供方拒绝了访问。",
@@ -11716,7 +11716,7 @@
     },
     "impersonate": {
       "adminNote": {
-        "text": "注意：此功能仅面向 @onyx.app 管理员开放"
+        "text": "注意：此功能仅面向 @nelth-ia.app 管理员开放"
       },
       "apiKeyField": {
         "label": "API 密钥",
@@ -13877,7 +13877,7 @@
     "errorPages": {
       "accessRestricted": {
         "billingAdminHint": {
-          "text": "如果您是管理员，请访问<billingLink>管理员账单</billingLink>页面以{hadLicense, select, true {续订} other {激活}}您的许可证，通过 Stripe 注册，或联系 <supportLink>support@onyx.app</supportLink> 获取账单帮助。"
+          "text": "如果您是管理员，请访问<billingLink>管理员账单</billingLink>页面以{hadLicense, select, true {续订} other {激活}}您的许可证，通过 Stripe 注册，或联系 <supportLink>support@nelth-ia.app</supportLink> 获取账单帮助。"
         },
         "downgradeButton": {
           "label": "降级到 Community"
@@ -17434,7 +17434,7 @@
     "disk": "OpenSearch 数据节点的磁盘使用率至少为 85%。磁盘空间耗尽时，索引可能停止。",
     "jvmMemory": "多次检查显示 OpenSearch JVM 内存使用率持续超过 85%。搜索和索引可能失败。",
     "vectorMemory": "OpenSearch 向量内存接近满载或已达到上限。搜索和索引可能失败。",
-    "contact": "请联系系统管理员或通过 [support@onyx.app](mailto:support@onyx.app) 联系 Nelth-IA 团队。",
+    "contact": "请联系系统管理员或通过 [support@nelth-ia.app](mailto:support@nelth-ia.app) 联系 Nelth-IA 团队。",
     "stale": "最新检查不可用。此警告反映上次成功检查的结果，尚未确认恢复。",
     "dismiss": "关闭",
     "diskTitle": "磁盘空间",
