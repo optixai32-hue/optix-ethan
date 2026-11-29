@@ -310,8 +310,14 @@ const AppInputBar = React.memo(
         }
         handleSubmit(text);
         clearChatDraft();
-        // On mobile, dismiss the on-screen keyboard once the message is sent.
-        if (isMobile) inputRef.current?.blur();
+        // Clearing the message makes useContentEditable refocus on the next
+        // animation frame. Blur after that frame so the mobile keyboard stays
+        // dismissed instead of popping straight back up.
+        if (isMobile) {
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => inputRef.current?.blur())
+          );
+        }
       },
       [handleSubmit, clearChatDraft, isMobile]
     );
