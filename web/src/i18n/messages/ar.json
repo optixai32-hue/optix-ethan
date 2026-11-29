@@ -14497,7 +14497,7 @@
           "title": "لا يوجد ما يمكن توصيله بعد"
         },
         "header": {
-          "description": "قم بتوصيل الأدوات التي يمكن لـ Nelth-IA Craft استخدامها كسياق أثناء عمله.",
+          "description": "قم بتوصيل الأدوات التي يمكن لـ Nelth Craft استخدامها كسياق أثناء عمله.",
           "title": "التطبيقات"
         },
         "loading": {
@@ -14819,7 +14819,7 @@
         "button": "ابدأ الصنع"
       },
       "wordmark": {
-        "label": "Craft"
+        "label": "craft"
       }
     },
     "llmPopover": {
@@ -14909,7 +14909,7 @@
       },
       "llmLocked": {
         "backToChatButton": "العودة إلى الدردشة",
-        "description": "يحتاج Nelth-IA Craft إلى مزوّد نماذج، ولا يمكن إعداده إلا من قبل المسؤولين. اطلب من المسؤول توصيل Anthropic أو OpenAI أو OpenRouter.",
+        "description": "يحتاج Nelth Craft إلى مزوّد نماذج، ولا يمكن إعداده إلا من قبل المسؤولين. اطلب من المسؤول توصيل Anthropic أو OpenAI أو OpenRouter.",
         "title": "مطلوب مزوّد LLM"
       },
       "llmSetup": {

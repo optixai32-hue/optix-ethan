@@ -14497,7 +14497,7 @@
           "title": "まだ接続できるものがありません"
         },
         "header": {
-          "description": "Nelth-IA Craft が作業中にコンテキストとして使えるツールを接続します。",
+          "description": "Nelth Craft が作業中にコンテキストとして使えるツールを接続します。",
           "title": "アプリ"
         },
         "loading": {
@@ -14819,7 +14819,7 @@
         "button": "クラフトを始める"
       },
       "wordmark": {
-        "label": "Craft"
+        "label": "craft"
       }
     },
     "llmPopover": {
@@ -14909,7 +14909,7 @@
       },
       "llmLocked": {
         "backToChatButton": "チャットに戻る",
-        "description": "Nelth-IA Craft にはモデルプロバイダーが必要で、設定できるのは管理者のみです。管理者に Anthropic、OpenAI、または OpenRouter の接続を依頼してください。",
+        "description": "Nelth Craft にはモデルプロバイダーが必要で、設定できるのは管理者のみです。管理者に Anthropic、OpenAI、または OpenRouter の接続を依頼してください。",
         "title": "LLM プロバイダーが必要です"
       },
       "llmSetup": {

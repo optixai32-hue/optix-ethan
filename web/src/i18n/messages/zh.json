@@ -14497,7 +14497,7 @@
           "title": "暂无可连接的内容"
         },
         "header": {
-          "description": "连接 Nelth-IA Craft 在工作时可用作上下文的工具。",
+          "description": "连接 Nelth Craft 在工作时可用作上下文的工具。",
           "title": "应用"
         },
         "loading": {
@@ -14819,7 +14819,7 @@
         "button": "开始创作"
       },
       "wordmark": {
-        "label": "Craft"
+        "label": "craft"
       }
     },
     "llmPopover": {
@@ -14909,7 +14909,7 @@
       },
       "llmLocked": {
         "backToChatButton": "返回聊天",
-        "description": "Nelth-IA Craft 需要模型提供商，且只有管理员可以设置。请让您的管理员连接 Anthropic、OpenAI 或 OpenRouter。",
+        "description": "Nelth Craft 需要模型提供商，且只有管理员可以设置。请让您的管理员连接 Anthropic、OpenAI 或 OpenRouter。",
         "title": "需要 LLM 提供商"
       },
       "llmSetup": {

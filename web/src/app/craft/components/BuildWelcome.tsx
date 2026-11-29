@@ -77,22 +77,22 @@ export default function BuildWelcome({
             >
               <FoldableLogo
                 onyxBranded
+                folded
                 size={28}
                 className="translate-y-[6px]"
               />
               <Text
                 text05
                 style={{
+                  // Same size and font as the previous "craft" label.
                   fontFamily: "var(--font-kh-teka)",
                   fontWeight: 400,
-                  // Sized so the x-height matches the custom "onyx" logotype
-                  // (its x-height ≈ 0.595em vs KH Teka's 0.504em at size 28).
                   fontSize: "34px",
                   lineHeight: "1",
                   letterSpacing: "-0.02em",
                 }}
               >
-                craft
+                nelth craft
               </Text>
             </button>
             <ModelPickerButton

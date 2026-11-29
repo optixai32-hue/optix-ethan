@@ -34,7 +34,7 @@ export default function BuildModeIntroContent({
         >
           <div className="grid grid-cols-[1fr_auto_1fr] items-end">
             <div className="flex justify-end">
-              <OnyxLogoTypeIcon size={385} className="text-white" />
+              <OnyxLogoTypeIcon size={385} className="text-white" label="nelth" />
             </div>
             <div className="w-8"></div>
             <div className="flex justify-start">

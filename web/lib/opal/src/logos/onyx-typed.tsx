@@ -18,8 +18,8 @@ const SvgOnyxTyped = ({ size, ...props }: IconProps) => (
       lengthAdjust="spacingAndGlyphs"
       fill="var(--theme-primary-05)"
       style={{
-        fontFamily: "var(--font-chat-message)",
-        fontWeight: 700,
+        fontFamily: "var(--font-kh-teka)",
+        fontWeight: 500,
         fontSize: "48px",
       }}
     >

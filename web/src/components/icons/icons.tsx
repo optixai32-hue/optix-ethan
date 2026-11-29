@@ -156,7 +156,8 @@ export const MacIcon = ({
 export const OnyxLogoTypeIcon = ({
   size = 16,
   className = defaultTailwindCSS,
-}: IconProps) => {
+  label = "Nelth-IA",
+}: IconProps & { label?: string }) => {
   const aspectRatio = 2640 / 733; // Calculate the aspect ratio of the original wordmark
   const height = size / aspectRatio; // Calculate the height based on the aspect ratio
 
@@ -176,9 +177,9 @@ export const OnyxLogoTypeIcon = ({
         fill="currentColor"
         textLength="2600"
         lengthAdjust="spacingAndGlyphs"
-        style={{ fontFamily: "var(--font-chat-message)", fontWeight: 700, fontSize: "700px" }}
+        style={{ fontFamily: "var(--font-kh-teka)", fontWeight: 500, fontSize: "700px" }}
       >
-        Nelth-IA
+        {label}
       </text>
     </svg>
   );

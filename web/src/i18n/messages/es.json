@@ -14497,7 +14497,7 @@
           "title": "Aún no hay nada que conectar"
         },
         "header": {
-          "description": "Conecta las herramientas que Nelth-IA Craft puede usar como contexto mientras trabaja.",
+          "description": "Conecta las herramientas que Nelth Craft puede usar como contexto mientras trabaja.",
           "title": "Apps"
         },
         "loading": {
@@ -14819,7 +14819,7 @@
         "button": "Empezar a crear"
       },
       "wordmark": {
-        "label": "Craft"
+        "label": "craft"
       }
     },
     "llmPopover": {
@@ -14909,7 +14909,7 @@
       },
       "llmLocked": {
         "backToChatButton": "Volver al chat",
-        "description": "Nelth-IA Craft necesita un proveedor de modelos y solo los administradores pueden configurarlo. Pide a tu administrador que conecte Anthropic, OpenAI u OpenRouter.",
+        "description": "Nelth Craft necesita un proveedor de modelos y solo los administradores pueden configurarlo. Pide a tu administrador que conecte Anthropic, OpenAI u OpenRouter.",
         "title": "Se requiere un proveedor de LLM"
       },
       "llmSetup": {

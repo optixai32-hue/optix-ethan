@@ -14497,7 +14497,7 @@
           "title": "아직 연결할 항목이 없습니다"
         },
         "header": {
-          "description": "Nelth-IA Craft가 작업하는 동안 컨텍스트로 사용할 수 있는 도구를 연결하세요.",
+          "description": "Nelth Craft가 작업하는 동안 컨텍스트로 사용할 수 있는 도구를 연결하세요.",
           "title": "앱"
         },
         "loading": {
@@ -14819,7 +14819,7 @@
         "button": "크래프트 시작"
       },
       "wordmark": {
-        "label": "Craft"
+        "label": "craft"
       }
     },
     "llmPopover": {
@@ -14909,7 +14909,7 @@
       },
       "llmLocked": {
         "backToChatButton": "채팅으로 돌아가기",
-        "description": "Nelth-IA Craft에는 모델 제공업체가 필요하며 관리자만 설정할 수 있습니다. 관리자에게 Anthropic, OpenAI 또는 OpenRouter 연결을 요청하세요.",
+        "description": "Nelth Craft에는 모델 제공업체가 필요하며 관리자만 설정할 수 있습니다. 관리자에게 Anthropic, OpenAI 또는 OpenRouter 연결을 요청하세요.",
         "title": "LLM 제공업체가 필요합니다"
       },
       "llmSetup": {
