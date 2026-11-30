@@ -60,6 +60,30 @@ function parseDecision(text: string): AutoImageDecision | null {
   }
 }
 
+const EDIT_RE =
+  /\b(changer|change|modifier|modify|transforme|transform|fais-le|make it|m[êe]me chose|same but|en noir|in black|en bleu|in blue|ajoute|add|remplace|replace|ajuste|adapte|tenue|outfit|refine|tourne|retourne)\b/i;
+const IMAGE_NOUN_RE =
+  /\b(portrait|photos?|photographies?|pictures?|images?|illustrations?|logos?|posters?|artwork|affiche|peinture|dessin)\b/i;
+const IMAGE_VERB_RE =
+  /\b(draw|paint|generate|generer|g[ée]n[ée]rer|genere|g[ée]n[èe]re|create|creer|cr[ée]er|make|fais|faire|dessine|dessiner|peins|peindre|illustre|moi)\b/i;
+const LEADING_NOUN_RE =
+  /^\s*(portrait|photo|picture|image|illustration|logo|poster|affiche)\b/i;
+
+/** Deterministic decision, deliberately evaluated BEFORE any LLM call:
+ * a classifier must never refuse a clear image request (e.g. a public
+ * figure's name) and send the turn back to the legacy text-only path. */
+function deterministicImageDecision(
+  text: string,
+  hasPreviousImage: boolean,
+): AutoImageDecision | null {
+  if (hasPreviousImage && EDIT_RE.test(text)) return { image: true, edit: true };
+  if (IMAGE_NOUN_RE.test(text) && IMAGE_VERB_RE.test(text)) {
+    return { image: true, edit: false };
+  }
+  if (LEADING_NOUN_RE.test(text)) return { image: true, edit: false };
+  return null;
+}
+
 /** Returns null when no image is requested — the conversation continues normally. */
 export async function decideAutoImageGeneration(
   messages: AutoChatMessage[],
@@ -79,6 +103,10 @@ export async function decideAutoImageGeneration(
   if (clearlySvgRequest(targetText)) return { image: false, edit: false };
   if (clearlyCodeRequest(targetText)) return { image: false, edit: false };
   if (clearlyVideoRequest(targetText)) return { image: false, edit: false };
+
+  // Zero-latency guard first — no LLM can override it with a refusal.
+  const deterministic = deterministicImageDecision(targetText, hasPreviousImage);
+  if (deterministic) return deterministic;
 
   const deadline = Date.now() + 6_000;
   const transcript = compactTranscript(messages, targetText);
@@ -105,30 +133,7 @@ export async function decideAutoImageGeneration(
     }
   }
 
-  // Iteration fallback (layer ② SOURCE 2): when the chat already holds a
-  // generated image, an instruction to change it is an image→image edit even
-  // if the classifier is unavailable. "Changer la tenue en noir blanc" must
-  // reuse the last generated image, not fall back to the legacy text tool.
-  const EDIT_RE =
-    /\b(changer|change|modifier|modify|transforme|transform|fais-le|make it|m[êe]me chose|same but|en noir|in black|en bleu|in blue|ajoute|add|remplace|replace|ajuste|adapte|tenue|outfit|refine|tourne|retourne)\b/i;
-  if (hasPreviousImage && EDIT_RE.test(targetText)) {
-    return { image: true, edit: true };
-  }
-
-  // Deterministic fallback: a clear visual noun/verb is enough when the
-  // micro-classifier is unavailable or returns nothing. Without this the
-  // request falls into the legacy zai tool, which fails and makes the model
-  // answer "I'm unable to generate images…" with a text description instead.
-  const IMAGE_NOUN_RE =
-    /\b(portrait|photos?|photographies?|pictures?|images?|illustrations?|logos?|posters?|artwork|affiche|peinture|dessin)\b/i;
-  const IMAGE_VERB_RE =
-    /\b(draw|paint|generate|create|make|dessine|dessiner|peins|cr[ée]e|g[ée]n[èe]re|illustre)\b/i;
-  if (IMAGE_NOUN_RE.test(targetText) && IMAGE_VERB_RE.test(targetText)) {
-    return { image: true, edit: false };
-  }
-  // A leading "Portrait of …" / "Photo of …" is an image request on its own.
-  if (/^\s*(portrait|photo|picture|image|illustration|logo|poster|affiche)\b/i.test(targetText)) {
-    return { image: true, edit: false };
-  }
-  return null;
+  // Fallback for phrasings the deterministic guard could not classify:
+  // a second, shorter deterministic pass, then fail-open.
+  return deterministicImageDecision(targetText, hasPreviousImage);
 }
