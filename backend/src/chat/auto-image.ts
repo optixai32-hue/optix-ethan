@@ -72,7 +72,7 @@ function parseDecision(text: string): AutoImageDecision | null {
 const EDIT_RE =
   /\b(changer|change|modifier|modify|transforme|transform|fais-le|make it|m[êe]me chose|same but|en noir|in black|en bleu|in blue|ajoute|add|remplace|replace|ajuste|adapte|tenue|outfit|refine|tourne|retourne)\b/i;
 const IMAGE_NOUN_RE =
-  /\b(portrait|photos?|photographies?|pictures?|images?|illustrations?|logos?|posters?|artwork|affiche|peinture|dessin)\b/i;
+  /\b(portrait|photos?|photographies?|pictures?|images?|img|illustrations?|logos?|posters?|artwork|affiche|peinture|dessin)\b/i;
 const IMAGE_VERB_RE =
   /\b(draw|paint|generate|generer|g[ée]n[ée]rer|genere|g[ée]n[èe]re|create|creer|cr[ée]er|make|fais|faire|dessine|dessiner|peins|peindre|illustre|moi)\b/i;
 const LEADING_NOUN_RE =
@@ -86,9 +86,9 @@ function deterministicImageDecision(
   hasPreviousImage: boolean,
 ): AutoImageDecision | null {
   if (hasPreviousImage && EDIT_RE.test(text)) return { image: true, edit: true };
-  if (IMAGE_NOUN_RE.test(text) && IMAGE_VERB_RE.test(text)) {
-    return { image: true, edit: false };
-  }
+  // A visual noun alone is enough: users mistype verbs ("geneerer"), omit
+  // them entirely, or paste a title. Code/SVG/video were already excluded.
+  if (IMAGE_NOUN_RE.test(text)) return { image: true, edit: false };
   if (LEADING_NOUN_RE.test(text)) return { image: true, edit: false };
   return null;
 }
