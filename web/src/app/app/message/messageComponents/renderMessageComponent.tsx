@@ -19,6 +19,7 @@ import {
 } from "@/app/app/message/messageComponents/types";
 import { MessageTextRenderer } from "./renderers/MessageTextRenderer";
 import { ImageToolRenderer } from "./renderers/ImageToolRenderer";
+import { VideoToolRenderer } from "./renderers/VideoToolRenderer";
 import { PythonToolRenderer } from "./timeline/renderers/code/PythonToolRenderer";
 import { CodingAgentRenderer } from "./timeline/renderers/code/CodingAgentRenderer";
 import { isCodingAgentPackets } from "./timeline/packetHelpers";
@@ -59,6 +60,13 @@ function isInternalSearchPacket(packet: Packet): boolean {
 
 function isImageToolPacket(packet: Packet) {
   return packet.obj.type === PacketType.IMAGE_GENERATION_TOOL_START;
+}
+
+function isVideoToolPacket(packet: Packet) {
+  return (
+    packet.obj.type === PacketType.VIDEO_GENERATION_TOOL_START ||
+    packet.obj.type === PacketType.VIDEO_GENERATION_TOOL_DELTA
+  );
 }
 
 function isPythonToolPacket(packet: Packet) {
@@ -150,6 +158,9 @@ export function findRenderer(
   }
   if (groupedPackets.packets.some((packet) => isInternalSearchPacket(packet))) {
     return InternalSearchToolRenderer;
+  }
+  if (groupedPackets.packets.some((packet) => isVideoToolPacket(packet))) {
+    return VideoToolRenderer;
   }
   if (groupedPackets.packets.some((packet) => isImageToolPacket(packet))) {
     return ImageToolRenderer;

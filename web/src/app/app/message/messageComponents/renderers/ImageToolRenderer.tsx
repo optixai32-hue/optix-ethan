@@ -13,7 +13,7 @@ import {
   RenderType,
 } from "@/app/app/message/messageComponents/types";
 import { InMessageImage } from "../../../components/files/images/InMessageImage";
-import GeneratingImageDisplay from "../../../components/tools/GeneratingImageDisplay";
+import AiImageCard from "../../../components/tools/AiImageCard";
 
 // Helper function to construct current image state
 function constructCurrentImageState(packets: ImageGenerationToolPacket[]) {
@@ -82,7 +82,13 @@ export const ImageToolRenderer: MessageRenderer<
           content: (
             <div className="flex flex-col">
               <div>
-                <GeneratingImageDisplay isCompleted={false} />
+                <AiImageCard
+                  label={t("imageTool.generatingStatus.text")}
+                  doneLabel={t("imageTool.generatedStatus.text", {
+                    count: images.length,
+                  })}
+                  imageAlt={t("imageTool.generatingImagesStatus.text")}
+                />
               </div>
             </div>
           ),

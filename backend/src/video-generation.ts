@@ -1,0 +1,181 @@
+/**
+ * Video generation orchestrator — text→video and image→video (animate).
+ * Uses the Vibes gateway (see imagine/vibes.ts).
+ */
+import { randomUUID } from "node:crypto";
+import {
+  downloadVibesVideo,
+  vibesAnimateVideo,
+  vibesGenerateVideo,
+  vibesPollBatch,
+  vibesUploadImage,
+  type VibesAspectRatio,
+  type VibesResolution,
+} from "./imagine/vibes";
+import { putFile } from "./storage/file_store";
+import type { NelthaiImageSource } from "./imagine/nelthai";
+
+export type VideoPhase = "sending" | "rendering" | "finalizing";
+export type VideoSourceImage = { bytes: Buffer; contentType?: string; filename?: string };
+
+export interface GenerateVideoOptions {
+  aspectRatio?: VibesAspectRatio;
+  resolution?: VibesResolution;
+  sourceImage?: VideoSourceImage;
+  onPhase?: (phase: VideoPhase) => void;
+  onRetry?: (attempt: number, total: number) => void;
+}
+
+export interface SavedVideoFile {
+  id: string;
+  url: string;
+  name: string;
+  type: "video";
+  content_type: string;
+  size: number;
+}
+
+/** Deterministic format detection from the user's phrasing. */
+export function detectVideoFormat(text: string): {
+  aspectRatio: VibesAspectRatio;
+  aspectExplicit: boolean;
+  resolution: VibesResolution;
+} {
+  const verticalRe =
+    /\b(vertical|verticale|portrait|story|stories|reels?|tiktok|shorts?|9\s*[:x]\s*16)\b/i;
+  const squareRe = /\b(carr[ée]e?|square|1\s*[:x]\s*1)\b/i;
+  const wideRe =
+    /\b(paysage|landscape|horizontale?|widescreen|16\s*[:x]\s*9|format\s+cin[ée]ma)\b/i;
+
+  let aspectRatio: VibesAspectRatio = "16:9";
+  let aspectExplicit = false;
+  if (verticalRe.test(text)) {
+    aspectRatio = "9:16";
+    aspectExplicit = true;
+  } else if (squareRe.test(text)) {
+    aspectRatio = "1:1";
+    aspectExplicit = true;
+  } else if (wideRe.test(text)) {
+    aspectRatio = "16:9";
+    aspectExplicit = true;
+  }
+
+  const resolution: VibesResolution = /\b(hd|haute résolution|high resolution)\b/i.test(text)
+    ? "720p"
+    : "480p";
+  return { aspectRatio, aspectExplicit, resolution };
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** Convert a resolved image source into vibes upload bytes. */
+export async function videoSourceFrom(
+  sources: NelthaiImageSource[],
+): Promise<VideoSourceImage | null> {
+  const source = sources[0];
+  if (!source) return null;
+  if (source.kind === "bytes") {
+    return {
+      bytes: Buffer.from(source.bytes),
+      contentType: source.contentType || "image/png",
+      filename: source.filename || "input.png",
+    };
+  }
+  const res = await fetch(source.url, {
+    redirect: "follow",
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (!res.ok) throw new Error(`Failed to load source image (HTTP ${res.status})`);
+  const bytes = Buffer.from(await res.arrayBuffer());
+  const contentType = (res.headers.get("content-type") || "image/png").split(";")[0].trim();
+  return { bytes, contentType, filename: "input.png" };
+}
+
+/** Submit → poll → download → persist, with up to three safe retries. */
+export async function generateAndSaveVideo(
+  prompt: string,
+  metadata: Record<string, unknown> = {},
+  options: GenerateVideoOptions = {},
+): Promise<SavedVideoFile> {
+  const attempts = 3;
+  let lastError: unknown = null;
+
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    const startedAt = Date.now();
+    try {
+      options.onPhase?.("sending");
+      let batchId: string;
+      if (options.sourceImage) {
+        const uploaded = await vibesUploadImage({
+          bytes: options.sourceImage.bytes,
+          filename: options.sourceImage.filename,
+          contentType: options.sourceImage.contentType,
+        });
+        const result = await vibesAnimateVideo({
+          source: {
+            mediaEntId: uploaded.mediaEntId,
+            imageUrl: uploaded.imageUrl,
+            prompt,
+          },
+          motion: prompt,
+        });
+        batchId = result.batchId;
+      } else {
+        const result = await vibesGenerateVideo({
+          prompt,
+          aspectRatio: options.aspectRatio,
+          resolution: options.resolution,
+        });
+        batchId = result.batchId;
+      }
+
+      options.onPhase?.("rendering");
+      let videoUrl: string | null = null;
+      let blips = 0;
+      for (;;) {
+        try {
+          const batch = await vibesPollBatch(batchId);
+          blips = 0;
+          if (batch.hasError) {
+            throw new Error(batch.error || "Video generation failed");
+          }
+          if (batch.isComplete) {
+            videoUrl = batch.content?.find((item) => item.videoUrl)?.videoUrl ?? null;
+            break;
+          }
+        } catch (error) {
+          // A slow failure may have created the batch server-side: do not resubmit.
+          if (Date.now() - startedAt > 20_000) throw error;
+          if (++blips >= 4) throw error;
+        }
+        await sleep(4_000);
+      }
+      if (!videoUrl) throw new Error("Video generation failed: no video URL in the batch");
+
+      options.onPhase?.("finalizing");
+      const video = await downloadVibesVideo(videoUrl);
+      const id = randomUUID();
+      const key = `${id}.mp4`;
+      const name = `generated-video-${Date.now()}.mp4`;
+      await putFile(key, video.bytes);
+      void metadata;
+      return {
+        id: key,
+        url: `/api/chat/file/${key}`,
+        name,
+        type: "video",
+        content_type: "video/mp4",
+        size: video.bytes.length,
+      };
+    } catch (error) {
+      lastError = error;
+      // A failure WITHOUT a batch id left no server job; a slow failure may have.
+      if (Date.now() - startedAt > 20_000) break;
+    }
+    if (attempt < attempts - 1) options.onRetry?.(attempt + 1, attempts);
+  }
+
+  throw new Error(`Video generation failed: ${String(lastError)}`);
+}

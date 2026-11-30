@@ -20,7 +20,11 @@ export enum PacketType {
   SEARCH_TOOL_FILTER_DELTA = "search_tool_filter_delta",
   SEARCH_TOOL_DOCUMENTS_DELTA = "search_tool_documents_delta",
   IMAGE_GENERATION_TOOL_START = "image_generation_start",
+  IMAGE_GENERATION_HEARTBEAT = "image_generation_heartbeat",
   IMAGE_GENERATION_TOOL_DELTA = "image_generation_final",
+  VIDEO_GENERATION_TOOL_START = "video_generation_start",
+  VIDEO_GENERATION_HEARTBEAT = "video_generation_heartbeat",
+  VIDEO_GENERATION_TOOL_DELTA = "video_generation_final",
   PYTHON_TOOL_START = "python_tool_start",
   PYTHON_TOOL_DELTA = "python_tool_delta",
   FETCH_TOOL_START = "open_url_start",
@@ -162,6 +166,31 @@ export interface ImageGenerationToolStart extends BaseObj {
 export interface ImageGenerationToolDelta extends BaseObj {
   type: "image_generation_final";
   images: GeneratedImage[];
+}
+
+export interface ImageGenerationHeartbeat extends BaseObj {
+  type: "image_generation_heartbeat";
+  phase?: string;
+}
+
+export interface VideoGenerationToolStart extends BaseObj {
+  type: "video_generation_start";
+}
+
+export interface VideoGenerationHeartbeat extends BaseObj {
+  type: "video_generation_heartbeat";
+  phase?: string;
+}
+
+export interface GeneratedVideo {
+  file_id: string;
+  url: string;
+  title?: string;
+}
+
+export interface VideoGenerationToolDelta extends BaseObj {
+  type: "video_generation_final";
+  videos: GeneratedVideo[];
 }
 
 export interface PythonToolStart extends BaseObj {
@@ -375,7 +404,14 @@ export type SearchToolObj =
   | PacketError;
 export type ImageGenerationToolObj =
   | ImageGenerationToolStart
+  | ImageGenerationHeartbeat
   | ImageGenerationToolDelta
+  | SectionEnd
+  | PacketError;
+export type VideoGenerationToolObj =
+  | VideoGenerationToolStart
+  | VideoGenerationHeartbeat
+  | VideoGenerationToolDelta
   | SectionEnd
   | PacketError;
 export type PythonToolObj =
@@ -462,6 +498,7 @@ export type ObjTypes =
   | DeepResearchPlanObj
   | ResearchAgentObj
   | CodingAgentObj
+  | VideoGenerationToolObj
   | PacketErrorObj
   | CitationObj;
 
@@ -503,6 +540,11 @@ export interface SearchToolPacket {
 export interface ImageGenerationToolPacket {
   placement: Placement;
   obj: ImageGenerationToolObj;
+}
+
+export interface VideoGenerationToolPacket {
+  placement: Placement;
+  obj: VideoGenerationToolObj;
 }
 
 export interface PythonToolPacket {

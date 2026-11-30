@@ -38,6 +38,7 @@ import {
   UnsupportedFeatureError,
 } from "../../utils/errors";
 import { processMessage, packetToFrameJson } from "../../chat/process_message";
+import { getFile } from "../../storage/file_store";
 import type { Packet } from "../../chat/models";
 import {
   createChatSession,
@@ -188,6 +189,30 @@ export const chatRoutes = new Hono();
 // GET /chat/get-user-chat-sessions — port of chat_backend.py get_user_chat_sessions
 // returning ChatSessionsResponse {sessions: [ChatSessionDetails], has_more}
 // (server/query_and_chat/models.py:441, ChatSessionDetails :415).
+/** Serve a generated image/video stored by the in-chat media flow. */
+chatRoutes.get("/file/:id", async (c) => {
+  await getAuthContext(c);
+  const key = c.req.param("id");
+  const bytes = await getFile(key);
+  if (!bytes) return c.json({ detail: "Not Found" }, 404);
+  const contentType = key.endsWith(".mp4")
+    ? "video/mp4"
+    : key.endsWith(".jpg") || key.endsWith(".jpeg")
+      ? "image/jpeg"
+      : key.endsWith(".webp")
+        ? "image/webp"
+        : key.endsWith(".gif")
+          ? "image/gif"
+          : "image/png";
+  return new Response(bytes, {
+    status: 200,
+    headers: {
+      "content-type": contentType,
+      "cache-control": "public, max-age=31536000, immutable",
+    },
+  });
+});
+
 chatRoutes.get("/get-user-chat-sessions", async (c) => {
   const auth = await getAuthContext(c);
   const pageSize = Math.min(

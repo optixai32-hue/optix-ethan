@@ -1,0 +1,221 @@
+/**
+ * Image generation orchestrator — retries, honest diagnosis, persistence.
+ * Uses the Nelthai gateway (see imagine/nelthai.ts).
+ */
+import { randomUUID } from "node:crypto";
+import {
+  downloadNelthaiImage,
+  submitNelthaiImageToImage,
+  submitNelthaiTextToImage,
+  waitForNelthaiImages,
+  type NelthaiImageSource,
+  type NelthaiPhase,
+} from "./imagine/nelthai";
+import { putFile } from "./storage/file_store";
+
+const PROMPT_ENRICHMENT = " — image détaillée et de haute qualité";
+
+export interface GeneratedImageBytes {
+  bytes: Buffer;
+  contentType: string;
+}
+
+export interface GenerateImageOptions {
+  sourceImages?: NelthaiImageSource[];
+  onPhase?: (phase: NelthaiPhase) => void;
+  onRetry?: (attempt: number, total: number) => void;
+}
+
+interface AttemptFailure {
+  stage: "submit" | "job" | "download";
+  detail: string;
+  withSources: boolean;
+}
+
+function stageOf(error: unknown): AttemptFailure["stage"] {
+  const text = String(error);
+  if (/download|image service returned/i.test(text)) return "download";
+  if (/submit failed|no job_id|requires at least one image/i.test(text)) return "submit";
+  return "job";
+}
+
+function isConnectivitySymptom(detail: string): boolean {
+  return /\b5\d\d\b|timeout|timed out|failed to fetch|network|socket|econn|gateway|poll/i.test(
+    detail,
+  );
+}
+
+function diagnoseImageFailure(failures: AttemptFailure[]): { kind: string; message: string } {
+  if (
+    failures.length > 0 &&
+    failures.every((failure) => failure.withSources && failure.stage === "submit") &&
+    !failures.some((failure) => isConnectivitySymptom(failure.detail))
+  ) {
+    return {
+      kind: "source",
+      message:
+        "Votre image source n’a pas pu être transmise au service d’images. Réessayez en la réattachant.",
+    };
+  }
+  if (
+    failures.some((failure) => isConnectivitySymptom(failure.detail)) ||
+    (failures.length > 0 && failures.every((failure) => failure.stage === "download"))
+  ) {
+    return {
+      kind: "unavailable",
+      message:
+        "Le service d’images est momentanément indisponible. Réessayez dans quelques instants.",
+    };
+  }
+  return {
+    kind: "refused",
+    message:
+      "L’image n’a pas pu être générée. Essayez une description plus détaillée — « un chat orange qui dort sur un canapé » plutôt que « chat ».",
+  };
+}
+
+/** Accept remote URLs, data URLs, or already-resolved byte sources. */
+export async function resolveImageSources(
+  refs: unknown[],
+): Promise<NelthaiImageSource[]> {
+  const sources: NelthaiImageSource[] = [];
+  for (const ref of refs ?? []) {
+    if (!ref) continue;
+    if (typeof ref === "string") {
+      if (/^data:image\/([a-z0-9.+-]+);base64,(.+)$/i.test(ref)) {
+        const match = ref.match(/^data:image\/([a-z0-9.+-]+);base64,(.+)$/i)!;
+        sources.push({
+          kind: "bytes",
+          bytes: Buffer.from(match[2], "base64"),
+          filename: `source.${match[1].split("+")[0]}`,
+          contentType: `image/${match[1].split("+")[0]}`,
+        });
+      } else if (/^https?:\/\//i.test(ref)) {
+        sources.push({ kind: "url", url: ref });
+      }
+      continue;
+    }
+    const candidate = ref as {
+      url?: string;
+      bytes?: Uint8Array | Buffer;
+      contentType?: string;
+      filename?: string;
+    };
+    if (typeof candidate.url === "string" && /^https?:\/\//i.test(candidate.url)) {
+      sources.push({ kind: "url", url: candidate.url });
+    } else if (candidate.bytes?.length) {
+      sources.push({
+        kind: "bytes",
+        bytes: Buffer.from(candidate.bytes),
+        filename: candidate.filename || "input.png",
+        contentType: candidate.contentType || "image/png",
+      });
+    }
+  }
+  return sources;
+}
+
+/** Three attempts: original → original → enriched prompt. */
+export async function generateSdImages(
+  prompt: string,
+  count: number,
+  options: GenerateImageOptions = {},
+): Promise<GeneratedImageBytes[]> {
+  const sources = (options.sourceImages ?? []).filter(
+    (source) =>
+      source &&
+      ((source.kind === "url" && /^https?:\/\//i.test(source.url)) ||
+        (source.kind === "bytes" && source.bytes?.length > 0)),
+  );
+  const original = prompt.trim();
+  if (original.length < 3) {
+    throw new Error(
+      "L’image n’a pas pu être générée. Essayez une description plus détaillée — « un chat orange qui dort sur un canapé » plutôt que « chat ».",
+    );
+  }
+
+  const attempts =
+    original.endsWith(PROMPT_ENRICHMENT) ||
+    original.length + PROMPT_ENRICHMENT.length > 4000
+      ? [original]
+      : [original, original, `${original}${PROMPT_ENRICHMENT}`];
+  const wanted = Math.max(1, count || 1);
+  const failures: AttemptFailure[] = [];
+
+  for (let attempt = 0; attempt < attempts.length; attempt++) {
+    try {
+      options.onPhase?.("sending");
+      const jobId = sources.length
+        ? await submitNelthaiImageToImage(attempts[attempt], sources)
+        : await submitNelthaiTextToImage(attempts[attempt]);
+      const urls = await waitForNelthaiImages(jobId, {
+        onPhase: (phase) => options.onPhase?.(phase),
+      });
+
+      const images: GeneratedImageBytes[] = [];
+      for (const url of urls) {
+        if (images.length >= wanted) break;
+        try {
+          images.push(await downloadNelthaiImage(url));
+        } catch {
+          // A dead CDN URL only fails this attempt; try the next one.
+        }
+      }
+      if (images.length) return images;
+      failures.push({ stage: "download", detail: "no downloadable image", withSources: sources.length > 0 });
+    } catch (error) {
+      failures.push({
+        stage: stageOf(error),
+        detail: String(error),
+        withSources: sources.length > 0,
+      });
+    }
+    if (attempt < attempts.length - 1) {
+      options.onRetry?.(attempt + 1, attempts.length);
+    }
+  }
+
+  const diagnosis = diagnoseImageFailure(failures);
+  throw new Error(diagnosis.message);
+}
+
+function extensionFor(contentType: string): string {
+  if (/jpeg/i.test(contentType)) return ".jpg";
+  if (/webp/i.test(contentType)) return ".webp";
+  if (/gif/i.test(contentType)) return ".gif";
+  return ".png";
+}
+
+export interface SavedImageFile {
+  id: string;
+  url: string;
+  name: string;
+  type: "image";
+  content_type: string;
+  size: number;
+}
+
+/** Generate an image and persist it through the file store. */
+export async function generateAndSaveImage(
+  prompt: string,
+  count: number,
+  metadata: Record<string, unknown> = {},
+  options: GenerateImageOptions = {},
+): Promise<SavedImageFile> {
+  const images = await generateSdImages(prompt, count, options);
+  const image = images[0]!;
+  const id = randomUUID();
+  const extension = extensionFor(image.contentType);
+  const key = `${id}${extension}`;
+  const name = `generated-image-${Date.now()}${extension}`;
+  await putFile(key, image.bytes);
+  void metadata; // persisted by the caller alongside the message
+  return {
+    id: key,
+    url: `/api/chat/file/${key}`,
+    name,
+    type: "image",
+    content_type: image.contentType,
+    size: image.bytes.length,
+  };
+}

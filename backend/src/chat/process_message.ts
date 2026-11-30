@@ -71,8 +71,42 @@ import {
   streamCanvasActionAnswer,
 } from "./canvas_actions";
 import { createArtifact, listArtifacts, updateArtifact } from "../craft/artifacts";
+import { decideAutoImageGeneration } from "./auto-image";
+import { decideAutoVideoGeneration } from "./auto-video";
+import {
+  generateAndSaveImage,
+  resolveImageSources,
+  type SavedImageFile,
+} from "../image-generation";
+import {
+  detectVideoFormat,
+  generateAndSaveVideo,
+  videoSourceFrom,
+  type SavedVideoFile,
+} from "../video-generation";
 
 const logger = getLogger("chat.process_message");
+
+/** Most recent generated image URL in the session, used for edit/animate turns. */
+function lastImageUrlFrom(rows: Array<{ packets?: unknown }>): string | null {
+  for (let index = rows.length - 1; index >= 0; index--) {
+    const packets = rows[index]?.packets;
+    if (!Array.isArray(packets)) continue;
+    for (const packet of packets) {
+      try {
+        const raw = (packet as { packet?: string }).packet;
+        const obj = raw ? JSON.parse(raw) : packet;
+        if (obj?.type === "image_generation_final") {
+          const url = obj.images?.[0]?.url;
+          if (typeof url === "string" && url) return url;
+        }
+      } catch {
+        // Ignore malformed history packets.
+      }
+    }
+  }
+  return null;
+}
 
 /**
  * Tool-routing guidance appended to the persona system prompt whenever tools
@@ -211,6 +245,36 @@ export function packetToFrameJson(packet: Packet): string | null {
       );
     case "chat_heartbeat":
       return JSON.stringify({ placement, obj: { type: "chat_heartbeat" } });
+    case "image_generation_start":
+      return JSON.stringify({
+        placement,
+        obj: { type: "image_generation_start" },
+      });
+    case "image_generation_heartbeat":
+      return JSON.stringify({
+        placement,
+        obj: { type: "image_generation_heartbeat", phase: packet.message || "" },
+      });
+    case "image_generation_final":
+      return JSON.stringify({
+        placement,
+        obj: { type: "image_generation_final", images: obj?.images ?? [] },
+      });
+    case "video_generation_start":
+      return JSON.stringify({
+        placement,
+        obj: { type: "video_generation_start" },
+      });
+    case "video_generation_heartbeat":
+      return JSON.stringify({
+        placement,
+        obj: { type: "video_generation_heartbeat", phase: packet.message || "" },
+      });
+    case "video_generation_final":
+      return JSON.stringify({
+        placement,
+        obj: { type: "video_generation_final", videos: obj?.videos ?? [] },
+      });
     case "reasoning_start":
       // ReasoningStart (streaming_models.py): thinking-phase opener — renders
       // as the collapsible "Thinking" timeline step (ReasoningRenderer).
@@ -482,6 +546,179 @@ export async function processMessage(
           // in-memory assistant/tool messages from this turn's tool loop.
           const rows = await getChatMessages(session.id);
           const inMemory: LLMMessage[] = [];
+
+          // ---- Auto media generation in the CHAT (not the Images page) ----
+          // Detection runs before the agent loop: a media turn does not call
+          // the chat model for an answer, it streams the generation job.
+          const detectionHistory = [
+            ...rows.map((row) => ({ role: row.role, content: row.message })),
+            { role: "user", content: opts.message },
+          ];
+          const autoVideo = await decideAutoVideoGeneration(detectionHistory);
+          const autoImage = autoVideo?.video
+            ? null
+            : await decideAutoImageGeneration(detectionHistory);
+
+          const emitMediaFinal = (
+            file: SavedImageFile | SavedVideoFile,
+            packets: Packet[],
+          ) => {
+            push(
+              JSON.stringify({
+                chat_session_id: session.id,
+                message_id: "",
+                message_type: "assistant",
+                research_type: null,
+                parent_message: userMessage.id,
+                latest_child_message: null,
+                message: "",
+                rephrased_query: null,
+                context_docs: [],
+                time_sent: new Date().toISOString(),
+                overridden_model: "",
+                alternate_assistant_id: null,
+                citations: {},
+                files: [
+                  {
+                    type: file.type,
+                    url: file.url,
+                    name: file.name,
+                    content_type: file.content_type,
+                    size: file.size,
+                  },
+                ],
+                tool_call: null,
+                current_feedback: null,
+                processing_duration_seconds:
+                  Math.round(((Date.now() - turnStartedAt) / 1000) * 100) / 100,
+                sub_questions: [],
+                comments: null,
+                parentMessageId: null,
+                refined_answer_improvement: null,
+                is_agentic: false,
+                preferred_response_id: null,
+                model_display_name: "",
+                error: null,
+                packets,
+              }) + "\n",
+            );
+          };
+
+          if (autoVideo?.video) {
+            emitter.sendObject("video_generation_start", 0, {});
+            let mediaFile: SavedVideoFile | null = null;
+            const detected = detectVideoFormat(opts.message);
+            const sourceImage = await videoSourceFrom(
+              autoVideo.animate || /anime|animate/i.test(opts.message)
+                ? await resolveImageSources([lastImageUrlFrom(rows), opts.message].filter(Boolean) as string[])
+                : [],
+            );
+            const aspectRatio = sourceImage
+              ? undefined
+              : detected.aspectExplicit
+                ? detected.aspectRatio
+                : (autoVideo.aspectRatio ?? detected.aspectRatio);
+            try {
+              mediaFile = await generateAndSaveVideo(
+                opts.message,
+                { chat_id: session.id },
+                {
+                  aspectRatio,
+                  resolution: detected.resolution,
+                  sourceImage: sourceImage ?? undefined,
+                  onPhase: (phase) =>
+                    void emitter.sendObject("video_generation_heartbeat", 0, { phase }),
+                  onRetry: (attempt, total) =>
+                    void emitter.sendObject("video_generation_heartbeat", 0, {
+                      phase: `retry ${attempt}/${total}`,
+                    }),
+                },
+              );
+              if (mediaFile) {
+                emitter.sendObject("video_generation_final", 0, {
+                  videos: [
+                    {
+                      file_id: mediaFile.id,
+                      url: mediaFile.url,
+                      title: mediaFile.name,
+                    },
+                  ],
+                });
+              }
+            } catch (error) {
+              emitter.error(0, String(error));
+            }
+            const packets = emitter.getPackets();
+            await appendChatMessage(session.id, "", "assistant", packets);
+            emitMediaFinal(
+              mediaFile ?? {
+                id: "",
+                url: "",
+                name: "",
+                type: "video",
+                content_type: "video/mp4",
+                size: 0,
+              },
+              packets,
+            );
+            emitter.stop(0);
+            return;
+          }
+
+          if (autoImage?.image) {
+            emitter.sendObject("image_generation_start", 0, {});
+            let mediaFile: SavedImageFile | null = null;
+            const priorUrl = lastImageUrlFrom(rows);
+            const sourceImages =
+              autoImage.edit && priorUrl
+                ? await resolveImageSources([priorUrl])
+                : [];
+            try {
+              mediaFile = await generateAndSaveImage(
+                opts.message,
+                1,
+                { chat_id: session.id },
+                {
+                  sourceImages,
+                  onPhase: (phase) =>
+                    void emitter.sendObject("image_generation_heartbeat", 0, { phase }),
+                  onRetry: (attempt, total) =>
+                    void emitter.sendObject("image_generation_heartbeat", 0, {
+                      phase: `retry ${attempt}/${total}`,
+                    }),
+                },
+              );
+              if (mediaFile) {
+                emitter.sendObject("image_generation_final", 0, {
+                  images: [
+                    {
+                      file_id: mediaFile.id,
+                      url: mediaFile.url,
+                      revised_prompt: opts.message,
+                      shape: "square",
+                    },
+                  ],
+                });
+              }
+            } catch (error) {
+              emitter.error(0, String(error));
+            }
+            const packets = emitter.getPackets();
+            await appendChatMessage(session.id, "", "assistant", packets);
+            emitMediaFinal(
+              mediaFile ?? {
+                id: "",
+                url: "",
+                name: "",
+                type: "image",
+                content_type: "image/png",
+                size: 0,
+              },
+              packets,
+            );
+            emitter.stop(0);
+            return;
+          }
 
           // ---- Canvas toolbar action (Deep Search canvas panel): the
           // "[canvas] …" pill message refines/translates the session's canvas
