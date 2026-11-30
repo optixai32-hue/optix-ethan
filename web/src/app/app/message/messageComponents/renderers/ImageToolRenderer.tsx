@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { SvgImage } from "@opal/icons";
 import {
@@ -12,104 +12,78 @@ import {
   MessageRenderer,
   RenderType,
 } from "@/app/app/message/messageComponents/types";
-import AiImageCard from "../../../components/tools/AiImageCard";
+import { InMessageImage } from "../../../components/files/images/InMessageImage";
 
-// Helper function to construct current image state
 function constructCurrentImageState(packets: ImageGenerationToolPacket[]) {
   const imageStart = packets.find(
-    (packet) => packet.obj.type === PacketType.IMAGE_GENERATION_TOOL_START
+    (packet) => packet.obj.type === PacketType.IMAGE_GENERATION_TOOL_START,
   )?.obj as ImageGenerationToolStart | null;
   const imageDeltas = packets
     .filter(
-      (packet) => packet.obj.type === PacketType.IMAGE_GENERATION_TOOL_DELTA
+      (packet) => packet.obj.type === PacketType.IMAGE_GENERATION_TOOL_DELTA,
     )
     .map((packet) => packet.obj as ImageGenerationToolDelta);
   const imageEnd = packets.find(
     (packet) =>
       packet.obj.type === PacketType.SECTION_END ||
-      packet.obj.type === PacketType.ERROR
+      packet.obj.type === PacketType.ERROR,
   )?.obj as SectionEnd | null;
-
-  const prompt = ""; // Image generation tools don't have a main description
   const images = imageDeltas.flatMap((delta) => delta?.images || []);
-  const isGenerating = imageStart && !imageEnd;
-  const isComplete = imageStart && imageEnd;
-
   return {
-    prompt,
     images,
-    isGenerating,
-    isComplete,
-    error: false, // For now, we don't have error state in the packets
+    isGenerating: !!imageStart && !imageEnd,
+    isComplete: !!imageStart && !!imageEnd,
   };
 }
 
+/** Native image rendering: the DOM scanner attaches the animated card to the
+ * live "Generating image…" status and reveals the real image on arrival. */
 export const ImageToolRenderer: MessageRenderer<
   ImageGenerationToolPacket,
   {}
 > = ({ packets, onComplete, renderType, children }) => {
   const t = useTranslations("chat.messages");
-  const { images, isComplete } = constructCurrentImageState(packets);
+  const { images, isGenerating, isComplete } = constructCurrentImageState(packets);
 
   useEffect(() => {
-    if (isComplete || images.length > 0) {
-      onComplete();
-    }
+    if (isComplete || images.length > 0) onComplete();
   }, [isComplete, images.length, onComplete]);
 
-  // The SAME card instance goes from the live shimmer grid to the media reveal.
-  const phase = packets
-    .filter(
-      (packet) => packet.obj.type === PacketType.IMAGE_GENERATION_HEARTBEAT,
-    )
-    .map((packet) => (packet.obj as { phase?: string }).phase ?? "")
-    .filter(Boolean)
-    .at(-1);
-  const phaseLabel =
-    phase === "sending"
-      ? "Sending"
-      : phase === "generating"
-        ? "Generating"
-        : phase === "image"
-          ? "Finalizing"
-          : t("imageTool.generatingStatus.text");
-  const firstImage = images[0];
+  const status = useMemo(() => {
+    if (isComplete || images.length > 0) {
+      return t("imageTool.generatedStatus.text", { count: images.length });
+    }
+    if (isGenerating) return t("imageTool.generatingStatus.text");
+    return null;
+  }, [isComplete, isGenerating, images.length, t]);
 
   if (renderType === RenderType.FULL) {
+    if (isGenerating || images.length === 0) {
+      return children([
+        {
+          icon: SvgImage,
+          status: t("imageTool.generatingStatus.text"),
+          supportsCollapsible: false,
+          content: <div className="flex flex-col" />,
+        },
+      ]);
+    }
     return children([
       {
         icon: SvgImage,
-        status: firstImage
-          ? t("imageTool.generatedStatus.text", { count: images.length })
-          : t("imageTool.generatingImagesStatus.text"),
+        status: status ?? t("imageTool.generatedStatus.text", { count: images.length }),
         supportsCollapsible: false,
         content: (
-          <div className="w-60 max-w-full sm:w-72">
-            <AiImageCard
-              generateDuration={9999}
-              imageDone={!!firstImage}
-              imageSrc={firstImage?.url}
-              imageAlt={firstImage?.revised_prompt || t("imageTool.generatingImagesStatus.text")}
-              label={phaseLabel}
-              doneLabel={t("imageTool.generatedStatus.text", {
-                count: images.length,
-              })}
-            />
-          </div>
-        ),
-      },
-    ]);
-  }
-
-  if (isComplete && images.length > 0) {
-    return children([
-      {
-        icon: SvgImage,
-        status: t("imageTool.generatedStatus.text", { count: images.length }),
-        supportsCollapsible: false,
-        content: (
-          <div className="text-sm text-muted-foreground">
-            {t("imageTool.generatedStatus.text", { count: images.length })}
+          <div className="flex flex-col my-1">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {images.map((image, index: number) => (
+                <div key={image.file_id || index} className="transition-all group">
+                  {image.file_id && (
+                    <InMessageImage fileId={image.file_id} shape={image.shape} />
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
         ),
       },
@@ -119,13 +93,9 @@ export const ImageToolRenderer: MessageRenderer<
   return children([
     {
       icon: SvgImage,
-      status: t("imageTool.defaultStatus.text"),
+      status: status ?? t("imageTool.defaultStatus.text"),
       supportsCollapsible: false,
-      content: (
-        <div className="text-sm text-muted-foreground">
-          {t("imageTool.defaultStatus.text")}
-        </div>
-      ),
+      content: <div />,
     },
   ]);
 };

@@ -1,18 +1,17 @@
 import React, { useEffect, useMemo } from "react";
-import { useTranslations } from "next-intl";
 import { SvgImage } from "@opal/icons";
 import {
   PacketType,
   VideoGenerationToolPacket,
   VideoGenerationToolStart,
   VideoGenerationToolDelta,
+  VideoGenerationHeartbeat,
   SectionEnd,
 } from "../../../services/streamingModels";
 import {
   MessageRenderer,
   RenderType,
 } from "@/app/app/message/messageComponents/types";
-import AiImageCard from "../../../components/tools/AiImageCard";
 
 function constructCurrentVideoState(packets: VideoGenerationToolPacket[]) {
   const start = packets.find(
@@ -23,57 +22,74 @@ function constructCurrentVideoState(packets: VideoGenerationToolPacket[]) {
       (packet) => packet.obj.type === PacketType.VIDEO_GENERATION_TOOL_DELTA,
     )
     .map((packet) => packet.obj as VideoGenerationToolDelta);
+  const heartbeats = packets
+    .filter(
+      (packet) => packet.obj.type === PacketType.VIDEO_GENERATION_HEARTBEAT,
+    )
+    .map((packet) => packet.obj as VideoGenerationHeartbeat);
   const end = packets.find(
     (packet) =>
       packet.obj.type === PacketType.SECTION_END ||
       packet.obj.type === PacketType.ERROR,
   )?.obj as SectionEnd | null;
-  const videos = deltas.flatMap((delta) => delta?.videos || []);
   return {
-    videos,
-    isGenerating: !!start && !end && videos.length === 0,
+    videos: deltas.flatMap((delta) => delta?.videos || []),
+    phase: heartbeats.at(-1)?.phase ?? null,
+    isGenerating: !!start && !end,
     isComplete: !!start && !!end,
   };
 }
 
-/** In-chat video generation: the same animated card, with a <video> reveal. */
+/** Native video rendering: the DOM scanner attaches the animated card to the
+ * live "Generating video (ratio) · phase" status and reveals the clip. */
 export const VideoToolRenderer: MessageRenderer<
   VideoGenerationToolPacket,
   {}
 > = ({ packets, onComplete, renderType, children }) => {
-  const t = useTranslations("chat.messages.imageTool");
-  const { videos, isGenerating, isComplete } = constructCurrentVideoState(packets);
+  const { videos, phase, isGenerating, isComplete } = constructCurrentVideoState(
+    packets,
+  );
 
   useEffect(() => {
     if (isComplete || videos.length > 0) onComplete();
   }, [isComplete, videos.length, onComplete]);
 
-  const label = useMemo(
-    () =>
-      isComplete || videos.length > 0
-        ? t("generatedStatus.text", { count: videos.length })
-        : t("generatingStatus.text"),
-    [isComplete, videos.length, t],
-  );
+  const status = useMemo(() => {
+    if (videos.length > 0) return "Generated video";
+    const ratio = phase?.match(/\b(16:9|1:1|9:16)\b/)?.[1] ?? null;
+    const ratioTag = ratio ? ` (${ratio})` : "";
+    return `Generating video${ratioTag}${phase ? ` · ${phase}` : "…"}`;
+  }, [videos.length, phase]);
 
   if (renderType === RenderType.FULL) {
+    if (isGenerating || videos.length === 0) {
+      return children([
+        {
+          icon: SvgImage,
+          status,
+          supportsCollapsible: false,
+          content: <div className="flex flex-col" />,
+        },
+      ]);
+    }
+    const video = videos[0];
     return children([
       {
         icon: SvgImage,
-        status: label,
+        status,
         supportsCollapsible: false,
         content: (
-          <div className="flex flex-col">
-            <div className="w-60 max-w-full sm:w-72">
-              <AiImageCard
-                video
-                label={label}
-                doneLabel={label}
-                imageDone={videos.length > 0}
-                imageSrc={videos[0]?.url}
-                imageAlt={videos[0]?.title ?? "AI generated video"}
-              />
-            </div>
+          <div className="flex flex-col my-1 w-60 max-w-full sm:w-72">
+            <video
+              src={video?.url}
+              aria-label={video?.title ?? "AI generated video"}
+              controls
+              loop
+              muted
+              playsInline
+              preload="metadata"
+              className="h-full w-full rounded-12"
+            />
           </div>
         ),
       },
@@ -83,7 +99,7 @@ export const VideoToolRenderer: MessageRenderer<
   return children([
     {
       icon: SvgImage,
-      status: label,
+      status,
       supportsCollapsible: false,
       content: <div />,
     },
