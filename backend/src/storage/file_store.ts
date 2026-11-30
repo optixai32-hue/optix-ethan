@@ -18,12 +18,58 @@
 import { mkdir, readdir, rm, writeFile, readFile } from "node:fs/promises";
 import type { Dirent } from "node:fs";
 import { dirname, join, normalize, resolve, sep } from "node:path";
-import { FILE_STORE_DIR } from "../configs/constants";
+import { FILE_STORE_DIR, POSTGRES_URI } from "../configs/constants";
 import { getLogger } from "../utils/logger";
 
 const logger = getLogger("storage.file_store");
 
 const BASE_DIR = resolve(FILE_STORE_DIR);
+
+/**
+ * Supabase Storage adapter. Conversations already use Supabase through
+ * DATABASE_URL; generated files previously went to a local /tmp directory,
+ * which is ephemeral on Vercel. When a Supabase URL/key are available the same
+ * key is stored in a Storage bucket instead.
+ */
+function projectRefFromDsn(uri: string): string | null {
+  try {
+    const parsed = new URL(uri);
+    // Pooler DSN: postgres.<ref>@aws-0-<region>.pooler.supabase.com
+    const fromUser = parsed.username.match(/^postgres\.([a-z0-9]+)$/i)?.[1];
+    // Direct DSN: db.<ref>.supabase.co
+    const fromHost = parsed.hostname.match(
+      /(?:^|\.)([a-z0-9]+)\.supabase\.co$/i,
+    )?.[1];
+    return fromUser ?? fromHost ?? null;
+  } catch {
+    return null;
+  }
+}
+
+const SUPABASE_URL =
+  process.env.SUPABASE_URL?.replace(/\/+$/, "") ??
+  (() => {
+    const ref = projectRefFromDsn(POSTGRES_URI);
+    return ref ? `https://${ref}.supabase.co` : "";
+  })();
+const SUPABASE_KEY =
+  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || "";
+const SUPABASE_BUCKET = process.env.SUPABASE_STORAGE_BUCKET || "onyx-files";
+const useSupabase = !!SUPABASE_URL && !!SUPABASE_KEY;
+
+function supabaseObjectUrl(key: string): string {
+  return `${SUPABASE_URL}/storage/v1/object/${SUPABASE_BUCKET}/${key
+    .split("/")
+    .map(encodeURIComponent)
+    .join("/")}`;
+}
+
+function supabaseHeaders(): Record<string, string> {
+  return {
+    Authorization: `Bearer ${SUPABASE_KEY}`,
+    apikey: SUPABASE_KEY,
+  };
+}
 
 /** Refuse keys that could escape the base directory (port of s3_key_utils sanitization). */
 function assertKeySafe(key: string): void {
@@ -49,6 +95,23 @@ function assertKeySafe(key: string): void {
  */
 export async function putFile(key: string, bytes: Uint8Array): Promise<void> {
   assertKeySafe(key);
+  if (useSupabase) {
+    const res = await fetch(supabaseObjectUrl(key), {
+      method: "PUT",
+      headers: {
+        ...supabaseHeaders(),
+        "content-type": "application/octet-stream",
+        "x-upsert": "true",
+      },
+      body: Buffer.from(bytes),
+      signal: AbortSignal.timeout(60_000),
+    });
+    if (!res.ok) {
+      throw new Error(`Supabase Storage upload failed (HTTP ${res.status}) for ${key}`);
+    }
+    logger.debug("putFile (supabase)", { key, bytes: bytes.byteLength });
+    return;
+  }
   const path = join(BASE_DIR, key);
   await mkdir(dirname(path), { recursive: true });
   await writeFile(path, bytes);
@@ -61,6 +124,17 @@ export async function putFile(key: string, bytes: Uint8Array): Promise<void> {
  */
 export async function getFile(key: string): Promise<Uint8Array | null> {
   assertKeySafe(key);
+  if (useSupabase) {
+    const res = await fetch(supabaseObjectUrl(key), {
+      headers: supabaseHeaders(),
+      signal: AbortSignal.timeout(60_000),
+    });
+    if (res.status === 404) return null;
+    if (!res.ok) {
+      throw new Error(`Supabase Storage read failed (HTTP ${res.status}) for ${key}`);
+    }
+    return new Uint8Array(await res.arrayBuffer());
+  }
   const path = join(BASE_DIR, key);
   try {
     const buf = await readFile(path);
@@ -80,6 +154,17 @@ export async function getFile(key: string): Promise<Uint8Array | null> {
  */
 export async function deleteFile(key: string): Promise<void> {
   assertKeySafe(key);
+  if (useSupabase) {
+    const res = await fetch(supabaseObjectUrl(key), {
+      method: "DELETE",
+      headers: supabaseHeaders(),
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (!res.ok && res.status !== 404) {
+      throw new Error(`Supabase Storage delete failed (HTTP ${res.status}) for ${key}`);
+    }
+    return;
+  }
   const path = join(BASE_DIR, key);
   await rm(path, { force: true, recursive: false });
   // Best-effort cleanup of now-empty parent directories up to the base dir.
@@ -101,6 +186,28 @@ export async function deleteFile(key: string): Promise<void> {
 export async function listFiles(prefix: string): Promise<string[]> {
   if (prefix.startsWith("/") || prefix.includes("\\") || prefix.includes("\0") || prefix.split("/").includes("..")) {
     throw new Error(`file store prefix is not a safe relative path: '${prefix}'`);
+  }
+  if (useSupabase) {
+    const res = await fetch(
+      `${SUPABASE_URL}/storage/v1/object/list/${SUPABASE_BUCKET}`,
+      {
+        method: "POST",
+        headers: { ...supabaseHeaders(), "content-type": "application/json" },
+        body: JSON.stringify({
+          prefix,
+          limit: 1000,
+          sortBy: { column: "name", order: "asc" },
+        }),
+        signal: AbortSignal.timeout(30_000),
+      },
+    );
+    if (!res.ok) throw new Error(`Supabase Storage list failed (HTTP ${res.status})`);
+    const objects = (await res.json()) as Array<{ name?: string }>;
+    return objects
+      .map((object) =>
+        normalize(prefix ? `${prefix}/${object.name ?? ""}` : (object.name ?? "")),
+      )
+      .sort();
   }
   await mkdir(BASE_DIR, { recursive: true });
   const normPrefix = normalize(prefix).replace(/\/+$/, "");
