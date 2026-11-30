@@ -12,6 +12,7 @@ import {
   type NelthaiPhase,
 } from "./imagine/nelthai";
 import { putFile } from "./storage/file_store";
+import { getLLMProvider } from "./llm/factory";
 
 const PROMPT_ENRICHMENT = " — image détaillée et de haute qualité";
 
@@ -177,6 +178,36 @@ export async function generateSdImages(
 
   const diagnosis = diagnoseImageFailure(failures);
   throw new Error(diagnosis.message);
+}
+
+/** Ask the LLM for a short natural-language description of the generated
+ * image. The gateway does not return vision output, so the description is
+ * written from the request itself and stored as the assistant message text. */
+export async function describeGeneratedImage(prompt: string): Promise<string> {
+  try {
+    const provider = await getLLMProvider();
+    const response = await provider.complete(
+      [
+        {
+          role: "system",
+          content:
+            "You describe images in one short, vivid sentence, in the user's language. Plain text only, no markdown, no preamble.",
+        },
+        {
+          role: "user",
+          content: `Describe the image that was just generated from this request: ${prompt}`,
+        },
+      ],
+      {
+        temperature: 0.4,
+        maxTokens: 120,
+        signal: AbortSignal.timeout(6_000),
+      },
+    );
+    return response.content.trim() || prompt;
+  } catch {
+    return prompt;
+  }
 }
 
 function extensionFor(contentType: string): string {

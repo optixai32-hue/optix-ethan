@@ -9,6 +9,20 @@ const VIBES_API_BASE = (
 const VIBES_PROJECT_ID =
   process.env.VIBES_PROJECT_ID || "nelth-ia-chat";
 
+// The Vibes gateway requires a logged-in session. Server-side fetches carry
+// no browser cookie, so the session must be supplied explicitly.
+const VIBES_TOKEN =
+  process.env.VIBES_API_KEY || process.env.VIBES_SESSION_TOKEN || "";
+const VIBES_COOKIE = process.env.VIBES_COOKIE || "";
+
+function vibesHeaders(json = true): Record<string, string> {
+  return {
+    ...(json ? { "content-type": "application/json" } : {}),
+    ...(VIBES_TOKEN ? { Authorization: `Bearer ${VIBES_TOKEN}` } : {}),
+    ...(VIBES_COOKIE ? { cookie: VIBES_COOKIE } : {}),
+  };
+}
+
 export type VibesAspectRatio = "1:1" | "16:9" | "9:16";
 export type VibesResolution = "480p" | "720p";
 
@@ -30,7 +44,7 @@ function normalizeVibesResolution(resolution: VibesResolution | undefined): stri
 async function vibesFetch(path: string, body: unknown, timeoutMs: number): Promise<any> {
   const res = await fetch(`${VIBES_API_BASE}${path}`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: vibesHeaders(),
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(timeoutMs),
   });
@@ -95,6 +109,7 @@ export async function vibesUploadImage(input: {
 
   const res = await fetch(`${VIBES_API_BASE}/api/vibes/upload/media`, {
     method: "POST",
+    headers: vibesHeaders(false),
     body: form,
     signal: AbortSignal.timeout(60_000),
   });

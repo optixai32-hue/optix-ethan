@@ -74,6 +74,7 @@ import { createArtifact, listArtifacts, updateArtifact } from "../craft/artifact
 import { decideAutoImageGeneration } from "./auto-image";
 import { decideAutoVideoGeneration } from "./auto-video";
 import {
+  describeGeneratedImage,
   generateAndSaveImage,
   resolveImageSources,
   type SavedImageFile,
@@ -563,6 +564,7 @@ export async function processMessage(
           const emitMediaFinal = (
             file: SavedImageFile | SavedVideoFile,
             packets: Packet[],
+            content = "",
           ) => {
             push(
               JSON.stringify({
@@ -572,7 +574,7 @@ export async function processMessage(
                 research_type: null,
                 parent_message: userMessage.id,
                 latest_child_message: null,
-                message: "",
+                message: content,
                 rephrased_query: null,
                 context_docs: [],
                 time_sent: new Date().toISOString(),
@@ -669,6 +671,7 @@ export async function processMessage(
           if (autoImage?.image) {
             emitter.sendObject("image_generation_start", 0, {});
             let mediaFile: SavedImageFile | null = null;
+            let description = "";
             const sourceImages =
               autoImage.edit && priorImageUrl
                 ? await resolveImageSources([priorImageUrl])
@@ -689,12 +692,14 @@ export async function processMessage(
                 },
               );
               if (mediaFile) {
+                // The LLM also writes the image description/caption.
+                description = await describeGeneratedImage(opts.message);
                 emitter.sendObject("image_generation_final", 0, {
                   images: [
                     {
                       file_id: mediaFile.id,
                       url: mediaFile.url,
-                      revised_prompt: opts.message,
+                      revised_prompt: description,
                       shape: "square",
                     },
                   ],
@@ -704,7 +709,7 @@ export async function processMessage(
               emitter.error(0, String(error));
             }
             const packets = emitter.getPackets();
-            await appendChatMessage(session.id, "", "assistant", packets);
+            await appendChatMessage(session.id, description, "assistant", packets);
             emitMediaFinal(
               mediaFile ?? {
                 id: "",
@@ -715,6 +720,7 @@ export async function processMessage(
                 size: 0,
               },
               packets,
+              description,
             );
             emitter.stop(0);
             return;
