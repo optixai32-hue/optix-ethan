@@ -70,27 +70,50 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/** Convert a resolved image source into vibes upload bytes. */
+/**
+ * Convert resolved image sources into the bytes-based video source: the
+ * Vibes upload endpoint needs raw bytes (a bare URL is rejected with
+ * MEDIA_GONE by the animate pipeline).
+ */
 export async function videoSourceFrom(
   sources: NelthaiImageSource[],
-): Promise<VideoSourceImage | null> {
-  const source = sources[0];
-  if (!source) return null;
-  if (source.kind === "bytes") {
-    return {
-      bytes: Buffer.from(source.bytes),
-      contentType: source.contentType || "image/png",
-      filename: source.filename || "input.png",
-    };
+): Promise<VideoSourceImage | undefined> {
+  for (const source of sources) {
+    try {
+      if (source.kind === "bytes" && source.bytes?.length) {
+        return {
+          bytes: Buffer.from(source.bytes),
+          contentType: source.contentType || "image/png",
+          filename: source.filename || "input.png",
+        };
+      }
+      if (source.kind === "url" && /^https?:\/\//i.test(source.url)) {
+        const res = await fetch(source.url, {
+          redirect: "follow",
+          signal: AbortSignal.timeout(20_000),
+        });
+        if (res.ok) {
+          const bytes = Buffer.from(await res.arrayBuffer());
+          if (bytes.length > 1024) {
+            const contentType = (
+              res.headers.get("content-type") || ""
+            )
+              .split(";")[0]
+              .trim();
+            return {
+              bytes,
+              contentType: contentType.startsWith("image/")
+                ? contentType
+                : undefined,
+            };
+          }
+        }
+      }
+    } catch {
+      /* try the next source */
+    }
   }
-  const res = await fetch(source.url, {
-    redirect: "follow",
-    signal: AbortSignal.timeout(60_000),
-  });
-  if (!res.ok) throw new Error(`Failed to load source image (HTTP ${res.status})`);
-  const bytes = Buffer.from(await res.arrayBuffer());
-  const contentType = (res.headers.get("content-type") || "image/png").split(";")[0].trim();
-  return { bytes, contentType, filename: "input.png" };
+  return undefined;
 }
 
 /** Submit → poll → download → persist, with up to three safe retries. */

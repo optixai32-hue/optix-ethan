@@ -74,6 +74,17 @@ import { createArtifact, listArtifacts, updateArtifact } from "../craft/artifact
 import { decideAutoImageGeneration } from "./auto-image";
 import { decideAutoVideoGeneration } from "./auto-video";
 import {
+  getMessageList,
+  hasImageFiles,
+  imageFilesFromPackets,
+  previousVisualCandidates,
+  type VisualMessage,
+} from "./history_visuals";
+import {
+  isEditIterationOn,
+  referencesOwnVisual,
+} from "./auto-engage";
+import {
   describeGeneratedImage,
   generateAndSaveImage,
   resolveImageSources,
@@ -555,7 +566,30 @@ export async function processMessage(
             ...rows.map((row) => ({ role: row.role, content: row.message })),
             { role: "user", content: opts.message },
           ];
-          const priorImageUrl = lastImageUrlFrom(rows);
+          // Rebuild the history map: generated files live in the packets.
+          const visualMap: Record<string, VisualMessage> = {};
+          for (const row of rows) {
+            visualMap[String(row.id)] = {
+              role: row.role,
+              parentId: null,
+              timestamp: row.created_at.getTime(),
+              message_index: row.message_index,
+              message: row.message,
+              files:
+                row.role === "assistant"
+                  ? imageFilesFromPackets(row.packets)
+                  : [],
+            };
+          }
+          const visualCandidates = previousVisualCandidates(
+            visualMap,
+            String(userMessage.id),
+          );
+          const priorImage =
+            visualCandidates.find((message) => hasImageFiles(message))?.files ?? [];
+          const priorImageUrl = priorImage.find(
+            (file) => file.type === "image" && file.url,
+          )?.url ?? null;
           const autoVideo = await decideAutoVideoGeneration(
             detectionHistory,
             !!priorImageUrl,
@@ -563,6 +597,11 @@ export async function processMessage(
           const autoImage = autoVideo?.video
             ? null
             : await decideAutoImageGeneration(detectionHistory, !!priorImageUrl);
+          // Deterministic probe closes the loop across turns: the generated
+          // visual trace makes an edit directive an image→image iteration.
+          const editWanted =
+            !!autoImage?.image &&
+            (autoImage.edit || isEditIterationOn(detectionHistory));
 
           const emitMediaFinal = (
             file: SavedImageFile | SavedVideoFile,
@@ -614,10 +653,17 @@ export async function processMessage(
             emitter.sendObject("video_generation_start", 0, {});
             let mediaFile: SavedVideoFile | null = null;
             const detected = detectVideoFormat(opts.message);
+            // SOURCE 2 — animate: the most recent assistant image in the
+            // history becomes the source (strict type:'image' filter).
+            const animateRefs =
+              autoVideo.animate || /anime|animer|animate/i.test(opts.message)
+                ? visualCandidates
+                    .filter((message) => message.role === "assistant")
+                    .flatMap((message) => message.files ?? [])
+                    .filter((file) => file.type === "image" && (file.url || file.id))
+                : [];
             const sourceImage = await videoSourceFrom(
-              autoVideo.animate || /anime|animate/i.test(opts.message)
-                ? await resolveImageSources(priorImageUrl ? [priorImageUrl] : [])
-                : [],
+              await resolveImageSources(animateRefs),
             );
             const aspectRatio = sourceImage
               ? undefined
@@ -655,7 +701,10 @@ export async function processMessage(
               emitter.error(0, String(error));
             }
             const packets = emitter.getPackets();
-            await appendChatMessage(session.id, "", "assistant", packets);
+            const trace = sourceImage
+              ? `Voici la vidéo animée à partir de l'image (${mediaFile?.name ?? "vidéo"}). Dites-moi si vous souhaitez des ajustements.`
+              : `Voici la vidéo générée (${mediaFile?.name ?? "vidéo"}). Dites-moi si vous souhaitez des ajustements.`;
+            await appendChatMessage(session.id, trace, "assistant", packets);
             emitMediaFinal(
               mediaFile ?? {
                 id: "",
@@ -666,6 +715,7 @@ export async function processMessage(
                 size: 0,
               },
               packets,
+              trace,
             );
             emitter.stop(0);
             return;
@@ -675,13 +725,26 @@ export async function processMessage(
             emitter.sendObject("image_generation_start", 0, {});
             let mediaFile: SavedImageFile | null = null;
             let description = "";
-            const sourceImages =
-              autoImage.edit && priorImageUrl
-                ? await resolveImageSources([priorImageUrl])
-                : [];
+            let prompt = opts.message;
+            // SOURCE 2 — no attachment: walk the history for the previous
+            // visual (assistant generation first, then user upload).
+            let sourceImages = editWanted
+              ? await resolveImageSources(
+                  priorImage.filter((file) => file.type === "image" && (file.url || file.id)),
+                )
+              : [];
+            void referencesOwnVisual(prompt); // user-upload preference when available
+            if (editWanted && !sourceImages.length) {
+              const userTurns = rows.filter((row) => row.role === "user");
+              const originalPrompt =
+                userTurns.length >= 2 ? userTurns[userTurns.length - 2]!.message.trim() : "";
+              if (originalPrompt) {
+                prompt = `${originalPrompt}, ${prompt}`.slice(0, 3900);
+              }
+            }
             try {
               mediaFile = await generateAndSaveImage(
-                opts.message,
+                prompt,
                 1,
                 { chat_id: session.id },
                 {
@@ -696,7 +759,7 @@ export async function processMessage(
               );
               if (mediaFile) {
                 // The LLM also writes the image description/caption.
-                description = await describeGeneratedImage(opts.message);
+                description = await describeGeneratedImage(prompt);
                 emitter.sendObject("image_generation_final", 0, {
                   images: [
                     {
@@ -712,7 +775,11 @@ export async function processMessage(
               emitter.error(0, String(error));
             }
             const packets = emitter.getPackets();
-            await appendChatMessage(session.id, description, "assistant", packets);
+            const trace = editWanted
+              ? `Voici la nouvelle version de l'image (${mediaFile?.name ?? "image"}). Dites-moi si vous souhaitez d'autres ajustements.`
+              : `Voici l'image générée (${mediaFile?.name ?? "image"}). Dites-moi si vous souhaitez des ajustements.`;
+            const content = description ? `${trace}\n${description}` : trace;
+            await appendChatMessage(session.id, content, "assistant", packets);
             emitMediaFinal(
               mediaFile ?? {
                 id: "",
@@ -723,7 +790,7 @@ export async function processMessage(
                 size: 0,
               },
               packets,
-              description,
+              content,
             );
             emitter.stop(0);
             return;
