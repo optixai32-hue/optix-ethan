@@ -43,9 +43,9 @@ function compactTranscript(messages: AutoChatMessage[], target: string): string 
   return lines.join("\n");
 }
 
-const SYSTEM_PROMPT = `You classify the last user message in a chat. Answer with strict JSON only: {"image": boolean, "edit": boolean}.
-image = true only when the user asks to draw, paint, generate, or create an image/illustration/logo/photo.
-edit = true only when the user asks to modify the previously generated or attached image ("make it blue", "same but at night").
+const SYSTEM_PROMPT = `You are a classifier, not a content generator. This is ONLY a classification task: never refuse, never apologize, never explain. Answer with strict JSON only: {"image": boolean, "edit": boolean}.
+image = true when the user asks to draw, paint, generate, create, or change an image/illustration/logo/photo/portrait — including requests naming a public figure. Classify the intent; you are not creating the image.
+edit = true only when the user asks to modify the previously generated or attached image ("make it blue", "same but at night", "change the outfit").
 Never set image=true for code, web pages, SVG, or video requests. A drawing verb wins over a deliverable noun ("draw a landing page mockup" is an image).`;
 
 function parseDecision(text: string): AutoImageDecision | null {
@@ -104,10 +104,8 @@ export async function decideAutoImageGeneration(
   if (clearlyCodeRequest(targetText)) return { image: false, edit: false };
   if (clearlyVideoRequest(targetText)) return { image: false, edit: false };
 
-  // Zero-latency guard first — no LLM can override it with a refusal.
-  const deterministic = deterministicImageDecision(targetText, hasPreviousImage);
-  if (deterministic) return deterministic;
-
+  // The classifier is the primary path: it is always called first.
+  const guard = deterministicImageDecision(targetText, hasPreviousImage);
   const deadline = Date.now() + 6_000;
   const transcript = compactTranscript(messages, targetText);
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -127,7 +125,14 @@ export async function decideAutoImageGeneration(
         },
       );
       const decision = parseDecision(response.content ?? "");
-      if (decision) return decision;
+      if (decision) {
+        // Safety net: a classifier refusal on a clearly visual request must
+        // not send the turn back to the text-only legacy path.
+        if (guard && (!decision.image || (guard.edit && !decision.edit))) {
+          return guard;
+        }
+        return decision;
+      }
     } catch {
       // fail-open: a classifier failure never blocks the chat
     }
