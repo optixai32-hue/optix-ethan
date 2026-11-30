@@ -57,8 +57,25 @@ function parseDecision(text: string): AutoVideoDecision | null {
   }
 }
 
+const ANIMATE_RE =
+  /\b(anime|animer|anime-la|anime le|anime cette|animate|animation|bouge|bouger|move)\b/i;
+
+/** Continuation path (layer ② SOURCE 2): animating an image already in the
+ * chat is always an image→video job, even if the classifier misses it. */
+function deterministicVideoDecision(
+  text: string,
+  hasPreviousImage: boolean,
+): AutoVideoDecision | null {
+  if (hasPreviousImage && ANIMATE_RE.test(text)) {
+    return { video: true, animate: true };
+  }
+  return null;
+}
+
 export async function decideAutoVideoGeneration(
   messages: AutoChatMessage[],
+  /** True when the conversation already contains a generated image. */
+  hasPreviousImage = false,
 ): Promise<AutoVideoDecision | null> {
   let lastUserIdx = -1;
   for (let i = messages.length - 1; i >= 0; i--) {
@@ -74,6 +91,7 @@ export async function decideAutoVideoGeneration(
   if (clearlyCodeRequest(targetText)) return { video: false, animate: false };
   if (clearlyImageRequest(targetText)) return { video: false, animate: false };
 
+  const guard = deterministicVideoDecision(targetText, hasPreviousImage);
   const tail = messages.slice(-6);
   const transcript = tail
     .map((message) => {
@@ -102,10 +120,15 @@ export async function decideAutoVideoGeneration(
         },
       );
       const decision = parseDecision(response.content ?? "");
-      if (decision) return decision;
+      if (decision) {
+        if (guard && (!decision.video || (guard.animate && !decision.animate))) {
+          return guard;
+        }
+        return decision;
+      }
     } catch {
       // fail-open
     }
   }
-  return null;
+  return guard;
 }

@@ -556,7 +556,10 @@ export async function processMessage(
             { role: "user", content: opts.message },
           ];
           const priorImageUrl = lastImageUrlFrom(rows);
-          const autoVideo = await decideAutoVideoGeneration(detectionHistory);
+          const autoVideo = await decideAutoVideoGeneration(
+            detectionHistory,
+            !!priorImageUrl,
+          );
           const autoImage = autoVideo?.video
             ? null
             : await decideAutoImageGeneration(detectionHistory, !!priorImageUrl);
@@ -613,7 +616,7 @@ export async function processMessage(
             const detected = detectVideoFormat(opts.message);
             const sourceImage = await videoSourceFrom(
               autoVideo.animate || /anime|animate/i.test(opts.message)
-                ? await resolveImageSources([lastImageUrlFrom(rows), opts.message].filter(Boolean) as string[])
+                ? await resolveImageSources(priorImageUrl ? [priorImageUrl] : [])
                 : [],
             );
             const aspectRatio = sourceImage
