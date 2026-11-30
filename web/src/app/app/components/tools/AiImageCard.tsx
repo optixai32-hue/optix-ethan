@@ -1,15 +1,11 @@
 "use client";
 
 /**
- * In-chat generation card (DOM-attached implementation).
- *
- * The card is injected next to the live "Generating image…" / "Generating
- * video…" status line, then reveals the real media when it appears in the
- * message DOM. Port of the reference implementation; only the selectors
- * (.opal-text-loader) and the file URL shape (/api/chat/file/) are adapted
- * to this app.
+ * In-chat generation card. Styles and animation mechanisms are ported
+ * verbatim from the reference implementation; React owns the DOM nodes so a
+ * re-render can no longer wipe the card or bring the shimmer text back.
  */
-import { useEffect } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 
 const IMAGE_CSS = [
   ".nelth-imgc{position:relative;width:min(100%,384px);aspect-ratio:1/1;border-radius:1rem;",
@@ -51,15 +47,6 @@ const IMAGE_CSS = [
   "html.dark .nelth-imgc-label,html.dark .nelth-imgc-seconds{color:#fff;",
   "text-shadow:0 1px 2px rgba(0,0,0,.25)}",
   ".nelth-imgc-seconds{opacity:.9}",
-  ".nelth-imgc-hide{display:none !important}",
-  ".nelth-imgc.nelth-imgc-instant .nelth-imgc-grid{transition:none}",
-  ".nelth-imgc.nelth-imgc-instant .nelth-imgc-photo{transition:none}",
-  ".nelth-imgc.nelth-imgc-instant{transition:border-color .3s ease !important}",
-  ".nelth-imgc.nelth-imgc-instant .nelth-imgc-sweep-bar{animation:none;opacity:0}",
-  ".nelth-imgc.nelth-imgc-instant .nelth-imgc-flash{animation:none;opacity:0}",
-  "@media (prefers-reduced-motion:reduce){.nelth-imgc-sweep-bar{animation:none !important;opacity:0}",
-  ".nelth-imgc-flash{animation:none !important}",
-  ".nelth-imgc{transition:border-color .3s ease !important}}",
 ].join("");
 
 // The video card is the exact twin of the image card.
@@ -75,37 +62,46 @@ const VIDEO_CSS = IMAGE_CSS.replace(/\.nelth-imgc\b/g, ".nelth-vidc")
     "@keyframes nelth-vidc-footer{to{opacity:0}}",
   );
 
-type CardState = {
-  card: HTMLElement;
-  statusBox: HTMLElement;
-  labelEl: HTMLElement | null;
-  secondsEl: HTMLElement | null;
-  startedAt: number;
-  seconds: number;
+const REDUCED_CSS = [
+  ".nelth-imgc.nelth-imgc-instant .nelth-imgc-grid,.nelth-vidc.nelth-vidc-instant .nelth-vidc-grid{transition:none}",
+  ".nelth-imgc.nelth-imgc-instant .nelth-imgc-photo,.nelth-vidc.nelth-vidc-instant .nelth-vidc-photo{transition:none}",
+  ".nelth-imgc.nelth-imgc-instant,.nelth-vidc.nelth-vidc-instant{transition:border-color .3s ease !important}",
+  ".nelth-imgc.nelth-imgc-instant .nelth-imgc-sweep-bar,.nelth-vidc.nelth-vidc-instant .nelth-vidc-sweep-bar{animation:none;opacity:0}",
+  ".nelth-imgc.nelth-imgc-instant .nelth-imgc-flash,.nelth-vidc.nelth-vidc-instant .nelth-vidc-flash{animation:none;opacity:0}",
+  "@media (prefers-reduced-motion:reduce){.nelth-imgc-sweep-bar,.nelth-vidc-sweep-bar{animation:none !important;opacity:0}",
+  ".nelth-imgc-flash,.nelth-vidc-flash{animation:none !important}",
+  ".nelth-imgc,.nelth-vidc{transition:border-color .3s ease !important}}",
+].join("");
+
+export interface AiImageCardProps {
+  /** True as soon as the real media arrives — ends the wait and freezes the timer. */
+  imageDone: boolean;
+  imageSrc?: string;
+  imageAlt?: string;
   label: string;
-  revealed: boolean;
-  finishedAt: number | null;
-  ratioApplied: boolean;
-  ratio: string | null;
-  preImg: HTMLImageElement | null;
-  stopGrid: () => void;
-  timerId: number | null;
-  kind: "image" | "video";
-};
+  doneLabel: string;
+  /** Ratio chosen by the model, e.g. "9:16" — shapes the placeholder. */
+  ratio?: string | null;
+  video?: boolean;
+  className?: string;
+}
 
-const cards = new Map<HTMLElement, CardState>();
-const reduceMotionMq =
-  typeof window !== "undefined"
-    ? window.matchMedia("(prefers-reduced-motion: reduce)")
-    : null;
+function ensureStyles(): void {
+  if (typeof document === "undefined") return;
+  for (const [id, css] of [
+    ["nelth-imgc-style", IMAGE_CSS],
+    ["nelth-vidc-style", VIDEO_CSS],
+    ["nelth-reduced-style", REDUCED_CSS],
+  ] as const) {
+    if (document.getElementById(id)) continue;
+    const style = document.createElement("style");
+    style.id = id;
+    style.textContent = css;
+    document.head.appendChild(style);
+  }
+}
 
-const IMG_STATUS_RE = /^Generating image/i;
-const VID_STATUS_RE = /^Generating video/i;
-const IMG_PHASE_RE = /Generating image\s*[·—–-]\s*([a-z]+)/i;
-const VID_PHASE_RE = /Generating video\s*(?:\((\d{1,2}:\d{1,2})\))?\s*[·—–-]\s*([a-z]+)/i;
-const RATIO_RE = /\((\d{1,2}:\d{1,2})\)/;
-const MEDIA_URL_RE = /\/api\/(?:v1\/files|chat\/file)\//;
-
+/** Shimmering pixel grid: 4px squares, 2px gap, one sine phase/speed per cell. */
 function startGrid(canvas: HTMLCanvasElement): () => void {
   const ctx = canvas.getContext("2d", { alpha: true });
   if (!ctx) return () => undefined;
@@ -166,331 +162,129 @@ function startGrid(canvas: HTMLCanvasElement): () => void {
   };
 }
 
-function setLabel(state: CardState, label: string): void {
-  state.label = label;
-  if (state.labelEl) state.labelEl.textContent = label;
-}
+export default function AiImageCard({
+  imageDone,
+  imageSrc,
+  imageAlt = "AI generated image",
+  label,
+  doneLabel,
+  ratio = null,
+  video = false,
+  className,
+}: AiImageCardProps) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const mediaRef = useRef<HTMLImageElement | HTMLVideoElement>(null);
+  const [seconds, setSeconds] = useState(0);
+  const [done, setDone] = useState(false);
+  const [natural, setNatural] = useState<{ width: number; height: number } | null>(null);
+  const [instant, setInstant] = useState(false);
 
-function stopTimer(state: CardState): void {
-  if (state.timerId !== null) {
-    window.clearInterval(state.timerId);
-    state.timerId = null;
-  }
-}
+  ensureStyles();
 
-function messageElementOf(state: CardState): HTMLElement | null {
-  return (
-    state.statusBox.closest('[id^="message-"]') as HTMLElement | null
-  ) ?? state.card.parentElement;
-}
-
-function hideNativeMedia(state: CardState, src: string): void {
-  const messageEl = messageElementOf(state);
-  if (!messageEl) return;
-  const selector = state.kind === "image" ? "img" : "video";
-  messageEl.querySelectorAll<HTMLMediaElement | HTMLImageElement>(selector).forEach((node) => {
-    if (state.card.contains(node)) return;
-    const nodeSrc = node.getAttribute("src") ?? "";
-    if (MEDIA_URL_RE.test(nodeSrc)) node.classList.add("nelth-imgc-hide");
-  });
-  void src;
-}
-
-function applyImageRatio(state: CardState): void {
-  if (state.ratioApplied) return;
-  let width = 0;
-  let height = 0;
-  const cardImg = state.card.querySelector<HTMLImageElement>(".nelth-imgc-photo img");
-  const sources = [state.preImg, cardImg];
-  for (const source of sources) {
-    if (source && source.naturalWidth > 0 && source.naturalHeight > 0) {
-      width = source.naturalWidth;
-      height = source.naturalHeight;
-      break;
-    }
-  }
-  if (!width || !height) return;
-  state.ratioApplied = true;
-  let maxWidth = 384;
-  const parent = state.card.parentElement;
-  if (parent && parent.clientWidth > 0) maxWidth = Math.min(parent.clientWidth, 384);
-  const maxHeight = 512;
-  const scale = Math.min(maxWidth / width, maxHeight / height, 1);
-  state.card.style.width = `min(100%, ${Math.round(width * scale)}px)`;
-  state.card.style.aspectRatio = `${width} / ${height}`;
-}
-
-function applyPlaceholderRatio(state: CardState): void {
-  if (state.ratioApplied || !state.ratio || state.ratio === "16:9") return;
-  const tall = state.ratio === "9:16";
-  const width = tall ? 288 : 420;
-  const height = tall ? 512 : 420;
-  state.card.style.width = `min(100%, ${width}px)`;
-  state.card.style.aspectRatio = `${width} / ${height}`;
-}
-
-function applyVideoRatio(state: CardState): void {
-  if (state.ratioApplied) return;
-  const video = state.card.querySelector<HTMLVideoElement>(".nelth-vidc-photo video");
-  if (!video || !video.videoWidth || !video.videoHeight) return;
-  state.ratioApplied = true;
-  let maxWidth = 420;
-  const parent = state.card.parentElement;
-  if (parent && parent.clientWidth > 0) maxWidth = Math.min(parent.clientWidth, 420);
-  const maxHeight = 512;
-  const scale = Math.min(maxWidth / video.videoWidth, maxHeight / video.videoHeight, 1);
-  state.card.style.width = `min(100%, ${Math.round(video.videoWidth * scale)}px)`;
-  state.card.style.aspectRatio = `${video.videoWidth} / ${video.videoHeight}`;
-}
-
-function applyStatusText(state: CardState, text: string): void {
-  if (state.kind === "video") {
-    const phaseMatch = text.match(VID_PHASE_RE);
-    const ratioMatch = text.match(RATIO_RE);
-    if (ratioMatch?.[1]) state.ratio = ratioMatch[1];
-    applyPlaceholderRatio(state);
-    let label = phaseMatch?.[2]?.toLowerCase() ?? "Generating video";
-    if (state.ratio) label += ` · ${state.ratio}`;
-    setLabel(state, label);
-    return;
-  }
-  const phaseMatch = text.match(IMG_PHASE_RE);
-  setLabel(state, phaseMatch?.[1]?.toLowerCase() ?? "Generating image");
-}
-
-function revealImage(state: CardState, src: string): void {
-  if (state.revealed) return;
-  state.revealed = true;
-  stopTimer(state);
-  if (state.secondsEl) state.secondsEl.textContent = `${state.seconds}s`;
-  setLabel(state, "Generated");
-
-  const img = state.card.querySelector<HTMLImageElement>(".nelth-imgc-photo img");
-  if (img) {
-    img.addEventListener("load", () => applyImageRatio(state));
-    if (!img.src) img.src = src;
-  }
-  const show = () => {
-    applyImageRatio(state);
-    state.card.classList.add("nelth-imgc-done");
-    if (reduceMotionMq?.matches) state.card.classList.add("nelth-imgc-instant");
-  };
-  const pre = new Image();
-  state.preImg = pre;
-  pre.onload = show;
-  pre.onerror = show;
-  pre.src = src;
-  window.setTimeout(show, 1200);
-
-  state.stopGrid();
-  hideNativeMedia(state, src);
-}
-
-function revealVideo(state: CardState, src: string): void {
-  if (state.revealed) return;
-  state.revealed = true;
-  stopTimer(state);
-  if (state.secondsEl) state.secondsEl.textContent = `${state.seconds}s`;
-  setLabel(state, "Generated");
-
-  const video = state.card.querySelector<HTMLVideoElement>(".nelth-vidc-photo video");
-  const show = () => {
-    applyVideoRatio(state);
-    state.card.classList.add("nelth-vidc-done");
-    if (reduceMotionMq?.matches) state.card.classList.add("nelth-vidc-instant");
-    if (video && !video.src) {
-      try {
-        video.src = src;
-        video.load();
-        void video.play().catch(() => undefined);
-      } catch {
-        // Autoplay may be blocked; controls remain available.
-      }
-    }
-  };
-  if (video) {
-    video.addEventListener("loadedmetadata", () => applyVideoRatio(state));
-    try {
-      video.src = src;
-      video.load();
-    } catch {
-      // Ignore invalid source.
-    }
-    video.addEventListener("loadeddata", show, { once: true });
-  }
-  window.setTimeout(show, 1200);
-
-  state.stopGrid();
-  hideNativeMedia(state, src);
-}
-
-function checkReveal(state: CardState): void {
-  if (state.revealed || !state.card.isConnected) return;
-  const messageEl = messageElementOf(state);
-  if (!messageEl) return;
-  const selector = state.kind === "image" ? "img" : "video";
-  const nodes = Array.from(messageEl.querySelectorAll<HTMLImageElement | HTMLVideoElement>(selector));
-  for (const node of nodes) {
-    if (state.card.contains(node)) continue;
-    const src = node.getAttribute("src") ?? "";
-    if (MEDIA_URL_RE.test(src)) {
-      if (state.kind === "video") revealVideo(state, src);
-      else revealImage(state, src);
-      return;
-    }
-  }
-}
-
-function buildCard(kind: "image" | "video"): HTMLElement {
-  const prefix = kind === "image" ? "nelth-imgc" : "nelth-vidc";
-  const media = kind === "video" ? "<video controls loop muted playsinline></video>" : "<img alt=\"AI generated image\" />";
-  const card = document.createElement("div");
-  card.className = prefix;
-  card.setAttribute("role", "img");
-  card.setAttribute("aria-label", `Generating ${kind}`);
-  card.innerHTML =
-    `<div class="${prefix}-grid"><canvas aria-hidden="true"></canvas></div>` +
-    `<div class="${prefix}-photo">${media}` +
-    `<div class="${prefix}-sweep" aria-hidden="true"><div class="${prefix}-sweep-bar"></div></div></div>` +
-    `<div class="${prefix}-flash" aria-hidden="true"></div>` +
-    `<div class="${prefix}-footer" aria-hidden="true"><div class="${prefix}-row">` +
-    `<span class="${prefix}-label">Generating ${kind}</span>` +
-    `<span class="${prefix}-seconds">0s</span></div></div>`;
-  return card;
-}
-
-function dropCard(state: CardState): void {
-  state.stopGrid();
-  stopTimer(state);
-  state.card.remove();
-  state.statusBox.classList.remove("nelth-imgc-hide");
-  delete state.statusBox.dataset.nelthImgCard;
-}
-
-function createCard(statusBox: HTMLElement, kind: "image" | "video"): CardState {
-  const card = buildCard(kind);
-  statusBox.parentElement?.insertBefore(card, statusBox.nextSibling);
-  statusBox.classList.add("nelth-imgc-hide");
-  statusBox.dataset.nelthImgCard = "1";
-
-  const prefix = kind === "image" ? "nelth-imgc" : "nelth-vidc";
-  const state: CardState = {
-    card,
-    statusBox,
-    labelEl: card.querySelector<HTMLElement>(`.${prefix}-label`),
-    secondsEl: card.querySelector<HTMLElement>(`.${prefix}-seconds`),
-    startedAt: Date.now(),
-    seconds: 0,
-    label: `Generating ${kind}`,
-    revealed: false,
-    finishedAt: null,
-    ratioApplied: false,
-    ratio: null,
-    preImg: null,
-    stopGrid: startGrid(card.querySelector("canvas") as HTMLCanvasElement),
-    timerId: null,
-    kind,
-  };
-  cards.set(statusBox, state);
-
-  state.timerId = window.setInterval(() => {
-    if (state.revealed) return;
-    const elapsed = Math.floor((Date.now() - state.startedAt) / 1000);
-    if (elapsed !== state.seconds) {
-      state.seconds = elapsed;
-      if (state.secondsEl) state.secondsEl.textContent = `${elapsed}s`;
-    }
-  }, 250);
-
-  const messageEl = messageElementOf(state);
-  if (messageEl) {
-    const observer = new MutationObserver(() => checkReveal(state));
-    observer.observe(messageEl, { childList: true, subtree: true });
-  }
-  return state;
-}
-
-function scan(): void {
-  for (const [box, state] of Array.from(cards.entries())) {
-    if (!state.card.isConnected || !box.isConnected) {
-      dropCard(state);
-      cards.delete(box);
-    }
-  }
-
-  const statusEls = Array.from(
-    document.querySelectorAll<HTMLElement>(".opal-text-loader, .shimmer"),
-  );
-  for (const el of statusEls) {
-    const text = (el.textContent ?? "").trim();
-    const kind = IMG_STATUS_RE.test(text) ? "image" : VID_STATUS_RE.test(text) ? "video" : null;
-    if (!kind) continue;
-    const button = el.closest("button");
-    const statusBox = button?.parentElement ?? el;
-    if (!statusBox?.parentElement) continue;
-    if (statusBox.dataset.nelthImgCard) continue;
-    createCard(statusBox, kind);
-  }
-
-  for (const state of Array.from(cards.values())) {
-    if (!state.card.isConnected) continue;
-    const live = state.statusBox.querySelector<HTMLElement>(".opal-text-loader, .shimmer");
-    if (live && !state.revealed) {
-      applyStatusText(state, (live.textContent ?? "").trim());
-    }
-    checkReveal(state);
-    if (!state.revealed && !live) {
-      if (state.finishedAt === null) state.finishedAt = Date.now();
-      if (Date.now() - state.finishedAt > 2500) {
-        dropCard(state);
-        cards.delete(state.statusBox);
-      }
-    } else if (state.revealed) {
-      hideNativeMedia(state, "");
-    }
-  }
-}
-
-let installed = false;
-let observer: MutationObserver | null = null;
-let scanTimer: number | null = null;
-
-function scheduleScan(): void {
-  if (scanTimer !== null) window.clearTimeout(scanTimer);
-  scanTimer = window.setTimeout(scan, 250);
-}
-
-function install(): void {
-  if (installed) return;
-  installed = true;
-  if (!document.getElementById("nelth-imgc-style")) {
-    const style = document.createElement("style");
-    style.id = "nelth-imgc-style";
-    style.textContent = IMAGE_CSS;
-    document.head.appendChild(style);
-  }
-  if (!document.getElementById("nelth-vidc-style")) {
-    const style = document.createElement("style");
-    style.id = "nelth-vidc-style";
-    style.textContent = VIDEO_CSS;
-    document.head.appendChild(style);
-  }
-  observer = new MutationObserver(scheduleScan);
-  observer.observe(document.body, { childList: true, subtree: true, characterData: true });
-  scan();
-}
-
-/** Mount once in the chat surface; renders nothing itself. */
-export default function AiImageCard() {
+  // Controlled completion: the arrival of the file ends the wait.
   useEffect(() => {
-    install();
-    return () => {
-      observer?.disconnect();
-      observer = null;
-      installed = false;
-      for (const state of Array.from(cards.values())) dropCard(state);
-      cards.clear();
-    };
+    if (imageDone) setDone(true);
+  }, [imageDone]);
+
+  // Timer, frozen at completion.
+  useEffect(() => {
+    if (done) return;
+    const startedAt = Date.now();
+    const id = window.setInterval(() => {
+      setSeconds(Math.floor((Date.now() - startedAt) / 1000));
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [done]);
+
+  // Pixel grid, stopped at completion.
+  useEffect(() => {
+    if (done || !canvasRef.current) return;
+    return startGrid(canvasRef.current);
+  }, [done]);
+
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setInstant(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
   }, []);
-  return null;
+
+  // Ratio morphing: adopt the real media ratio (never upscaled, max 384/512
+  // for images, 420/512 for videos). Before metadata arrives, the placeholder
+  // follows the chosen ratio (9:16 tall, 1:1 square, 16:9 default).
+  useEffect(() => {
+    const media = mediaRef.current;
+    if (!media) return;
+    const measure = () => {
+      const width = media instanceof HTMLVideoElement ? media.videoWidth : media.naturalWidth;
+      const height = media instanceof HTMLVideoElement ? media.videoHeight : media.naturalHeight;
+      if (width > 0 && height > 0) setNatural({ width, height });
+    };
+    media.addEventListener("load", measure);
+    media.addEventListener("loadedmetadata", measure);
+    measure();
+    return () => {
+      media.removeEventListener("load", measure);
+      media.removeEventListener("loadedmetadata", measure);
+    };
+  }, [imageSrc, done]);
+
+  // Autoplay the clip once revealed (controls stay available).
+  useEffect(() => {
+    if (!done || !video) return;
+    const media = mediaRef.current as HTMLVideoElement | null;
+    void media?.play().catch(() => undefined);
+  }, [done, video]);
+
+  let width: string | undefined;
+  let aspectRatio: string | undefined;
+  if (natural) {
+    const maxWidth = video ? 420 : 384;
+    const maxHeight = 512;
+    const scale = Math.min(maxWidth / natural.width, maxHeight / natural.height, 1);
+    width = `min(100%, ${Math.round(natural.width * scale)}px)`;
+    aspectRatio = `${natural.width} / ${natural.height}`;
+  } else if (ratio === "9:16") {
+    width = "min(100%, 288px)";
+    aspectRatio = "288 / 512";
+  } else if (ratio === "1:1") {
+    width = "min(100%, 420px)";
+    aspectRatio = "420 / 420";
+  }
+
+  const prefix = video ? "nelth-vidc" : "nelth-imgc";
+  const classes = [
+    prefix,
+    done ? `${prefix}-done` : "",
+    instant ? `${prefix}-instant` : "",
+    className ?? "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <div className={classes} style={{ width, aspectRatio }} role="img" aria-label={label}>
+      <div className={`${prefix}-grid`}>
+        <canvas ref={canvasRef} aria-hidden />
+      </div>
+      <div className={`${prefix}-photo`}>
+        {video ? (
+          <video ref={mediaRef as RefObject<HTMLVideoElement>} src={imageSrc} aria-label={imageAlt} controls loop muted playsInline preload="metadata" />
+        ) : (
+          <img ref={mediaRef as RefObject<HTMLImageElement>} src={imageSrc} alt={imageAlt} />
+        )}
+        <div className={`${prefix}-sweep`} aria-hidden>
+          <div className={`${prefix}-sweep-bar`} />
+        </div>
+      </div>
+      <div className={`${prefix}-flash`} aria-hidden />
+      <div className={`${prefix}-footer`} aria-hidden>
+        <div className={`${prefix}-row`}>
+          <span className={`${prefix}-label`}>{done ? doneLabel : label}</span>
+          <span className={`${prefix}-seconds`}>{seconds}s</span>
+        </div>
+      </div>
+    </div>
+  );
 }

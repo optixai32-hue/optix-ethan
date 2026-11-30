@@ -102,5 +102,21 @@ export async function decideAutoImageGeneration(
       // fail-open: a classifier failure never blocks the chat
     }
   }
+
+  // Deterministic fallback: a clear visual noun/verb is enough when the
+  // micro-classifier is unavailable or returns nothing. Without this the
+  // request falls into the legacy zai tool, which fails and makes the model
+  // answer "I'm unable to generate images…" with a text description instead.
+  const IMAGE_NOUN_RE =
+    /\b(portrait|photos?|photographies?|pictures?|images?|illustrations?|logos?|posters?|artwork|affiche|peinture|dessin)\b/i;
+  const IMAGE_VERB_RE =
+    /\b(draw|paint|generate|create|make|dessine|dessiner|peins|cr[ée]e|g[ée]n[èe]re|illustre)\b/i;
+  if (IMAGE_NOUN_RE.test(targetText) && IMAGE_VERB_RE.test(targetText)) {
+    return { image: true, edit: false };
+  }
+  // A leading "Portrait of …" / "Photo of …" is an image request on its own.
+  if (/^\s*(portrait|photo|picture|image|illustration|logo|poster|affiche)\b/i.test(targetText)) {
+    return { image: true, edit: false };
+  }
   return null;
 }

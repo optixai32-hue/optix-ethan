@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo } from "react";
+import AiImageCard from "../../../components/tools/AiImageCard";
 import { SvgImage } from "@opal/icons";
 import {
   PacketType,
@@ -46,7 +47,7 @@ export const VideoToolRenderer: MessageRenderer<
   VideoGenerationToolPacket,
   {}
 > = ({ packets, onComplete, renderType, children }) => {
-  const { videos, phase, isGenerating, isComplete } = constructCurrentVideoState(
+  const { videos, phase, isComplete } = constructCurrentVideoState(
     packets,
   );
 
@@ -62,35 +63,23 @@ export const VideoToolRenderer: MessageRenderer<
   }, [videos.length, phase]);
 
   if (renderType === RenderType.FULL) {
-    if (isGenerating || videos.length === 0) {
-      return children([
-        {
-          icon: SvgImage,
-          status,
-          supportsCollapsible: false,
-          content: <div className="flex flex-col" />,
-        },
-      ]);
-    }
     const video = videos[0];
+    const ratio = phase?.match(/\b(16:9|1:1|9:16)\b/)?.[1] ?? null;
     return children([
       {
         icon: SvgImage,
         status,
         supportsCollapsible: false,
         content: (
-          <div className="flex flex-col my-1 w-60 max-w-full sm:w-72">
-            <video
-              src={video?.url}
-              aria-label={video?.title ?? "AI generated video"}
-              controls
-              loop
-              muted
-              playsInline
-              preload="metadata"
-              className="h-full w-full rounded-12"
-            />
-          </div>
+          <AiImageCard
+            video
+            imageDone={!!video}
+            imageSrc={video?.url}
+            imageAlt={video?.title ?? "AI generated video"}
+            label={status}
+            doneLabel="Generated"
+            ratio={ratio}
+          />
         ),
       },
     ]);

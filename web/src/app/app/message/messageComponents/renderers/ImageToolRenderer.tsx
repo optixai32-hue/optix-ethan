@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { SvgImage } from "@opal/icons";
 import {
@@ -12,7 +12,7 @@ import {
   MessageRenderer,
   RenderType,
 } from "@/app/app/message/messageComponents/types";
-import { InMessageImage } from "../../../components/files/images/InMessageImage";
+import AiImageCard from "../../../components/tools/AiImageCard";
 
 function constructCurrentImageState(packets: ImageGenerationToolPacket[]) {
   const imageStart = packets.find(
@@ -31,6 +31,7 @@ function constructCurrentImageState(packets: ImageGenerationToolPacket[]) {
   const images = imageDeltas.flatMap((delta) => delta?.images || []);
   return {
     images,
+    hasStart: !!imageStart,
     isGenerating: !!imageStart && !imageEnd,
     isComplete: !!imageStart && !!imageEnd,
   };
@@ -43,48 +44,43 @@ export const ImageToolRenderer: MessageRenderer<
   {}
 > = ({ packets, onComplete, renderType, children }) => {
   const t = useTranslations("chat.messages");
-  const { images, isGenerating, isComplete } = constructCurrentImageState(packets);
+  const { images, hasStart, isComplete } = constructCurrentImageState(packets);
+  const firstImage = images[0];
 
   useEffect(() => {
     if (isComplete || images.length > 0) onComplete();
   }, [isComplete, images.length, onComplete]);
 
-  const status = useMemo(() => {
-    if (isComplete || images.length > 0) {
-      return t("imageTool.generatedStatus.text", { count: images.length });
-    }
-    if (isGenerating) return t("imageTool.generatingStatus.text");
-    return null;
-  }, [isComplete, isGenerating, images.length, t]);
+  const doneLabel = t("imageTool.generatedStatus.text", { count: images.length });
+  const generatingLabel = t("imageTool.generatingStatus.text");
+  const phase = packets
+    .filter((packet) => packet.obj.type === PacketType.IMAGE_GENERATION_HEARTBEAT)
+    .map((packet) => (packet.obj as { phase?: string }).phase ?? "")
+    .filter(Boolean)
+    .at(-1);
+  const liveLabel =
+    phase === "sending"
+      ? "Sending"
+      : phase === "generating"
+        ? "Generating"
+        : phase === "image"
+          ? "Finalizing"
+          : generatingLabel;
 
-  if (renderType === RenderType.FULL) {
-    if (isGenerating || images.length === 0) {
-      return children([
-        {
-          icon: SvgImage,
-          status: t("imageTool.generatingStatus.text"),
-          supportsCollapsible: false,
-          content: <div className="flex flex-col" />,
-        },
-      ]);
-    }
+  if (renderType === RenderType.FULL && hasStart) {
     return children([
       {
         icon: SvgImage,
-        status: status ?? t("imageTool.generatedStatus.text", { count: images.length }),
+        status: firstImage ? doneLabel : generatingLabel,
         supportsCollapsible: false,
         content: (
-          <div className="flex flex-col my-1">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {images.map((image, index: number) => (
-                <div key={image.file_id || index} className="transition-all group">
-                  {image.file_id && (
-                    <InMessageImage fileId={image.file_id} shape={image.shape} />
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
+          <AiImageCard
+            imageDone={!!firstImage}
+            imageSrc={firstImage?.url}
+            imageAlt={firstImage?.revised_prompt || generatingLabel}
+            label={liveLabel}
+            doneLabel={doneLabel}
+          />
         ),
       },
     ]);
@@ -93,7 +89,7 @@ export const ImageToolRenderer: MessageRenderer<
   return children([
     {
       icon: SvgImage,
-      status: status ?? t("imageTool.defaultStatus.text"),
+      status: firstImage ? doneLabel : generatingLabel,
       supportsCollapsible: false,
       content: <div />,
     },
