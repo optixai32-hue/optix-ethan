@@ -554,10 +554,11 @@ export async function processMessage(
             ...rows.map((row) => ({ role: row.role, content: row.message })),
             { role: "user", content: opts.message },
           ];
+          const priorImageUrl = lastImageUrlFrom(rows);
           const autoVideo = await decideAutoVideoGeneration(detectionHistory);
           const autoImage = autoVideo?.video
             ? null
-            : await decideAutoImageGeneration(detectionHistory);
+            : await decideAutoImageGeneration(detectionHistory, !!priorImageUrl);
 
           const emitMediaFinal = (
             file: SavedImageFile | SavedVideoFile,
@@ -668,10 +669,9 @@ export async function processMessage(
           if (autoImage?.image) {
             emitter.sendObject("image_generation_start", 0, {});
             let mediaFile: SavedImageFile | null = null;
-            const priorUrl = lastImageUrlFrom(rows);
             const sourceImages =
-              autoImage.edit && priorUrl
-                ? await resolveImageSources([priorUrl])
+              autoImage.edit && priorImageUrl
+                ? await resolveImageSources([priorImageUrl])
                 : [];
             try {
               mediaFile = await generateAndSaveImage(

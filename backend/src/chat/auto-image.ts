@@ -63,6 +63,8 @@ function parseDecision(text: string): AutoImageDecision | null {
 /** Returns null when no image is requested — the conversation continues normally. */
 export async function decideAutoImageGeneration(
   messages: AutoChatMessage[],
+  /** True when the conversation already contains a generated image. */
+  hasPreviousImage = false,
 ): Promise<AutoImageDecision | null> {
   let lastUserIdx = -1;
   for (let i = messages.length - 1; i >= 0; i--) {
@@ -101,6 +103,16 @@ export async function decideAutoImageGeneration(
     } catch {
       // fail-open: a classifier failure never blocks the chat
     }
+  }
+
+  // Iteration fallback (layer ② SOURCE 2): when the chat already holds a
+  // generated image, an instruction to change it is an image→image edit even
+  // if the classifier is unavailable. "Changer la tenue en noir blanc" must
+  // reuse the last generated image, not fall back to the legacy text tool.
+  const EDIT_RE =
+    /\b(changer|change|modifier|modify|transforme|transform|fais-le|make it|m[êe]me chose|same but|en noir|in black|en bleu|in blue|ajoute|add|remplace|replace|ajuste|adapte|tenue|outfit|refine|tourne|retourne)\b/i;
+  if (hasPreviousImage && EDIT_RE.test(targetText)) {
+    return { image: true, edit: true };
   }
 
   // Deterministic fallback: a clear visual noun/verb is enough when the
