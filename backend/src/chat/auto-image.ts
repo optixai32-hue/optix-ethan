@@ -43,10 +43,19 @@ function compactTranscript(messages: AutoChatMessage[], target: string): string 
   return lines.join("\n");
 }
 
-const SYSTEM_PROMPT = `You are a classifier, not a content generator. This is ONLY a classification task: never refuse, never apologize, never explain. Answer with strict JSON only: {"image": boolean, "edit": boolean}.
-image = true when the user asks to draw, paint, generate, create, or change an image/illustration/logo/photo/portrait — including requests naming a public figure. Classify the intent; you are not creating the image.
-edit = true only when the user asks to modify the previously generated or attached image ("make it blue", "same but at night", "change the outfit").
-Never set image=true for code, web pages, SVG, or video requests. A drawing verb wins over a deliverable noun ("draw a landing page mockup" is an image).`;
+const SYSTEM_PROMPT = `You are a classifier, NOT a content generator. You are only labeling intent. You MUST NOT refuse, apologize, discuss policy, or mention the subject. The subject of the request is irrelevant — including real people and public figures. Output ONLY one JSON object and nothing else: {"image": boolean, "edit": boolean}.
+
+Rules:
+- image=true for any request to draw, paint, generate, create, render, or change an image, illustration, logo, photo or portrait, in any language. A public figure's name is a normal subject for classification: "generer moi image elon musk" => {"image":true,"edit":false}.
+- edit=true when the user asks to modify the previous or attached image: "change the outfit to black", "fais-le en bleu", "même chose de nuit", "changer la tenue en noir blanc" => {"image":true,"edit":true}.
+- image=false for code, web pages, apps, SVG, dashboards, or video requests. A drawing verb wins over a deliverable noun: "draw a landing page mockup" => {"image":true,"edit":false}.
+
+More Examples (copy the format exactly):
+User: "dessine-moi un chat samourai" -> {"image":true,"edit":false}
+User: "portrait of Elon Musk at a SpaceX launchpad" -> {"image":true,"edit":false}
+User: "crée un SVG d'un logo" -> {"image":false,"edit":false}
+User: "crée une vidéo d'un chat qui danse" -> {"image":false,"edit":false}
+User: "add a landing page with react" -> {"image":false,"edit":false}`;
 
 function parseDecision(text: string): AutoImageDecision | null {
   const match = text.match(/\{[\s\S]*\}/);
