@@ -1152,7 +1152,10 @@ export default function AppPage({ firstMessage }: ChatPageProps) {
                       <div
                         className={cn(
                           "transition-all duration-150 ease-in-out overflow-hidden",
-                          appPosition.isChat() ? "h-[14px]" : "h-0"
+                          appPosition.isChat() ||
+                          (isMobile && appPosition.isNewSession())
+                            ? "h-[14px]"
+                            : "h-0"
                         )}
                       />
                     </div>
