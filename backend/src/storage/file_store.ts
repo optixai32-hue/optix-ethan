@@ -71,6 +71,27 @@ function supabaseHeaders(): Record<string, string> {
   };
 }
 
+/** The bucket only allows image/* and video/* — send the real object MIME,
+ * never application/octet-stream (Supabase rejects it with HTTP 400). */
+function contentTypeForKey(key: string): string {
+  const extension = key.split(".").pop()?.toLowerCase();
+  switch (extension) {
+    case "webp":
+      return "image/webp";
+    case "jpg":
+    case "jpeg":
+      return "image/jpeg";
+    case "png":
+      return "image/png";
+    case "gif":
+      return "image/gif";
+    case "mp4":
+      return "video/mp4";
+    default:
+      return "application/octet-stream";
+  }
+}
+
 /** Refuse keys that could escape the base directory (port of s3_key_utils sanitization). */
 function assertKeySafe(key: string): void {
   if (key.length === 0) {
@@ -100,7 +121,7 @@ export async function putFile(key: string, bytes: Uint8Array): Promise<void> {
       method: "PUT",
       headers: {
         ...supabaseHeaders(),
-        "content-type": "application/octet-stream",
+        "content-type": contentTypeForKey(key),
         "x-upsert": "true",
       },
       body: Buffer.from(bytes),
