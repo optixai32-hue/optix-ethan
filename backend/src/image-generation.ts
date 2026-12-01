@@ -201,7 +201,7 @@ export async function describeGeneratedImage(prompt: string): Promise<string> {
       {
         temperature: 0.4,
         maxTokens: 120,
-        signal: AbortSignal.timeout(6_000),
+        signal: AbortSignal.timeout(2_000),
       },
     );
     return response.content.trim() || prompt;
