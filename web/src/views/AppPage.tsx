@@ -1006,7 +1006,10 @@ export default function AppPage({ firstMessage }: ChatPageProps) {
                   {/* WelcomeMessageUI */}
                   <Fade
                     show={isWelcomeFocus}
-                    className="w-full flex-1 flex flex-col items-center justify-end px-2 sm:px-4"
+                    className={cn(
+                      "w-full flex-1 flex flex-col items-center px-2 sm:px-4",
+                      isMobile ? "justify-center" : "justify-end"
+                    )}
                   >
                     <Section
                       flexDirection="row"

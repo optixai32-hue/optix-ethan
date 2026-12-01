@@ -2,7 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { Button } from "@opal/components";
-import { SvgBookOpen, SvgCode, SvgHome, SvgMail, SvgPenSmall } from "@opal/icons";
+import { SvgBookOpen, SvgCode, SvgHome, SvgPenSmall } from "@opal/icons";
+import { SvgGmail } from "@opal/logos";
 import type { IconFunctionComponent } from "@opal/types";
 import { Section } from "@opal/layouts";
 
@@ -24,7 +25,7 @@ export default function MobileQuickActions({
     ],
     [
       { label: t("dailyLife"), icon: SvgHome },
-      { label: t("fromGmail"), icon: SvgMail },
+      { label: t("fromGmail"), icon: SvgGmail },
     ],
   ];
 
