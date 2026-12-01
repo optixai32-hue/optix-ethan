@@ -41,8 +41,8 @@ export default function MobileQuickActions({
     >
       <Section
         flexDirection="column"
-        alignItems="start"
-        justifyContent="start"
+        alignItems="center"
+        justifyContent="center"
         gap={2}
         width="fit"
         height="auto"
@@ -52,7 +52,7 @@ export default function MobileQuickActions({
             key={index}
             flexDirection="row"
             alignItems="center"
-            justifyContent="start"
+            justifyContent="center"
             gap={2}
             width="fit"
             height="auto"
