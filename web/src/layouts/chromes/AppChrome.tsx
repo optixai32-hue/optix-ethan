@@ -588,6 +588,7 @@ function Header() {
 function Footer() {
   const appPosition = useAppPosition();
   const customFooterContent = useCustomFooterContent();
+  const { isMobile } = useScreenSize();
 
   return (
     <RootLayout.Footer>
@@ -614,7 +615,9 @@ function Footer() {
           //
           // There is a corresponding note inside `AppInputBar.tsx` and `AppPage.tsx`
           // explaining this. Please refer to those notes as well.
-          appPosition.isChat() ? "pb-2" : "py-2"
+          appPosition.isChat() || (isMobile && appPosition.isNewSession())
+            ? "pb-2"
+            : "py-2"
         )}
       >
         <Text
