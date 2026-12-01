@@ -39,29 +39,38 @@ export default function MobileQuickActions({
       className="mt-4"
       data-testid="mobile-quick-actions"
     >
-      {rows.map((row, index) => (
-        <Section
-          key={index}
-          flexDirection="row"
-          alignItems="center"
-          justifyContent="center"
-          gap={2}
-          width="fit"
-          height="auto"
-        >
-          {row.map((action) => (
-            <Button
-              key={action.label}
-              icon={action.icon}
-              size="sm"
-              prominence="tertiary"
-              onClick={() => onAction(action.label)}
-            >
-              {action.label}
-            </Button>
-          ))}
-        </Section>
-      ))}
+      <Section
+        flexDirection="column"
+        alignItems="start"
+        justifyContent="start"
+        gap={2}
+        width="fit"
+        height="auto"
+      >
+        {rows.map((row, index) => (
+          <Section
+            key={index}
+            flexDirection="row"
+            alignItems="center"
+            justifyContent="start"
+            gap={2}
+            width="fit"
+            height="auto"
+          >
+            {row.map((action) => (
+              <Button
+                key={action.label}
+                icon={action.icon}
+                size="sm"
+                prominence="tertiary"
+                onClick={() => onAction(action.label)}
+              >
+                {action.label}
+              </Button>
+            ))}
+          </Section>
+        ))}
+      </Section>
     </Section>
   );
 }
