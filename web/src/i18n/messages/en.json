@@ -13649,6 +13649,13 @@
       },
       "incognito": {
         "title": "You're incognito"
+      },
+      "quickActions": {
+        "write": "Écrire",
+        "learn": "Apprendre",
+        "code": "Coder",
+        "dailyLife": "Vie quotidienne",
+        "fromGmail": "Depuis Gmail"
       }
     },
     "canvasPanel": {
@@ -15492,6 +15499,13 @@
     "welcome": {
       "input": {
         "placeholder": "Analyze my data and create a dashboard..."
+      },
+      "quickActions": {
+        "write": "Écrire",
+        "learn": "Apprendre",
+        "code": "Coder",
+        "dailyLife": "Vie quotidienne",
+        "fromGmail": "Depuis Gmail"
       }
     },
     "resourceTabs": {
@@ -15977,7 +15991,14 @@
         "button": {
           "label": "Let's Go"
         },
-        "title": "Let's take a moment to get you set up."
+        "title": "Let's take a moment to get you set up.",
+      "quickActions": {
+        "write": "Écrire",
+        "learn": "Apprendre",
+        "code": "Coder",
+        "dailyLife": "Vie quotidienne",
+        "fromGmail": "Depuis Gmail"
+      }
       }
     }
   },

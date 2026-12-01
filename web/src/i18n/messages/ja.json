@@ -13649,6 +13649,13 @@
       },
       "incognito": {
         "title": "シークレットモードです"
+      },
+      "quickActions": {
+        "write": "Écrire",
+        "learn": "Apprendre",
+        "code": "Coder",
+        "dailyLife": "Vie quotidienne",
+        "fromGmail": "Depuis Gmail"
       }
     },
     "canvasPanel": {
@@ -15492,6 +15499,13 @@
     "welcome": {
       "input": {
         "placeholder": "データを分析してダッシュボードを作成..."
+      },
+      "quickActions": {
+        "write": "Écrire",
+        "learn": "Apprendre",
+        "code": "Coder",
+        "dailyLife": "Vie quotidienne",
+        "fromGmail": "Depuis Gmail"
       }
     },
     "resourceTabs": {
@@ -15977,7 +15991,14 @@
         "button": {
           "label": "はじめる"
         },
-        "title": "少しだけお時間をいただき、セットアップを行いましょう。"
+        "title": "少しだけお時間をいただき、セットアップを行いましょう。",
+      "quickActions": {
+        "write": "Écrire",
+        "learn": "Apprendre",
+        "code": "Coder",
+        "dailyLife": "Vie quotidienne",
+        "fromGmail": "Depuis Gmail"
+      }
       }
     }
   },

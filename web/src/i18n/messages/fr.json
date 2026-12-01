@@ -13649,6 +13649,13 @@
       },
       "incognito": {
         "title": "Vous êtes en navigation privée"
+      },
+      "quickActions": {
+        "write": "Écrire",
+        "learn": "Apprendre",
+        "code": "Coder",
+        "dailyLife": "Vie quotidienne",
+        "fromGmail": "Depuis Gmail"
       }
     },
     "canvasPanel": {
@@ -15492,6 +15499,13 @@
     "welcome": {
       "input": {
         "placeholder": "Analyse mes données et crée un tableau de bord..."
+      },
+      "quickActions": {
+        "write": "Écrire",
+        "learn": "Apprendre",
+        "code": "Coder",
+        "dailyLife": "Vie quotidienne",
+        "fromGmail": "Depuis Gmail"
       }
     },
     "resourceTabs": {
@@ -15977,7 +15991,14 @@
         "button": {
           "label": "C'est parti"
         },
-        "title": "Prenons un moment pour vous configurer."
+        "title": "Prenons un moment pour vous configurer.",
+      "quickActions": {
+        "write": "Écrire",
+        "learn": "Apprendre",
+        "code": "Coder",
+        "dailyLife": "Vie quotidienne",
+        "fromGmail": "Depuis Gmail"
+      }
       }
     }
   },

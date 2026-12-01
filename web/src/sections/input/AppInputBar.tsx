@@ -82,6 +82,8 @@ export interface AppInputBarHandle {
   /** Puts back a message and files that failed to send, unless a newer draft exists. */
   restore: (message: string, files: ProjectFile[]) => void;
   focus: () => void;
+  /** Fill the composer with a quick-action prompt (mobile welcome screen). */
+  setMessage: (message: string) => void;
 }
 
 export interface AppInputBarProps {
@@ -341,6 +343,11 @@ const AppInputBar = React.memo(
         setCursorToEnd();
       },
       focus: () => {
+        inputRef.current?.focus();
+        setCursorToEnd();
+      },
+      setMessage: (text: string) => {
+        setMessage(text);
         inputRef.current?.focus();
         setCursorToEnd();
       },

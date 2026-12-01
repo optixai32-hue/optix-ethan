@@ -13649,6 +13649,13 @@
       },
       "incognito": {
         "title": "您处于无痕模式"
+      },
+      "quickActions": {
+        "write": "Écrire",
+        "learn": "Apprendre",
+        "code": "Coder",
+        "dailyLife": "Vie quotidienne",
+        "fromGmail": "Depuis Gmail"
       }
     },
     "canvasPanel": {
@@ -15492,6 +15499,13 @@
     "welcome": {
       "input": {
         "placeholder": "分析我的数据并创建仪表板..."
+      },
+      "quickActions": {
+        "write": "Écrire",
+        "learn": "Apprendre",
+        "code": "Coder",
+        "dailyLife": "Vie quotidienne",
+        "fromGmail": "Depuis Gmail"
       }
     },
     "resourceTabs": {
@@ -15977,7 +15991,14 @@
         "button": {
           "label": "开始吧"
         },
-        "title": "花点时间来完成设置吧。"
+        "title": "花点时间来完成设置吧。",
+      "quickActions": {
+        "write": "Écrire",
+        "learn": "Apprendre",
+        "code": "Coder",
+        "dailyLife": "Vie quotidienne",
+        "fromGmail": "Depuis Gmail"
+      }
       }
     }
   },

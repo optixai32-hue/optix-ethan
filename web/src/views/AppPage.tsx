@@ -825,7 +825,9 @@ export default function AppPage({ firstMessage }: ChatPageProps) {
           ? "1fr auto 0fr"
           : appPosition.isProject()
             ? "auto auto 1fr"
-            : "1fr auto 1fr",
+            : isMobile
+              ? "1fr auto 0fr" // mobile: composer pinned at the bottom, like an active chat
+              : "1fr auto 1fr",
   };
 
   if (!isReady) return <OnyxInitializingLoader />;
@@ -1020,6 +1022,9 @@ export default function AppPage({ firstMessage }: ChatPageProps) {
                       <WelcomeMessage
                         agent={activeAgent}
                         isDefaultAgent={isPlainChat}
+                        onQuickAction={(prompt) =>
+                          chatInputBarRef.current?.setMessage(prompt)
+                        }
                       />
                     </Section>
                     <Spacer rem={1.5} />

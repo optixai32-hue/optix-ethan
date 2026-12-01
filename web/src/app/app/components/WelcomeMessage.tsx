@@ -11,18 +11,23 @@ import { Section } from "@/layouts/general-layouts";
 import { SvgEyeClosed } from "@opal/icons";
 import { useIncognito } from "@/providers/IncognitoProvider";
 import { useTranslations } from "next-intl";
+import useScreenSize from "@/hooks/useScreenSize";
+import MobileQuickActions from "./MobileQuickActions";
 
 export interface WelcomeMessageProps {
   agent?: MinimalAgent;
   isDefaultAgent: boolean;
+  onQuickAction?: (prompt: string) => void;
 }
 
 export default function WelcomeMessage({
   agent,
   isDefaultAgent,
+  onQuickAction,
 }: WelcomeMessageProps) {
   const t = useTranslations("chat.welcome");
   const settings = useSettings();
+  const { isMobile } = useScreenSize();
 
   // Use a stable default for SSR, then randomize on client after hydration
   const [greeting, setGreeting] = useState(t("greeting.helpText"));
@@ -60,9 +65,9 @@ export default function WelcomeMessage({
     content = (
       <Section
         data-testid="onyx-logo"
-        flexDirection="column"
-        alignItems="start"
-        gap={2}
+        flexDirection={isMobile ? "row" : "column"}
+        alignItems={isMobile ? "center" : "start"}
+        gap={isMobile ? 1 : 2}
         width="fit"
       >
         <FoldableLogo folded size={32} />
@@ -98,6 +103,9 @@ export default function WelcomeMessage({
       className="flex flex-col items-center justify-center gap-3 w-full max-w-(--app-page-main-content-width)"
     >
       {content}
+      {isMobile && isDefaultAgent && onQuickAction && (
+        <MobileQuickActions onAction={onQuickAction} />
+      )}
     </FrostedDiv>
   );
 }
