@@ -67,8 +67,9 @@ export default function WelcomeMessage({
         data-testid="onyx-logo"
         flexDirection={isMobile ? "row" : "column"}
         alignItems={isMobile ? "center" : "start"}
+        justifyContent={isMobile ? "center" : "start"}
         gap={isMobile ? 1 : 2}
-        width="fit"
+        width={isMobile ? "full" : "fit"}
       >
         <FoldableLogo folded size={32} />
         <Text as="p" dir="auto" headingH2>
