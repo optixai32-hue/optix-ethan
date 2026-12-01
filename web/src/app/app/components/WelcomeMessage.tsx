@@ -102,9 +102,13 @@ export default function WelcomeMessage({
       data-testid="chat-intro"
       className="flex flex-col items-center justify-center gap-3 w-full max-w-(--app-page-main-content-width)"
     >
-      {content}
-      {isMobile && isDefaultAgent && onQuickAction && (
-        <MobileQuickActions onAction={onQuickAction} />
+      {isMobile && isDefaultAgent && onQuickAction ? (
+        <div className="mx-auto flex w-fit flex-col items-center">
+          {content}
+          <MobileQuickActions onAction={onQuickAction} />
+        </div>
+      ) : (
+        content
       )}
     </FrostedDiv>
   );
