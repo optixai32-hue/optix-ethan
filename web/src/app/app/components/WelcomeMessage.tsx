@@ -103,7 +103,7 @@ export default function WelcomeMessage({
       className="flex flex-col items-center justify-center gap-3 w-full max-w-(--app-page-main-content-width)"
     >
       {isMobile && isDefaultAgent && onQuickAction ? (
-        <div className="mx-auto flex w-fit translate-x-2 flex-col items-center">
+        <div className="mx-auto flex w-fit translate-x-[14px] flex-col items-center">
           {content}
           <MobileQuickActions onAction={onQuickAction} />
         </div>
