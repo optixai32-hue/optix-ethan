@@ -1014,7 +1014,7 @@ export default function AppPage({ firstMessage }: ChatPageProps) {
                     <Section
                       flexDirection="row"
                       justifyContent="between"
-                      alignItems="end"
+                      alignItems={isMobile ? "center" : "end"}
                       className={cn(
                         fullWidthActive
                           ? "max-w-full"

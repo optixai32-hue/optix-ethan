@@ -100,9 +100,7 @@ export default function WelcomeMessage({
   return (
     <FrostedDiv
       data-testid="chat-intro"
-      className={`flex flex-col items-center gap-3 w-full max-w-(--app-page-main-content-width) ${
-        isMobile ? "justify-center pt-[10vh]" : "justify-center"
-      }`}
+      className="flex flex-col items-center justify-center gap-3 w-full max-w-(--app-page-main-content-width)"
     >
       {content}
       {isMobile && isDefaultAgent && onQuickAction && (
