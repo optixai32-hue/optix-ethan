@@ -46,6 +46,14 @@ export const ImageToolRenderer: MessageRenderer<
   const t = useTranslations("chat.messages");
   const { images, hasStart, isComplete } = constructCurrentImageState(packets);
   const firstImage = images[0];
+  const errorText = packets
+    .filter((packet) => packet.obj.type === PacketType.ERROR)
+    .map((packet) => {
+      const obj = packet.obj as { error?: string; detail?: string };
+      return obj.error || obj.detail || "";
+    })
+    .filter(Boolean)
+    .at(-1);
 
   useEffect(() => {
     if (isComplete || images.length > 0) onComplete();
@@ -68,6 +76,20 @@ export const ImageToolRenderer: MessageRenderer<
           : generatingLabel;
 
   if (renderType === RenderType.FULL && hasStart) {
+    if (errorText && !firstImage) {
+      return children([
+        {
+          icon: SvgImage,
+          status: t("imageTool.failedStatus.text"),
+          supportsCollapsible: false,
+          content: (
+            <div className="w-60 max-w-full rounded-12 border border-status-error-02 bg-status-error-00 px-3 py-2 text-sm text-status-error-05 sm:w-72">
+              {errorText}
+            </div>
+          ),
+        },
+      ]);
+    }
     return children([
       {
         icon: SvgImage,
