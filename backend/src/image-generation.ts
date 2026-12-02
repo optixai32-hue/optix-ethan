@@ -11,7 +11,7 @@ import {
   type NelthaiImageSource,
   type NelthaiPhase,
 } from "./imagine/nelthai";
-import { putFile } from "./storage/file_store";
+import { getFile, putFile } from "./storage/file_store";
 import { getLLMProvider } from "./llm/factory";
 
 const PROMPT_ENRICHMENT = " — image détaillée et de haute qualité";
@@ -75,7 +75,37 @@ function diagnoseImageFailure(failures: AttemptFailure[]): { kind: string; messa
   };
 }
 
-/** Accept remote URLs, data URLs, or already-resolved byte sources. */
+/** Generated images are served through /api/chat/file/<key> (or the legacy
+ * /api/v1/files/<id>/content). A bare relative URL is not usable by the
+ * multipart gateway, so read the bytes back from the file store. */
+async function sourceFromStoredUrl(
+  value: string,
+): Promise<NelthaiImageSource | null> {
+  const match = value.match(
+    /\/api\/(?:chat\/file|v1\/files)\/([^/?#]+)/,
+  );
+  if (!match?.[1]) return null;
+  const key = decodeURIComponent(match[1].replace(/\/content$/, ""));
+  const bytes = await getFile(key);
+  if (!bytes?.length) return null;
+  const extension = key.split(".").pop()?.toLowerCase() ?? "png";
+  const mime =
+    extension === "jpg" || extension === "jpeg"
+      ? "image/jpeg"
+      : extension === "webp"
+        ? "image/webp"
+        : extension === "gif"
+          ? "image/gif"
+          : "image/png";
+  return {
+    kind: "bytes",
+    bytes: Buffer.from(bytes),
+    filename: `source.${extension}`,
+    contentType: mime,
+  };
+}
+
+/** Accept stored file URLs, remote URLs, data URLs, or byte sources. */
 export async function resolveImageSources(
   refs: unknown[],
 ): Promise<NelthaiImageSource[]> {
@@ -93,6 +123,9 @@ export async function resolveImageSources(
         });
       } else if (/^https?:\/\//i.test(ref)) {
         sources.push({ kind: "url", url: ref });
+      } else if (ref.startsWith("/")) {
+        const stored = await sourceFromStoredUrl(ref);
+        if (stored) sources.push(stored);
       }
       continue;
     }
@@ -104,6 +137,9 @@ export async function resolveImageSources(
     };
     if (typeof candidate.url === "string" && /^https?:\/\//i.test(candidate.url)) {
       sources.push({ kind: "url", url: candidate.url });
+    } else if (typeof candidate.url === "string" && candidate.url.startsWith("/")) {
+      const stored = await sourceFromStoredUrl(candidate.url);
+      if (stored) sources.push(stored);
     } else if (candidate.bytes?.length) {
       sources.push({
         kind: "bytes",
