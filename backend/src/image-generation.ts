@@ -202,11 +202,23 @@ export async function generateSdImages(
   for (let attempt = 0; attempt < attempts.length; attempt++) {
     try {
       options.onPhase?.("sending");
-      const jobId = sources.length
+      const isImageToImage = sources.length > 0;
+      logger.info("submitNelthai", {
+        attempt: attempt + 1,
+        method: isImageToImage ? "image-to-image" : "text-to-image",
+        sourceCount: sources.length,
+        prompt: attempts[attempt].slice(0, 120),
+      });
+      const jobId = isImageToImage
         ? await submitNelthaiImageToImage(attempts[attempt], sources)
         : await submitNelthaiTextToImage(attempts[attempt]);
       const urls = await waitForNelthaiImages(jobId, {
         onPhase: (phase) => options.onPhase?.(phase),
+      });
+      logger.info("nelthaiResult", {
+        method: isImageToImage ? "image-to-image" : "text-to-image",
+        urlsCount: urls.length,
+        urls: urls.map((u) => u.slice(0, 100)),
       });
 
       const images: GeneratedImageBytes[] = [];
