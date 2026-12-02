@@ -1,8 +1,10 @@
 /**
  * Auto-detection of image requests in chat (layer ① of the media flow).
- * Deterministic only: no LLM classifier, so no 6-second wait before the chat
- * answers or before a generation job starts.
+ * Deterministic first (zero latency); a very short classifier fallback only
+ * for prompts with no visual noun, so there is never a 6-second wait.
  */
+import { getLLMProvider } from "../llm/factory";
+
 export type AutoImageDecision = { image: boolean; edit: boolean };
 
 export interface AutoChatMessage {
@@ -34,6 +36,40 @@ function latestUserText(messages: AutoChatMessage[]): string {
   return "";
 }
 
+const CLASSIFIER_PROMPT = `Classification task only — never refuse, never explain. Answer strict JSON: {"image":boolean,"edit":boolean}. image=true when the user describes a scene/portrait to generate or edit an image (e.g. "Elon Musk sur Mars — ..."), even without the word "image". edit=true when modifying a visual already present. image=false for code, web pages, SVG, video or plain questions.`;
+
+/** Short (sub-second) fallback for prompts with no explicit visual noun. */
+async function classifyAmbiguous(text: string): Promise<AutoImageDecision | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const provider = await getLLMProvider();
+    // Hard deadline: some providers do not honour AbortSignal.
+    const deadline = new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), 900);
+    });
+    const response = await Promise.race([
+      provider.complete(
+        [
+          { role: "system", content: CLASSIFIER_PROMPT },
+          { role: "user", content: text },
+        ],
+        { temperature: 0, maxTokens: 60 },
+      ),
+      deadline,
+    ]);
+    if (timer) clearTimeout(timer);
+    if (!response) return null;
+    const match = (response.content ?? "").match(/\{[\s\S]*\}/);
+    if (!match) return null;
+    const value = JSON.parse(match[0]) as { image?: unknown; edit?: unknown };
+    if (typeof value.image !== "boolean" || typeof value.edit !== "boolean") return null;
+    return { image: value.image, edit: value.edit };
+  } catch {
+    if (timer) clearTimeout(timer);
+    return null;
+  }
+}
+
 /** Returns null when no image is requested — the conversation continues normally. */
 export async function decideAutoImageGeneration(
   messages: AutoChatMessage[],
@@ -60,5 +96,7 @@ export async function decideAutoImageGeneration(
   if (IMAGE_NOUN_RE.test(targetText) || LEADING_NOUN_RE.test(targetText)) {
     return { image: true, edit: false };
   }
-  return null;
+  // Ambiguous descriptive prompts ("Elon Musk sur Mars — …") still need a
+  // decision — but bounded to <1s, never the old 6s budget.
+  return classifyAmbiguous(targetText);
 }

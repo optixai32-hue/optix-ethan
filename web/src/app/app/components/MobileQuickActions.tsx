@@ -9,6 +9,13 @@ import { Section } from "@opal/layouts";
 import { ValidSources } from "@/lib/connectors/types/source";
 import { getSourceMetadata } from "@/lib/connectors/utils";
 
+const SWAP_STYLE_ID = "nelth-quick-swap-style";
+const SWAP_CSS = [
+  "@keyframes nelth-quick-swap{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}",
+  ".quick-swap{animation:nelth-quick-swap 280ms ease-out both}",
+  "@media (prefers-reduced-motion:reduce){.quick-swap{animation:none}}",
+].join("");
+
 interface MobileQuickActionsProps {
   onAction: (prompt: string) => void;
 }
@@ -32,6 +39,12 @@ export default function MobileQuickActions({
   ];
   const [sourceIndex, setSourceIndex] = useState(0);
   useEffect(() => {
+    if (!document.getElementById(SWAP_STYLE_ID)) {
+      const style = document.createElement("style");
+      style.id = SWAP_STYLE_ID;
+      style.textContent = SWAP_CSS;
+      document.head.appendChild(style);
+    }
     const id = window.setInterval(
       () => setSourceIndex((index) => (index + 1) % SOURCES.length),
       10_000,
@@ -62,7 +75,7 @@ export default function MobileQuickActions({
       justifyContent="center"
       gap={2}
       height="auto"
-      className="mt-4"
+      className="mt-6"
       data-testid="mobile-quick-actions"
     >
       <Section
@@ -86,7 +99,7 @@ export default function MobileQuickActions({
             {row.map((action) => (
               <span
                 key={action.label}
-                className="rounded-full bg-background-tint-02 hover:bg-background-tint-03"
+                className="quick-swap rounded-full bg-background-tint-02 hover:bg-background-tint-03"
               >
                 <Button
                   icon={action.icon}
