@@ -48,6 +48,7 @@ function projectRefFromDsn(uri: string): string | null {
 
 const SUPABASE_URL =
   process.env.SUPABASE_URL?.replace(/\/+$/, "") ??
+  process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, "") ??
   (() => {
     const ref = projectRefFromDsn(POSTGRES_URI);
     return ref ? `https://${ref}.supabase.co` : "";
