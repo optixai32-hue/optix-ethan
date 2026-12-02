@@ -86,6 +86,40 @@ function contentOf(message: { content?: unknown } | undefined): string {
   return message.content;
 }
 
+/** Provider overloads (NVIDIA 503 / "Service temporarily overloaded") are
+ * transient: retry the request with a short exponential backoff. */
+const MAX_PROVIDER_ATTEMPTS = 3;
+
+function isRetryableProviderError(status: number, detail: string): boolean {
+  return (
+    status === 429 ||
+    status === 500 ||
+    status === 502 ||
+    status === 503 ||
+    status === 504 ||
+    /overloaded|temporarily|rate.?limit|try again/i.test(detail)
+  );
+}
+
+function waitBeforeRetry(attempt: number, signal?: AbortSignal): Promise<void> {
+  const ms = 400 * 2 ** attempt;
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason ?? new Error("aborted"));
+      return;
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal?.reason ?? new Error("aborted"));
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
 export class OpenaiCompatProvider implements LLMProvider {
   // Widened to `string` so provider subclasses (Kilo gateway) can override.
   readonly providerId: string = "openai-compatible";
@@ -156,22 +190,41 @@ export class OpenaiCompatProvider implements LLMProvider {
     if (!this.apiBase) {
       throw new LLMGenerationError("openai-compatible provider is not configured", "ONYX_OPENAI_API_BASE missing");
     }
-    let response: Response;
-    try {
-      response = await fetch(`${this.apiBase}/chat/completions`, {
-        method: "POST",
-        headers: this.headers(),
-        body: JSON.stringify(this.buildBody(messages, opts, false)),
-        signal: opts?.signal,
-      });
-    } catch (err) {
-      throw new LLMGenerationError("openai-compatible request failed", String(err));
-    }
-    if (!response.ok) {
-      const detail = await response.text();
+    let response: Response | null = null;
+    let lastDetail = "";
+    for (let attempt = 0; attempt < MAX_PROVIDER_ATTEMPTS; attempt++) {
+      try {
+        response = await fetch(`${this.apiBase}/chat/completions`, {
+          method: "POST",
+          headers: this.headers(),
+          body: JSON.stringify(this.buildBody(messages, opts, false)),
+          signal: opts?.signal,
+        });
+      } catch (err) {
+        if (attempt < MAX_PROVIDER_ATTEMPTS - 1 && !opts?.signal?.aborted) {
+          await waitBeforeRetry(attempt, opts?.signal);
+          continue;
+        }
+        throw new LLMGenerationError("openai-compatible request failed", String(err));
+      }
+      if (response.ok) break;
+      lastDetail = await response.text().catch(() => "");
+      if (
+        attempt < MAX_PROVIDER_ATTEMPTS - 1 &&
+        isRetryableProviderError(response.status, lastDetail)
+      ) {
+        await waitBeforeRetry(attempt, opts?.signal);
+        continue;
+      }
       throw new LLMGenerationError(
         `openai-compatible returned ${response.status}`,
-        detail.slice(0, 500),
+        lastDetail.slice(0, 500),
+      );
+    }
+    if (!response?.ok) {
+      throw new LLMGenerationError(
+        "openai-compatible request failed after retries",
+        lastDetail.slice(0, 500),
       );
     }
     const parsed = (await response.json()) as OpenAiResponse;
@@ -191,22 +244,41 @@ export class OpenaiCompatProvider implements LLMProvider {
     if (!this.apiBase) {
       throw new LLMGenerationError("openai-compatible provider is not configured", "ONYX_OPENAI_API_BASE missing");
     }
-    let response: Response;
-    try {
-      response = await fetch(`${this.apiBase}/chat/completions`, {
-        method: "POST",
-        headers: { ...this.headers(), Accept: "text/event-stream" },
-        body: JSON.stringify(this.buildBody(messages, opts, true)),
-        signal: opts?.signal,
-      });
-    } catch (err) {
-      throw new LLMGenerationError("openai-compatible stream request failed", String(err));
-    }
-    if (!response.ok || !response.body) {
-      const detail = await response.text().catch(() => "");
+    let response: Response | null = null;
+    let lastDetail = "";
+    for (let attempt = 0; attempt < MAX_PROVIDER_ATTEMPTS; attempt++) {
+      try {
+        response = await fetch(`${this.apiBase}/chat/completions`, {
+          method: "POST",
+          headers: { ...this.headers(), Accept: "text/event-stream" },
+          body: JSON.stringify(this.buildBody(messages, opts, true)),
+          signal: opts?.signal,
+        });
+      } catch (err) {
+        if (attempt < MAX_PROVIDER_ATTEMPTS - 1 && !opts?.signal?.aborted) {
+          await waitBeforeRetry(attempt, opts?.signal);
+          continue;
+        }
+        throw new LLMGenerationError("openai-compatible stream request failed", String(err));
+      }
+      if (response.ok && response.body) break;
+      lastDetail = await response.text().catch(() => "");
+      if (
+        attempt < MAX_PROVIDER_ATTEMPTS - 1 &&
+        isRetryableProviderError(response.status, lastDetail)
+      ) {
+        await waitBeforeRetry(attempt, opts?.signal);
+        continue;
+      }
       throw new LLMGenerationError(
         `openai-compatible stream returned ${response.status}`,
-        detail.slice(0, 500),
+        lastDetail.slice(0, 500),
+      );
+    }
+    if (!response?.ok || !response.body) {
+      throw new LLMGenerationError(
+        "openai-compatible stream failed after retries",
+        lastDetail.slice(0, 500),
       );
     }
 
