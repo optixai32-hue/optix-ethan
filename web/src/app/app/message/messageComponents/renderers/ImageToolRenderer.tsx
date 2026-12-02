@@ -29,11 +29,15 @@ function constructCurrentImageState(packets: ImageGenerationToolPacket[]) {
       packet.obj.type === PacketType.ERROR,
   )?.obj as SectionEnd | null;
   const images = imageDeltas.flatMap((delta) => delta?.images || []);
+  // Take the LAST image — the final result of image-to-image generation, not
+  // an earlier intermediate (e.g. thinking/model placeholder) image.
+  const lastImage = images.length > 0 ? images[images.length - 1] : null;
   return {
     images,
     hasStart: !!imageStart,
     isGenerating: !!imageStart && !imageEnd,
     isComplete: !!imageStart && !!imageEnd,
+    lastImage,
   };
 }
 
@@ -44,8 +48,8 @@ export const ImageToolRenderer: MessageRenderer<
   {}
 > = ({ packets, onComplete, renderType, children }) => {
   const t = useTranslations("chat.messages");
-  const { images, hasStart, isComplete } = constructCurrentImageState(packets);
-  const firstImage = images[0];
+  const { images, hasStart, isComplete, lastImage } = constructCurrentImageState(packets);
+  const firstImage = lastImage;
   const errorText = packets
     .filter((packet) => packet.obj.type === PacketType.ERROR)
     .map((packet) => {

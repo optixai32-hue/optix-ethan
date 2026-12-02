@@ -178,6 +178,14 @@ export default function AiImageCard({
   const [done, setDone] = useState(false);
   const [natural, setNatural] = useState<{ width: number; height: number } | null>(null);
   const [instant, setInstant] = useState(false);
+  // Force remount of the image element whenever the source URL changes, so the
+  // browser can never serve a stale cached image from a previous generation.
+  const prevSrcRef = useRef<string | null>(null);
+  const [srcKey, setSrcKey] = useState(0);
+  if (imageSrc && imageSrc !== prevSrcRef.current) {
+    prevSrcRef.current = imageSrc;
+    setSrcKey((k) => k + 1);
+  }
 
   ensureStyles();
 
@@ -228,7 +236,7 @@ export default function AiImageCard({
       media.removeEventListener("load", measure);
       media.removeEventListener("loadedmetadata", measure);
     };
-  }, [imageSrc, done]);
+  }, [imageSrc, done, srcKey]);
 
   // Autoplay the clip once revealed (controls stay available).
   useEffect(() => {
@@ -273,6 +281,7 @@ export default function AiImageCard({
           <video ref={mediaRef as RefObject<HTMLVideoElement>} src={imageSrc} aria-label={imageAlt} controls loop muted playsInline preload="metadata" />
         ) : (
           <img
+            key={srcKey}
             ref={mediaRef as RefObject<HTMLImageElement>}
             src={`${imageSrc}?t=${Date.now()}`}
             alt={imageAlt}

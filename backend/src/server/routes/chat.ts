@@ -208,7 +208,9 @@ chatRoutes.get("/file/:id", async (c) => {
     status: 200,
     headers: {
       "content-type": contentType,
-      "cache-control": "public, max-age=3600",
+      "cache-control": "no-cache, no-store, must-revalidate",
+      "pragma": "no-cache",
+      "expires": "0",
     },
   });
 });
