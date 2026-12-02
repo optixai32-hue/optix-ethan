@@ -17,6 +17,7 @@ import { useLlmManager } from "@/lib/hooks";
 import { useFederatedConnectors } from "@/lib/connectors/hooks";
 import { useSendChatMessageFromURL } from "@/lib/chat/hooks";
 import OnyxInitializingLoader from "@/components/OnyxInitializingLoader";
+import StreamFadeBridge from "@/app/app/components/StreamFadeBridge";
 import { OnyxDocument, MinimalOnyxDocument } from "@/lib/search/types";
 import { useToolConfiguration } from "@/lib/tools/hooks";
 import { useMemberPlugins } from "@/lib/plugins/member";
@@ -835,6 +836,7 @@ export default function AppPage({ firstMessage }: ChatPageProps) {
   return (
     <>
       <AppPopup />
+      <StreamFadeBridge />
 
       {presentingDocument && (
         <PreviewModal

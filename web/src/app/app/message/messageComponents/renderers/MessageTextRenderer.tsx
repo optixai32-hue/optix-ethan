@@ -22,7 +22,6 @@ import {
 } from "@/app/app/message/messageComponents/types";
 import { isFinalAnswerComplete } from "../../../services/packetUtils";
 import { processContent, ScrollableTable } from "../markdownUtils";
-import { BlinkingBar } from "../../BlinkingBar";
 import { useVoiceMode } from "@/providers/VoiceModeProvider";
 import {
   MemoizedAnchor,
@@ -93,6 +92,37 @@ const STREAMING_REMARK_PLUGINS: PluggableList = [
 ];
 const STREAMING_REHYPE_PLUGINS: PluggableList = [rehypeKatex, rehypeDirection];
 const FULL_REMARK_PLUGINS: PluggableList = STREAMING_REMARK_PLUGINS;
+
+/** During streaming, wrap each word in a span so the CSS word-fade can run.
+ * Once the answer is complete the raw text is rendered again (no spans). */
+function withFadeTokens(
+  children: React.ReactNode,
+  enabled: boolean,
+): React.ReactNode {
+  if (!enabled) return children;
+  return React.Children.map(children, (child) => {
+    if (typeof child === "string") {
+      return child.split(/(\s+)/).map((part, index) =>
+        part && !/^\s+$/.test(part) ? (
+          <span key={index} className="fade-in-token">
+            {part}
+          </span>
+        ) : (
+          part
+        ),
+      );
+    }
+    if (React.isValidElement(child)) {
+      const props = child.props as { children?: React.ReactNode };
+      return React.cloneElement(
+        child,
+        undefined,
+        withFadeTokens(props.children, enabled),
+      );
+    }
+    return child;
+  });
+}
 
 export const MessageTextRenderer: MessageRenderer<
   ChatPacket,
@@ -389,7 +419,7 @@ export const MessageTextRenderer: MessageRenderer<
       },
       p: ({ children, dir }) => (
         <MemoizedParagraph dir={dir} className="font-main-content-body">
-          {children}
+          {withFadeTokens(children, !streamFullyDisplayed)}
         </MemoizedParagraph>
       ),
       pre: ({ children }) => <>{children}</>,
@@ -408,7 +438,7 @@ export const MessageTextRenderer: MessageRenderer<
       ),
       li: ({ className, children, ...rest }) => (
         <li className={className} {...rest}>
-          {children}
+          {withFadeTokens(children, !streamFullyDisplayed)}
         </li>
       ),
       table: ({ node, className, children, ...rest }) => (
@@ -444,7 +474,7 @@ export const MessageTextRenderer: MessageRenderer<
         );
       },
     }),
-    []
+    [streamFullyDisplayed]
   );
 
   const shouldShowThinkingPlaceholder =
@@ -461,17 +491,8 @@ export const MessageTextRenderer: MessageRenderer<
     !hasTimelineThinking &&
     !stopPacketSeen;
 
-  const shouldShowCursor =
-    displayedContent.length > 0 &&
-    ((isStreamingAnimationEnabled && !streamFullyDisplayed) ||
-      (!isStreamingAnimationEnabled && !stopPacketSeen) ||
-      (shouldUseAutoPlaybackSync && content.length < fullContent.length));
-
-  // `[*]() ` is rendered by the anchor component as an inline blinking
-  // caret, keeping it flush with the trailing character.
-  const markdownInput = shouldShowCursor
-    ? processedContent + " [*]() "
-    : processedContent;
+  // No blinking caret: streamed words fade in instead.
+  const markdownInput = processedContent;
 
   return children([
     {
@@ -505,9 +526,7 @@ export const MessageTextRenderer: MessageRenderer<
               {markdownInput}
             </ReactMarkdown>
           </div>
-        ) : (
-          <BlinkingBar addMargin />
-        ),
+        ) : null,
     },
   ]);
 };

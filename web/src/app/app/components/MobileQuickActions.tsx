@@ -1,11 +1,13 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@opal/components";
 import { SvgBookOpen, SvgCode, SvgHome, SvgPenSmall } from "@opal/icons";
-import { SvgGmail } from "@opal/logos";
 import type { IconFunctionComponent } from "@opal/types";
 import { Section } from "@opal/layouts";
+import { ValidSources } from "@/lib/connectors/types/source";
+import { getSourceMetadata } from "@/lib/connectors/utils";
 
 interface MobileQuickActionsProps {
   onAction: (prompt: string) => void;
@@ -17,6 +19,27 @@ export default function MobileQuickActions({
 }: MobileQuickActionsProps) {
   const t = useTranslations("chat.welcome.quickActions");
 
+  // The "from Gmail" action rotates every 10s through existing connectors,
+  // always showing that connector's official logo.
+  const SOURCES = [
+    ValidSources.Gmail,
+    ValidSources.GoogleDrive,
+    ValidSources.Slack,
+    ValidSources.Notion,
+    ValidSources.Confluence,
+    ValidSources.GitHub,
+    ValidSources.OneDrive,
+  ];
+  const [sourceIndex, setSourceIndex] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(
+      () => setSourceIndex((index) => (index + 1) % SOURCES.length),
+      10_000,
+    );
+    return () => window.clearInterval(id);
+  }, []);
+  const source = getSourceMetadata(SOURCES[sourceIndex]!);
+
   const rows: Array<Array<{ label: string; icon: IconFunctionComponent }>> = [
     [
       { label: t("write"), icon: SvgPenSmall },
@@ -25,7 +48,10 @@ export default function MobileQuickActions({
     ],
     [
       { label: t("dailyLife"), icon: SvgHome },
-      { label: t("fromGmail"), icon: SvgGmail },
+      {
+        label: t("fromSource", { source: source.displayName }),
+        icon: source.icon as IconFunctionComponent,
+      },
     ],
   ];
 

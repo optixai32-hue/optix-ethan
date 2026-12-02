@@ -13655,7 +13655,8 @@
         "learn": "Apprendre",
         "code": "Coder",
         "dailyLife": "Vie quotidienne",
-        "fromGmail": "Depuis Gmail"
+        "fromGmail": "Depuis Gmail",
+        "fromSource": "Depuis {source}"
       }
     },
     "canvasPanel": {
