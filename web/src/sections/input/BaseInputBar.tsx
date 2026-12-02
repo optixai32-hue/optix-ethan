@@ -194,17 +194,23 @@ const BaseInputBar = memo(
       const handlePaste = useCallback(
         (event: ClipboardEvent) => {
           if (disabled) return;
-          const pastedFiles = getPastedFilesIfNoText(event.clipboardData);
-          if (pastedFiles.length > 0) {
+          try {
+            const clipboardData = event.clipboardData;
+            if (!clipboardData) return;
+            const pastedFiles = getPastedFilesIfNoText(clipboardData);
+            if (pastedFiles.length > 0) {
+              event.preventDefault();
+              onPasteFiles?.(pastedFiles);
+              return;
+            }
             event.preventDefault();
-            onPasteFiles?.(pastedFiles);
-            return;
+            const text = clipboardData.getData("text/plain");
+            if (!text) return;
+            if (onPasteText?.(text)) return;
+            pasteText(text);
+          } catch {
+            // Clipboard access blocked or unsupported — ignore silently.
           }
-          event.preventDefault();
-          const text = event.clipboardData.getData("text/plain");
-          if (!text) return;
-          if (onPasteText?.(text)) return;
-          pasteText(text);
         },
         [disabled, onPasteFiles, onPasteText, pasteText]
       );
