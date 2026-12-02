@@ -15,6 +15,13 @@ import {
 import { getFile, putFile } from "./storage/file_store";
 import { getLLMProvider } from "./llm/factory";
 
+/** Backend base URL for HTTP fallback when reading stored images. */
+const API_BASE_URL =
+  process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL}`
+    : process.env.NEXT_PUBLIC_APP_URL ??
+      "https://nelth-ai.vercel.app";
+
 const logger = getLogger("image-generation");
 
 const PROMPT_ENRICHMENT = " — image détaillée et de haute qualité";
@@ -91,7 +98,24 @@ async function sourceFromStoredUrl(
   );
   if (!match?.[1]) return null;
   const key = decodeURIComponent(match[1].replace(/\/content$/, ""));
-  const bytes = await getFile(key);
+  // 1. Try local file store / Supabase Storage directly.
+  let bytes = await getFile(key);
+  // 2. Fallback: fetch via the public /api/chat/file/<key> HTTP route.
+  //    This handles the case where the local disk is ephemeral (Vercel) and
+  //    Supabase Storage is not configured for file storage.
+  if (!bytes?.length) {
+    try {
+      const res = await fetch(
+        `${API_BASE_URL}/api/chat/file/${encodeURIComponent(key)}`,
+        { signal: AbortSignal.timeout(30_000) },
+      );
+      if (res.ok) {
+        bytes = new Uint8Array(await res.arrayBuffer());
+      }
+    } catch {
+      // Ignore fetch errors; fall through to null.
+    }
+  }
   if (!bytes?.length) {
     logger.warning("sourceFromStoredUrl: no bytes for key", { key, value });
     return null;

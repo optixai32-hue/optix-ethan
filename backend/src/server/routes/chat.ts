@@ -191,7 +191,6 @@ export const chatRoutes = new Hono();
 // (server/query_and_chat/models.py:441, ChatSessionDetails :415).
 /** Serve a generated image/video stored by the in-chat media flow. */
 chatRoutes.get("/file/:id", async (c) => {
-  await getAuthContext(c);
   const key = c.req.param("id");
   const bytes = await getFile(key);
   if (!bytes) return c.json({ detail: "Not Found" }, 404);
