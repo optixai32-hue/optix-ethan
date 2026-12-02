@@ -22,6 +22,8 @@ const PROMPT_ENRICHMENT = " — image détaillée et de haute qualité";
 export interface GeneratedImageBytes {
   bytes: Buffer;
   contentType: string;
+  /** Direct Nelthai CDN URL — used for immediate frontend display. */
+  nelthaiUrl?: string;
 }
 
 export interface GenerateImageOptions {
@@ -222,10 +224,18 @@ export async function generateSdImages(
       });
 
       const images: GeneratedImageBytes[] = [];
+      const nelthaiUrl = urls[urls.length - 1];
       for (const url of urls) {
         if (images.length >= wanted) break;
         try {
-          images.push(await downloadNelthaiImage(url));
+          const bytes = await downloadNelthaiImage(url);
+          images.push({
+            ...bytes,
+            // Only the first image carries the direct Nelthai CDN URL so the
+            // frontend can display it immediately without going through the
+            // file store (which can serve a stale cached image).
+            nelthaiUrl: images.length === 0 ? nelthaiUrl : undefined,
+          });
         } catch {
           // A dead CDN URL only fails this attempt; try the next one.
         }
@@ -288,6 +298,8 @@ function extensionFor(contentType: string): string {
 export interface SavedImageFile {
   id: string;
   url: string;
+  /** Direct Nelthai CDN URL — used for immediate frontend display. */
+  nelthaiUrl?: string;
   name: string;
   type: "image";
   content_type: string;
@@ -319,6 +331,7 @@ export async function generateAndSaveImage(
   return {
     id: key,
     url: `/api/chat/file/${key}`,
+    nelthaiUrl: image.nelthaiUrl ?? undefined,
     name,
     type: "image",
     content_type: image.contentType,

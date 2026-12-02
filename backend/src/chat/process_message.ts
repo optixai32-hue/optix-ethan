@@ -783,11 +783,16 @@ export async function processMessage(
               if (mediaFile) {
                 // The LLM also writes the image description/caption.
                 description = await describeGeneratedImage(prompt);
+                // Display the direct Nelthai CDN URL first so the frontend
+                // shows the real result immediately (no file-store round-trip
+                // that could serve a stale cached image). Fall back to the
+                // stored file URL if Nelthai's CDN URL is unavailable.
+                const displayUrl = mediaFile.nelthaiUrl ?? mediaFile.url;
                 emitter.sendObject("image_generation_final", 0, {
                   images: [
                     {
                       file_id: mediaFile.id,
-                      url: mediaFile.url,
+                      url: displayUrl,
                       revised_prompt: description,
                       shape: "square",
                     },
