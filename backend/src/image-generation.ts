@@ -3,6 +3,7 @@
  * Uses the Nelthai gateway (see imagine/nelthai.ts).
  */
 import { randomUUID } from "node:crypto";
+import { getLogger } from "./utils/logger";
 import {
   downloadNelthaiImage,
   submitNelthaiImageToImage,
@@ -13,6 +14,8 @@ import {
 } from "./imagine/nelthai";
 import { getFile, putFile } from "./storage/file_store";
 import { getLLMProvider } from "./llm/factory";
+
+const logger = getLogger("image-generation");
 
 const PROMPT_ENRICHMENT = " — image détaillée et de haute qualité";
 
@@ -87,7 +90,15 @@ async function sourceFromStoredUrl(
   if (!match?.[1]) return null;
   const key = decodeURIComponent(match[1].replace(/\/content$/, ""));
   const bytes = await getFile(key);
-  if (!bytes?.length) return null;
+  if (!bytes?.length) {
+    logger.warning("sourceFromStoredUrl: no bytes for key", { key, value });
+    return null;
+  }
+  logger.info("sourceFromStoredUrl: loaded stored image", {
+    key,
+    value,
+    bytes: bytes.length,
+  });
   const extension = key.split(".").pop()?.toLowerCase() ?? "png";
   const mime =
     extension === "jpg" || extension === "jpeg"
@@ -165,6 +176,13 @@ export async function generateSdImages(
         (source.kind === "bytes" && source.bytes?.length > 0)),
   );
   const original = prompt.trim();
+  logger.info("generateSdImages", {
+    prompt: original.slice(0, 120),
+    sourceCount: sources.length,
+    mode: sources.length > 0 ? "image-to-image" : "text-to-image",
+    sourceKinds: sources.map((s) => s.kind),
+    sourceBytes: sources.filter((s) => s.kind === "bytes").map((s) => s.bytes.length),
+  });
   if (original.length < 3) {
     throw new Error(
       "L’image n’a pas pu être générée. Essayez une description plus détaillée — « un chat orange qui dort sur un canapé » plutôt que « chat ».",
@@ -278,7 +296,14 @@ export async function generateAndSaveImage(
   const key = `${id}${extension}`;
   const name = `generated-image-${Date.now()}${extension}`;
   await putFile(key, image.bytes);
-  void metadata; // persisted by the caller alongside the message
+  logger.info("generateAndSaveImage", {
+    key,
+    url: `/api/chat/file/${key}`,
+    name,
+    contentType: image.contentType,
+    size: image.bytes.length,
+    mode: options.sourceImages?.length ? "image-to-image" : "text-to-image",
+  });
   return {
     id: key,
     url: `/api/chat/file/${key}`,
