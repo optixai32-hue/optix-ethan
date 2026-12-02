@@ -69,12 +69,18 @@ export default function WelcomeMessage({
         alignItems={isMobile ? "center" : "start"}
         justifyContent={isMobile ? "center" : "start"}
         gap={isMobile ? 1 : 2}
-        width={isMobile ? "full" : "fit"}
+        width="fit"
+        className={isMobile ? "flex-nowrap" : undefined}
       >
-        <FoldableLogo folded size={isMobile ? 40 : 32} />
+        <FoldableLogo
+          folded
+          size={isMobile ? 40 : 32}
+          className={isMobile ? "shrink-0" : undefined}
+        />
         <Text
           as="p"
           dir="auto"
+          className={isMobile ? "whitespace-nowrap" : undefined}
           {...(isMobile ? { headingH1: true } : { headingH2: true })}
         >
           {greeting}
