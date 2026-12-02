@@ -50,6 +50,14 @@ function imageUrlsOf(job: NelthaiJob): string[] {
   return urls.filter((url) => /^https?:\/\//i.test(url));
 }
 
+function resultImageUrls(job: NelthaiJob): string[] {
+  return (job.result?.image_urls ?? []).filter((url) => /^https?:\/\//i.test(url));
+}
+
+function progressImageUrls(job: NelthaiJob): string[] {
+  return (job.progress?.image_urls ?? []).filter((url) => /^https?:\/\//i.test(url));
+}
+
 /** TEXT→IMAGE: submit the async job. */
 export async function submitNelthaiTextToImage(prompt: string): Promise<string> {
   const res = await fetch(`${NELTHAI_API_BASE}/api/metaai/image/async`, {
@@ -143,13 +151,13 @@ export async function waitForNelthaiImages(
 
       if (
         phase === "image" &&
-        (job.progress?.image_urls ?? []).some((url) => /^https?:\/\//i.test(url))
+        progressImageUrls(job).length > 0
       ) {
-        return imageUrlsOf(job);
+        return progressImageUrls(job);
       }
 
       if (["done", "completed", "succeeded"].includes(job.status ?? "")) {
-        const urls = imageUrlsOf(job);
+        const urls = resultImageUrls(job);
         if (!urls.length) throw new Error("Image generation failed: no image URL in the job result");
         if (lastPhase !== "image") options.onPhase?.("image");
         return urls;
