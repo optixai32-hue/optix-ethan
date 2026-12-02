@@ -165,11 +165,22 @@ export async function vibesPollBatch(batchId: string): Promise<VibesBatch> {
 export async function downloadVibesVideo(
   url: string,
 ): Promise<{ bytes: Buffer; contentType: string }> {
-  const res = await fetch(url, {
-    headers: { accept: "video/*" },
-    redirect: "follow",
-    signal: AbortSignal.timeout(90_000),
-  });
+  let res: Response | null = null;
+  let lastError: unknown = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      res = await fetch(url, {
+        headers: { accept: "video/*" },
+        redirect: "follow",
+        signal: AbortSignal.timeout(90_000),
+      });
+      break;
+    } catch (error) {
+      lastError = error;
+      if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+  }
+  if (!res) throw new Error(`Failed to download the generated video: ${String(lastError)}`);
   if (!res.ok) {
     throw new Error(`Failed to download the generated video (HTTP ${res.status})`);
   }
