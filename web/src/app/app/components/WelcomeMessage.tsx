@@ -71,8 +71,8 @@ export default function WelcomeMessage({
         gap={isMobile ? 1 : 2}
         width={isMobile ? "full" : "fit"}
       >
-        <FoldableLogo folded size={32} />
-        <Text as="p" dir="auto" headingH2>
+        <FoldableLogo folded size={isMobile ? 40 : 32} />
+        <Text as="p" dir="auto" {...(isMobile ? { headingH1: true } : { headingH2: true })}>
           {greeting}
         </Text>
       </Section>

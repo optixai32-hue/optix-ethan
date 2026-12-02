@@ -58,15 +58,19 @@ export default function MobileQuickActions({
             height="auto"
           >
             {row.map((action) => (
-              <Button
+              <span
                 key={action.label}
-                icon={action.icon}
-                size="sm"
-                prominence="tertiary"
-                onClick={() => onAction(action.label)}
+                className="rounded-full bg-background-tint-02 hover:bg-background-tint-03"
               >
-                {action.label}
-              </Button>
+                <Button
+                  icon={action.icon}
+                  size="md"
+                  prominence="tertiary"
+                  onClick={() => onAction(action.label)}
+                >
+                  {action.label}
+                </Button>
+              </span>
             ))}
           </Section>
         ))}
