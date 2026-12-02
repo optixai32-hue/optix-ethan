@@ -272,7 +272,12 @@ export default function AiImageCard({
         {video ? (
           <video ref={mediaRef as RefObject<HTMLVideoElement>} src={imageSrc} aria-label={imageAlt} controls loop muted playsInline preload="metadata" />
         ) : (
-          <img ref={mediaRef as RefObject<HTMLImageElement>} src={imageSrc} alt={imageAlt} />
+          <img
+            ref={mediaRef as RefObject<HTMLImageElement>}
+            src={`${imageSrc}?t=${Date.now()}`}
+            alt={imageAlt}
+            data-image-url={imageSrc}
+          />
         )}
         <div className={`${prefix}-sweep`} aria-hidden>
           <div className={`${prefix}-sweep-bar`} />

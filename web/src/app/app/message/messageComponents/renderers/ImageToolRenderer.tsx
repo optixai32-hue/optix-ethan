@@ -75,6 +75,16 @@ export const ImageToolRenderer: MessageRenderer<
           ? "Finalizing"
           : generatingLabel;
 
+  if (typeof window !== "undefined" && firstImage?.url) {
+    // eslint-disable-next-line no-console
+    console.log("[ImageToolRenderer] displaying image:", {
+      url: firstImage.url,
+      fileId: firstImage.file_id,
+      revisedPrompt: firstImage.revised_prompt,
+      imagesCount: images.length,
+    });
+  }
+
   if (renderType === RenderType.FULL && hasStart) {
     if (errorText && !firstImage) {
       return children([
