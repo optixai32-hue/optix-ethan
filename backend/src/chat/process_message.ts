@@ -266,7 +266,10 @@ export function packetToFrameJson(packet: Packet): string | null {
     case "image_generation_heartbeat":
       return JSON.stringify({
         placement,
-        obj: { type: "image_generation_heartbeat", phase: packet.message || "" },
+        obj: {
+          type: "image_generation_heartbeat",
+          phase: (obj?.phase as string | undefined) || packet.message || "",
+        },
       });
     case "image_generation_final":
       return JSON.stringify({
@@ -281,7 +284,10 @@ export function packetToFrameJson(packet: Packet): string | null {
     case "video_generation_heartbeat":
       return JSON.stringify({
         placement,
-        obj: { type: "video_generation_heartbeat", phase: packet.message || "" },
+        obj: {
+          type: "video_generation_heartbeat",
+          phase: (obj?.phase as string | undefined) || packet.message || "",
+        },
       });
     case "video_generation_final":
       return JSON.stringify({
