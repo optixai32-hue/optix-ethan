@@ -159,8 +159,12 @@ export async function waitForNelthaiImages(
       if (["done", "completed", "succeeded"].includes(job.status ?? "")) {
         const urls = resultImageUrls(job);
         if (!urls.length) throw new Error("Image generation failed: no image URL in the job result");
+        // Take ONLY the last URL — the final generated image. Nelthai may
+        // return earlier placeholder/thinking URLs in result.image_urls;
+        // the last one is the real result (image-to-image with source).
+        const finalUrl = urls[urls.length - 1];
         if (lastPhase !== "image") options.onPhase?.("image");
-        return urls;
+        return [finalUrl];
       }
       if (["failed", "error", "cancelled"].includes(job.status ?? "")) {
         throw new Error(`Image generation failed: ${job.result?.error || job.status}`);
