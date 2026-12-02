@@ -172,10 +172,12 @@ export async function generateSdImages(
   }
 
   const attempts =
-    original.endsWith(PROMPT_ENRICHMENT) ||
-    original.length + PROMPT_ENRICHMENT.length > 4000
-      ? [original]
-      : [original, original, `${original}${PROMPT_ENRICHMENT}`];
+    sources.length > 0
+      ? [original, original] // image→image: never enrich, keep the source scene
+      : original.endsWith(PROMPT_ENRICHMENT) ||
+          original.length + PROMPT_ENRICHMENT.length > 4000
+        ? [original]
+        : [original, original, `${original}${PROMPT_ENRICHMENT}`];
   const wanted = Math.max(1, count || 1);
   const failures: AttemptFailure[] = [];
 
