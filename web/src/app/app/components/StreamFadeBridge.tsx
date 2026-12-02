@@ -69,11 +69,9 @@ export default function StreamFadeBridge() {
           seen = new Set<string>();
           seenByMessage.set(message, seen);
         }
-        const parent = token.parentElement;
-        const siblings = parent
-          ? Array.from(parent.querySelectorAll<HTMLElement>(".fade-in-token"))
-          : [token];
-        const signature = `${siblings.indexOf(token)}:${token.textContent ?? ""}`;
+        // Key on the word text only: markdown reparse can move a token to a
+        // different parent/index, so a positional key would re-animate it.
+        const signature = token.textContent ?? "";
         if (seen.has(signature)) {
           // Already displayed: keep it fully visible, no re-animation.
           token.style.animation = "none";

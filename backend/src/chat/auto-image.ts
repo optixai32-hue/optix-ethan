@@ -4,6 +4,7 @@
  * for prompts with no visual noun, so there is never a 6-second wait.
  */
 import { getLLMProvider } from "../llm/factory";
+import { isEditIterationOn } from "./auto-engage";
 
 export type AutoImageDecision = { image: boolean; edit: boolean };
 
@@ -90,7 +91,7 @@ export async function decideAutoImageGeneration(
     return { image: false, edit: false };
   }
 
-  if (hasPreviousImage && EDIT_RE.test(targetText)) {
+  if (isEditIterationOn(messages, { attachedImage: hasPreviousImage })) {
     return { image: true, edit: true };
   }
   if (IMAGE_NOUN_RE.test(targetText) || LEADING_NOUN_RE.test(targetText)) {

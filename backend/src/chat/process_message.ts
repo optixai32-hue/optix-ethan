@@ -81,6 +81,7 @@ import {
   type VisualMessage,
 } from "./history_visuals";
 import {
+  deterministicMediaTurn,
   isEditIterationOn,
   referencesOwnVisual,
 } from "./auto-engage";
@@ -594,9 +595,17 @@ export async function processMessage(
             detectionHistory,
             !!priorImageUrl,
           );
-          const autoImage = autoVideo?.video
+          let autoImage = autoVideo?.video
             ? null
             : await decideAutoImageGeneration(detectionHistory, !!priorImageUrl);
+          // Deterministic probe overrides a failed/absent classifier on an
+          // unambiguous edit directive with a visual in the conversation.
+          const forcedMediaTurn = deterministicMediaTurn(detectionHistory, {
+            attachedImage: !!priorImageUrl,
+          });
+          if (forcedMediaTurn === "edit") {
+            autoImage = { image: true, edit: true };
+          }
           // Deterministic probe closes the loop across turns: the generated
           // visual trace makes an edit directive an image→image iteration.
           const editWanted =
