@@ -76,11 +76,12 @@ export function previousVisualCandidates(
 export function imageFilesFromPackets(packets: unknown): VisualFileRef[] {
   const files: VisualFileRef[] = [];
   if (!Array.isArray(packets)) return files;
-  for (const packet of packets) {
+    for (const packet of packets) {
     try {
-      const raw = (packet as { packet?: string }).packet;
+      const outer = packet as { type?: string; packet?: string };
+      const raw = outer.packet;
       const obj = raw ? JSON.parse(raw) : packet;
-      if (obj?.type !== "image_generation_final") continue;
+      if ((outer.type ?? obj?.type) !== "image_generation_final") continue;
       for (const image of obj.images ?? []) {
         if (image?.url) {
           files.push({

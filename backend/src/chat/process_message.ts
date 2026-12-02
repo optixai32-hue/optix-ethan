@@ -107,9 +107,10 @@ function lastImageUrlFrom(rows: Array<{ packets?: unknown }>): string | null {
     if (!Array.isArray(packets)) continue;
     for (const packet of packets) {
       try {
-        const raw = (packet as { packet?: string }).packet;
+        const outer = packet as { type?: string; packet?: string };
+        const raw = outer.packet;
         const obj = raw ? JSON.parse(raw) : packet;
-        if (obj?.type === "image_generation_final") {
+        if ((outer.type ?? obj?.type) === "image_generation_final") {
           const url = obj.images?.[0]?.url;
           if (typeof url === "string" && url) return url;
         }
