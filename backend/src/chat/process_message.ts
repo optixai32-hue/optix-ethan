@@ -759,6 +759,13 @@ export async function processMessage(
               }
             }
             try {
+              logger.info("image-generation turn", {
+                prompt: prompt.slice(0, 120),
+                editWanted,
+                sourceImages: sourceImages.length,
+                mode: sourceImages.length > 0 ? "image-to-image" : "text-to-image",
+                priorImageUrl: priorImageUrl ?? null,
+              });
               mediaFile = await generateAndSaveImage(
                 prompt,
                 1,
