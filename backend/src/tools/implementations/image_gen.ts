@@ -32,7 +32,7 @@ export const IMAGE_GEN_TOOL_ID = "generate_image";
 const IMAGE_GEN_DESCRIPTION =
   "Generate an image based on a prompt. NEVER use this tool unless the user specifically requests an image.\n" +
   "To edit, restyle, or vary an existing image (the previously generated image, an earlier image mentioned by the user, or an image imported/attached by the user), pass its file_id in `reference_image_file_ids`. " +
-  "File IDs come from `[generated image — file_id: <id>]` or `[attached image — file_id: <id>]` tags in the conversation or from prior results of this tool — never invent one. " +
+  "File IDs come from `[attached image — file_id: <id>]` tags on user-attached images or from prior results of this tool — never invent one. " +
   "Leave `reference_image_file_ids` unset for a fresh generation.";
 
 const IMAGE_SHAPES = ["square", "portrait", "landscape"] as const;
@@ -242,7 +242,7 @@ export const imageGenTool: Tool = {
         type: "array",
         items: { type: "string" },
         description:
-          "Optional file_ids of existing images to edit or use as reference (previously generated image, mentioned earlier image, or user-attached image); the first is the primary edit source. Get file_ids from `[generated image — file_id: <id>]` or `[attached image — file_id: <id>]` tags or from prior generate_image tool responses. Leave empty or omit for a fresh, unrelated generation.",
+          "Optional file_ids of existing images to edit or use as reference (previously generated image, mentioned earlier image, or user-attached image); the first is the primary edit source. Get file_ids from `[attached image — file_id: <id>]` tags on user-attached images or from prior generate_image tool responses. Leave empty or omit for a fresh, unrelated generation.",
       },
     },
     required: ["prompt"],

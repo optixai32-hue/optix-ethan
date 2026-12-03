@@ -135,7 +135,7 @@ Routing rules:
 2. If the question concerns public knowledge, current events, or anything time-sensitive, call web_search.
 3. If internal_search returns no relevant results, call web_search before answering.
 4. When in doubt, use both tools.
-5. For generate_image, call it ONLY when the user explicitly wants an image created or edited — never for code, SVGs, videos, or informational questions about images. When editing/modifying an existing image (the previously generated image, an earlier image mentioned by the user, or an image imported/attached by the user), pass its exact file_id from the \`[generated image — file_id: ...]\` or \`[attached image — file_id: ...]\` tag in \`reference_image_file_ids\`.`;
+5. For generate_image, call it ONLY when the user explicitly wants an image created or edited — never for code, SVGs, videos, or informational questions about images. When editing/modifying an existing image (the previously generated image, an earlier image mentioned by the user, or an image imported/attached by the user), pass its exact file_id in \`reference_image_file_ids\` and actually invoke the \`generate_image\` tool. NEVER print or mimic internal tags like \`[generated image ...]\`, \`[attached image ...]\`, or raw file_ids in your visible reply to the user — describe the image naturally in the user's language without markdown image links.`;
 
 /**
  * Port contract: 8 agent iterations (Python: MAX_LLM_CYCLES = 30 in
@@ -1049,45 +1049,85 @@ export async function processMessage(
           // Search still happens — as a normal tool call inside the loop —
           // whenever the model judges the question document-related.
 
-          // Enrich persisted user/assistant rows that carry images with their
-          // file_ids so follow-up edit turns can pass reference_image_file_ids
-          // for (1) the previously generated image, (2) any earlier image
-          // mentioned by the user, or (3) any image imported/attached by the user.
-          const historyRows = rows.map((row) => {
-            if (row.role === "user") {
-              const attached = (row.files ?? []).filter(
-                (f) => f.type === "image" && f.id,
-              );
-              if (attached.length === 0) return row;
-              const tags = attached
-                .map(
-                  (f) =>
-                    `[attached image — file_id: ${f.id}${f.name ? `, filename: "${f.name}"` : ""}]`,
-                )
-                .join("\n");
-              return {
-                ...row,
-                message: row.message ? `${row.message}\n\n${tags}` : tags,
-              };
+          // Build LLM conversation history (mirroring original Onyx chat_utils.py
+          // _build_tool_call_response_history_message):
+          // - User rows with attached images carry `[attached image — file_id: ...]`
+          // - Assistant rows that generated images reconstruct the native
+          //   `assistant(tool_calls)` -> `tool(ImageResult[])` -> `assistant(text)`
+          //   sequence instead of appending bracketed tags into assistant prose
+          //   (which caused models to mimic `[generated image — file_id: ...]` in output).
+          const buildHistoryMessages = (sysPrompt: string): LLMMessage[] => {
+            const history: LLMMessage[] = [];
+            if (sysPrompt) {
+              history.push({ role: "system", content: sysPrompt });
             }
-            if (row.role === "assistant") {
-              const generated = imageFilesFromPackets(row.packets).filter(
-                (f) => f.id,
-              );
-              if (generated.length === 0) return row;
-              const tags = generated
-                .map(
-                  (f) =>
-                    `[generated image — file_id: ${f.id}${f.name ? `, prompt: "${f.name}"` : ""}]`,
-                )
-                .join("\n");
-              return {
-                ...row,
-                message: row.message ? `${row.message}\n\n${tags}` : tags,
-              };
+            for (const row of rows) {
+              if (row.role === "user") {
+                const attached = (row.files ?? []).filter(
+                  (f) => f.type === "image" && f.id,
+                );
+                const text =
+                  attached.length > 0
+                    ? [
+                        row.message,
+                        ...attached.map(
+                          (f) =>
+                            `[attached image — file_id: ${f.id}${f.name ? `, filename: "${f.name}"` : ""}]`,
+                        ),
+                      ]
+                        .filter(Boolean)
+                        .join("\n\n")
+                    : row.message;
+                history.push({ role: "user", content: text });
+                continue;
+              }
+
+              if (row.role === "assistant") {
+                const generated = imageFilesFromPackets(row.packets).filter(
+                  (f) => f.id,
+                );
+                const cleanAssistantText = row.message
+                  .replace(/\[generated image\s*[—-]\s*file_id:[^\]]*\]/gi, "")
+                  .trim();
+
+                if (generated.length > 0) {
+                  const toolCalls = generated.map((f, idx) => ({
+                    id: `hist_img_${row.id}_${idx}`,
+                    name: "generate_image",
+                    arguments: JSON.stringify({
+                      prompt: f.name || "generated image",
+                    }),
+                  }));
+                  history.push({
+                    role: "assistant",
+                    content: "",
+                    tool_calls: toolCalls,
+                  });
+                  for (let idx = 0; idx < generated.length; idx += 1) {
+                    const f = generated[idx]!;
+                    history.push({
+                      role: "tool",
+                      tool_call_id: `hist_img_${row.id}_${idx}`,
+                      name: "generate_image",
+                      content: JSON.stringify([
+                        {
+                          file_id: f.id,
+                          revised_prompt: f.name || "",
+                        },
+                      ]),
+                    });
+                  }
+                }
+                if (cleanAssistantText || generated.length === 0) {
+                  history.push({
+                    role: "assistant",
+                    content: cleanAssistantText,
+                  });
+                }
+              }
             }
-            return row;
-          });
+            return history;
+          };
 
           // ---- Agent loop (agent.py ChatAgent; escape hatches: max steps,
           // AbortSignal, wall-clock deadline)
@@ -1117,7 +1157,7 @@ export async function processMessage(
               gatheredDocs,
             );
             const llmMessages: LLMMessage[] = [
-              ...buildHistory(historyRows, systemPrompt),
+              ...buildHistoryMessages(systemPrompt),
               ...inMemory,
             ];
 
