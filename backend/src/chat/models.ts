@@ -39,6 +39,7 @@ export type PacketType =
   | "image_generation_start"
   | "image_generation_heartbeat"
   | "image_generation_final"
+  | "image_generation_error"
   | "video_generation_start"
   | "video_generation_heartbeat"
   | "video_generation_final"

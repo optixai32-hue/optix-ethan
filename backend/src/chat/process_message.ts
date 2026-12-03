@@ -71,25 +71,15 @@ import {
   streamCanvasActionAnswer,
 } from "./canvas_actions";
 import { createArtifact, listArtifacts, updateArtifact } from "../craft/artifacts";
-import { decideAutoImageGeneration } from "./auto-image";
 import { decideAutoVideoGeneration } from "./auto-video";
 import {
-  getMessageList,
   hasImageFiles,
   imageFilesFromPackets,
   previousVisualCandidates,
   type VisualMessage,
 } from "./history_visuals";
 import {
-  deterministicMediaTurn,
-  isEditIterationOn,
-  referencesOwnVisual,
-} from "./auto-engage";
-import {
-  describeGeneratedImage,
-  generateAndSaveImage,
   resolveImageSources,
-  type SavedImageFile,
 } from "../image-generation";
 import {
   detectVideoFormat,
@@ -138,11 +128,13 @@ const TOOL_ROUTING_GUIDANCE = `
 You have access to tools that retrieve real information — use them instead of guessing.
 - internal_search: searches ONLY the user's private/internal documents. Use it when the question may be answered by the user's own files, tickets, chats, or indexed internal content.
 - web_search: searches the public web. Use it for current events, news, public facts, prices, product versions, or ANY question the user's internal documents cannot answer.
+- generate_image: generates or edits an image. NEVER call this unless the user specifically asks to generate, create, draw, or edit/modify an image.
 Routing rules:
 1. If the question concerns the user's internal/private content, call internal_search.
 2. If the question concerns public knowledge, current events, or anything time-sensitive, call web_search.
 3. If internal_search returns no relevant results, call web_search before answering.
-4. When in doubt, use both tools.`;
+4. When in doubt, use both tools.
+5. For generate_image, call it ONLY when the user explicitly wants an image created or edited — never for code, SVGs, videos, or informational questions about images.`;
 
 /**
  * Port contract: 8 agent iterations (Python: MAX_LLM_CYCLES = 30 in
@@ -276,6 +268,17 @@ export function packetToFrameJson(packet: Packet): string | null {
       return JSON.stringify({
         placement,
         obj: { type: "image_generation_final", images: obj?.images ?? [] },
+      });
+    case "image_generation_error":
+      return JSON.stringify({
+        placement,
+        obj: {
+          type: "error",
+          error:
+            (obj?.error as string | undefined) ||
+            packet.message ||
+            "Image generation failed",
+        },
       });
     case "video_generation_start":
       return JSON.stringify({
@@ -567,9 +570,9 @@ export async function processMessage(
           const rows = await getChatMessages(session.id);
           const inMemory: LLMMessage[] = [];
 
-          // ---- Auto media generation in the CHAT (not the Images page) ----
-          // Detection runs before the agent loop: a media turn does not call
-          // the chat model for an answer, it streams the generation job.
+          // ---- Auto video generation in the CHAT (image generation is handled
+          // inside the agent loop by the generate_image tool with tool_choice=AUTO,
+          // mirroring web_search and original Onyx ImageGenerationTool). ----
           const detectionHistory = [
             ...rows.map((row) => ({ role: row.role, content: row.message })),
             { role: "user", content: opts.message },
@@ -602,25 +605,9 @@ export async function processMessage(
             detectionHistory,
             !!priorImageUrl,
           );
-          let autoImage = autoVideo?.video
-            ? null
-            : await decideAutoImageGeneration(detectionHistory, !!priorImageUrl);
-          // Deterministic probe overrides a failed/absent classifier on an
-          // unambiguous edit directive with a visual in the conversation.
-          const forcedMediaTurn = deterministicMediaTurn(detectionHistory, {
-            attachedImage: !!priorImageUrl,
-          });
-          if (forcedMediaTurn === "edit") {
-            autoImage = { image: true, edit: true };
-          }
-          // Deterministic probe closes the loop across turns: the generated
-          // visual trace makes an edit directive an image→image iteration.
-          const editWanted =
-            !!autoImage?.image &&
-            (autoImage.edit || isEditIterationOn(detectionHistory));
 
           const emitMediaFinal = (
-            file: SavedImageFile | SavedVideoFile,
+            file: SavedVideoFile,
             packets: Packet[],
             content = "",
           ) => {
@@ -732,93 +719,6 @@ export async function processMessage(
               },
               packets,
               trace,
-            );
-            emitter.stop(0);
-            return;
-          }
-
-          if (autoImage?.image) {
-            emitter.sendObject("image_generation_start", 0, {});
-            let mediaFile: SavedImageFile | null = null;
-            let description = "";
-            let prompt = opts.message;
-            // SOURCE 2 — no attachment: walk the history for the previous
-            // visual (assistant generation first, then user upload).
-            let sourceImages = editWanted
-              ? await resolveImageSources(
-                  priorImage.filter((file) => file.type === "image" && (file.url || file.id)),
-                )
-              : [];
-            void referencesOwnVisual(prompt); // user-upload preference when available
-            if (editWanted && !sourceImages.length) {
-              const userTurns = rows.filter((row) => row.role === "user");
-              const originalPrompt =
-                userTurns.length >= 2 ? userTurns[userTurns.length - 2]!.message.trim() : "";
-              if (originalPrompt) {
-                prompt = `${originalPrompt}, ${prompt}`.slice(0, 3900);
-              }
-            }
-            try {
-              logger.info("image-generation turn", {
-                prompt: prompt.slice(0, 120),
-                editWanted,
-                sourceImages: sourceImages.length,
-                mode: sourceImages.length > 0 ? "image-to-image" : "text-to-image",
-                priorImageUrl: priorImageUrl ?? null,
-              });
-              mediaFile = await generateAndSaveImage(
-                prompt,
-                1,
-                { chat_id: session.id },
-                {
-                  sourceImages,
-                  onPhase: (phase) =>
-                    void emitter.sendObject("image_generation_heartbeat", 0, { phase }),
-                  onRetry: (attempt, total) =>
-                    void emitter.sendObject("image_generation_heartbeat", 0, {
-                      phase: `retry ${attempt}/${total}`,
-                    }),
-                },
-              );
-              if (mediaFile) {
-                // The LLM also writes the image description/caption.
-                description = await describeGeneratedImage(prompt);
-                // Display the direct Nelthai CDN URL first so the frontend
-                // shows the real result immediately (no file-store round-trip
-                // that could serve a stale cached image). Fall back to the
-                // stored file URL if Nelthai's CDN URL is unavailable.
-                const displayUrl = mediaFile.nelthaiUrl ?? mediaFile.url;
-                emitter.sendObject("image_generation_final", 0, {
-                  images: [
-                    {
-                      file_id: mediaFile.id,
-                      url: displayUrl,
-                      revised_prompt: description,
-                      shape: "square",
-                    },
-                  ],
-                });
-              }
-            } catch (error) {
-              emitter.error(0, String(error));
-            }
-            const packets = emitter.getPackets();
-            const trace = editWanted
-              ? `Voici la nouvelle version de l'image (${mediaFile?.name ?? "image"}). Dites-moi si vous souhaitez d'autres ajustements.`
-              : `Voici l'image générée (${mediaFile?.name ?? "image"}). Dites-moi si vous souhaitez des ajustements.`;
-            const content = description ? `${trace}\n${description}` : trace;
-            await appendChatMessage(session.id, content, "assistant", packets);
-            emitMediaFinal(
-              mediaFile ?? {
-                id: "",
-                url: "",
-                name: "",
-                type: "image",
-                content_type: "image/png",
-                size: 0,
-              },
-              packets,
-              content,
             );
             emitter.stop(0);
             return;
@@ -964,6 +864,23 @@ export async function processMessage(
                 } catch {
                   // ignore malformed doc payloads
                 }
+              }
+              if (
+                packetType === "image_generation_start" ||
+                packetType === "image_generation_heartbeat" ||
+                packetType === "image_generation_final" ||
+                packetType === "image_generation_error"
+              ) {
+                let payload: unknown = {};
+                if (message) {
+                  try {
+                    payload = JSON.parse(message);
+                  } catch {
+                    payload = { message };
+                  }
+                }
+                emitter.sendObject(packetType, turn, payload, "", tab, subTurn);
+                return;
               }
               // Forward tool progress to the user stream as a packet.
               emitter.sendRaw(packetType, turn, message, tab, subTurn);
@@ -1116,6 +1033,27 @@ export async function processMessage(
           // Search still happens — as a normal tool call inside the loop —
           // whenever the model judges the question document-related.
 
+          // Enrich persisted assistant rows that produced images with their
+          // file_ids so follow-up edit turns can pass reference_image_file_ids
+          // (mirroring original Onyx's ImageResult context in chat history).
+          const historyRows = rows.map((row) => {
+            if (row.role !== "assistant") return row;
+            const generated = imageFilesFromPackets(row.packets).filter(
+              (f) => f.id,
+            );
+            if (generated.length === 0) return row;
+            const tags = generated
+              .map(
+                (f) =>
+                  `[generated image — file_id: ${f.id}${f.name ? `, prompt: "${f.name}"` : ""}]`,
+              )
+              .join("\n");
+            return {
+              ...row,
+              message: row.message ? `${row.message}\n\n${tags}` : tags,
+            };
+          });
+
           // ---- Agent loop (agent.py ChatAgent; escape hatches: max steps,
           // AbortSignal, wall-clock deadline)
           // Monotonic timeline-turn allocator: each LLM cycle takes the next
@@ -1144,7 +1082,7 @@ export async function processMessage(
               gatheredDocs,
             );
             const llmMessages: LLMMessage[] = [
-              ...buildHistory(rows, systemPrompt),
+              ...buildHistory(historyRows, systemPrompt),
               ...inMemory,
             ];
 
@@ -1282,12 +1220,12 @@ export async function processMessage(
                   // packet, and a non-protocol packet (e.g. a debug frame)
                   // before it would leave the group unclassified, hiding the
                   // step entirely.
-                  // The web search opens its own packet group
-                  // (SearchToolStart with is_internet_search=true), which the
-                  // frontend renders as a separate "Searching the web" step
-                  // BETWEEN the Thinking steps.
-                  const isWebSearchCall = tool.id === "web_search";
-                  const toolContext = isWebSearchCall
+                  // Own-row timeline tools (web_search, generate_image) each open
+                  // their own dedicated sequential turn; every other tool keeps
+                  // parallel-tab placement within the cycle turn.
+                  const isOwnRowTool =
+                    tool.id === "web_search" || tool.id === "generate_image";
+                  const toolContext = isOwnRowTool
                     ? (() => {
                         ownRowToolCount += 1;
                         return makeToolContext(ownRowBase + ownRowToolCount - 1, 0);
