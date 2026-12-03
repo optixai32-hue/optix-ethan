@@ -31,6 +31,7 @@
 import type {
   AuthContext,
   Citation,
+  FileDescriptor,
   Persona,
   SearchDoc,
 } from "../types/domain";
@@ -134,7 +135,7 @@ Routing rules:
 2. If the question concerns public knowledge, current events, or anything time-sensitive, call web_search.
 3. If internal_search returns no relevant results, call web_search before answering.
 4. When in doubt, use both tools.
-5. For generate_image, call it ONLY when the user explicitly wants an image created or edited — never for code, SVGs, videos, or informational questions about images.`;
+5. For generate_image, call it ONLY when the user explicitly wants an image created or edited — never for code, SVGs, videos, or informational questions about images. When editing/modifying an existing image (the previously generated image, an earlier image mentioned by the user, or an image imported/attached by the user), pass its exact file_id from the \`[generated image — file_id: ...]\` or \`[attached image — file_id: ...]\` tag in \`reference_image_file_ids\`.`;
 
 /**
  * Port contract: 8 agent iterations (Python: MAX_LLM_CYCLES = 30 in
@@ -166,6 +167,8 @@ export interface ProcessMessageOptions {
   /** Deep Research toggle (web input bar): run the iterative multi-hop
    * research loop before the final answer (chat/deep_research.ts). */
   deepResearch?: boolean;
+  /** Uploaded/attached file descriptors from the user message. */
+  fileDescriptors?: FileDescriptor[];
 }
 
 function sseFrame(packet: Packet): string {
@@ -533,7 +536,13 @@ export async function processMessage(
               ? await getPersona(personaId)
               : await getDefaultPersona();
 
-          const userMessage = await appendChatMessage(session.id, opts.message, "user");
+          const userMessage = await appendChatMessage(
+            session.id,
+            opts.message,
+            "user",
+            undefined,
+            opts.fileDescriptors,
+          );
           // NOTE (v5.1.3 fidelity): no wrapped `user_message` packet exists in the
           // original protocol — the first stream part is the bare
           // MessageResponseIDInfo below. Emitting a synthetic wrapped packet
@@ -589,7 +598,14 @@ export async function processMessage(
               files:
                 row.role === "assistant"
                   ? imageFilesFromPackets(row.packets)
-                  : [],
+                  : (row.files ?? [])
+                      .filter((f) => f.type === "image" && f.id)
+                      .map((f) => ({
+                        type: "image",
+                        id: f.id,
+                        url: `/api/chat/file/${encodeURIComponent(f.id)}`,
+                        name: f.name ?? undefined,
+                      })),
             };
           }
           const visualCandidates = previousVisualCandidates(
@@ -1033,25 +1049,44 @@ export async function processMessage(
           // Search still happens — as a normal tool call inside the loop —
           // whenever the model judges the question document-related.
 
-          // Enrich persisted assistant rows that produced images with their
+          // Enrich persisted user/assistant rows that carry images with their
           // file_ids so follow-up edit turns can pass reference_image_file_ids
-          // (mirroring original Onyx's ImageResult context in chat history).
+          // for (1) the previously generated image, (2) any earlier image
+          // mentioned by the user, or (3) any image imported/attached by the user.
           const historyRows = rows.map((row) => {
-            if (row.role !== "assistant") return row;
-            const generated = imageFilesFromPackets(row.packets).filter(
-              (f) => f.id,
-            );
-            if (generated.length === 0) return row;
-            const tags = generated
-              .map(
-                (f) =>
-                  `[generated image — file_id: ${f.id}${f.name ? `, prompt: "${f.name}"` : ""}]`,
-              )
-              .join("\n");
-            return {
-              ...row,
-              message: row.message ? `${row.message}\n\n${tags}` : tags,
-            };
+            if (row.role === "user") {
+              const attached = (row.files ?? []).filter(
+                (f) => f.type === "image" && f.id,
+              );
+              if (attached.length === 0) return row;
+              const tags = attached
+                .map(
+                  (f) =>
+                    `[attached image — file_id: ${f.id}${f.name ? `, filename: "${f.name}"` : ""}]`,
+                )
+                .join("\n");
+              return {
+                ...row,
+                message: row.message ? `${row.message}\n\n${tags}` : tags,
+              };
+            }
+            if (row.role === "assistant") {
+              const generated = imageFilesFromPackets(row.packets).filter(
+                (f) => f.id,
+              );
+              if (generated.length === 0) return row;
+              const tags = generated
+                .map(
+                  (f) =>
+                    `[generated image — file_id: ${f.id}${f.name ? `, prompt: "${f.name}"` : ""}]`,
+                )
+                .join("\n");
+              return {
+                ...row,
+                message: row.message ? `${row.message}\n\n${tags}` : tags,
+              };
+            }
+            return row;
           });
 
           // ---- Agent loop (agent.py ChatAgent; escape hatches: max steps,

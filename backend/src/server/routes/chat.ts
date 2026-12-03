@@ -666,8 +666,9 @@ chatRoutes.get("/get-chat-session/:id", async (c) => {
     error: string | null;
     created_at: Date | string;
     packets: unknown | null;
+    files: unknown | null;
   }>(
-    `SELECT id, message, role, citations, error, created_at, packets
+    `SELECT id, message, role, citations, error, created_at, packets, files
      FROM chat_message WHERE chat_session_id = $1
      ORDER BY message_index ASC, id ASC LIMIT $2`,
     [sessionId, limit],
@@ -686,7 +687,7 @@ chatRoutes.get("/get-chat-session/:id", async (c) => {
     context_docs: null,
     citations: (row.citations as Record<string, string> | null) ?? null,
     time_sent: new Date(row.created_at).toISOString(),
-    files: [],
+    files: Array.isArray(row.files) ? row.files : [],
     mentions: [],
     error: row.error,
     error_info: null,
@@ -892,6 +893,12 @@ chatRoutes.post("/send-chat-message", async (c) => {
     chat_session_id?: string | null;
     parent_message_id?: number | null;
     chat_session_info?: Record<string, unknown> | null;
+    file_descriptors?: Array<{
+      id: string;
+      type: string;
+      name?: string | null;
+      user_file_id?: string | null;
+    }> | null;
     stream?: boolean;
     persona_id?: number | null;
     llm_override?: LLMOverride | null;
@@ -906,6 +913,16 @@ chatRoutes.post("/send-chat-message", async (c) => {
         chat_session_id: z.string().nullish(),
         parent_message_id: z.number().int().nullish(),
         chat_session_info: z.record(z.string(), z.unknown()).nullish(),
+        file_descriptors: z
+          .array(
+            z.object({
+              id: z.string(),
+              type: z.string(),
+              name: z.string().nullish(),
+              user_file_id: z.string().nullish(),
+            }),
+          )
+          .nullish(),
         stream: z.boolean().optional(),
         persona_id: z.number().int().nullish(),
         // Per-request LLM selection sent by the original frontend
@@ -979,6 +996,7 @@ chatRoutes.post("/send-chat-message", async (c) => {
     user: auth,
     chatSessionId,
     message: body.message,
+    fileDescriptors: body.file_descriptors ?? undefined,
     personaId: body.persona_id ?? undefined,
     signal: c.req.raw.signal,
     wireFormat: "ndjson",

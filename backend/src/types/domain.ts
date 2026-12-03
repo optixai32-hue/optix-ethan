@@ -95,6 +95,13 @@ export interface Citation {
   score?: number | null;
 }
 
+export interface FileDescriptor {
+  id: string;
+  type: string;
+  name?: string | null;
+  user_file_id?: string | null;
+}
+
 export interface ChatMessage {
   id: number;
   chat_session_id: string;
@@ -111,6 +118,8 @@ export interface ChatMessage {
   // (Thinking -> Web Search -> Thinking -> answer -> Done). Null on legacy
   // rows and user messages.
   packets: unknown[] | null;
+  // Attached/uploaded file descriptors persisted on user messages (migration 0015).
+  files?: FileDescriptor[] | null;
 }
 
 // ---------- Documents / Indexing (port of db/models.py: Document, Chunk) ----------

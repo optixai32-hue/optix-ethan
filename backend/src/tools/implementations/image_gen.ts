@@ -21,6 +21,7 @@ import {
 import type { NelthaiImageSource } from "../../imagine/nelthai";
 import { getChatMessages } from "../../chat/persistence";
 import { imageFilesFromPackets, type VisualFileRef } from "../../chat/history_visuals";
+import { isEditIterationOn } from "../../chat/auto-engage";
 import { getLogger } from "../../utils/logger";
 
 const logger = getLogger("tools.image_gen");
@@ -30,12 +31,25 @@ export const IMAGE_GEN_TOOL_ID = "generate_image";
 /** Exact port of GENERATE_IMAGE_DESCRIPTION (onyx/prompts/tool_prompts.py). */
 const IMAGE_GEN_DESCRIPTION =
   "Generate an image based on a prompt. NEVER use this tool unless the user specifically requests an image.\n" +
-  "To edit, restyle, or vary an existing image, pass its file_id in `reference_image_file_ids`. " +
+  "To edit, restyle, or vary an existing image (the previously generated image, an earlier image mentioned by the user, or an image imported/attached by the user), pass its file_id in `reference_image_file_ids`. " +
   "File IDs come from `[generated image — file_id: <id>]` or `[attached image — file_id: <id>]` tags in the conversation or from prior results of this tool — never invent one. " +
   "Leave `reference_image_file_ids` unset for a fresh generation.";
 
 const IMAGE_SHAPES = ["square", "portrait", "landscape"] as const;
 type ImageShape = (typeof IMAGE_SHAPES)[number];
+
+interface SessionVisualEntry extends VisualFileRef {
+  user_file_id?: string | null;
+}
+
+interface SessionVisualContext {
+  /** Chronological (oldest -> newest) images across user attachments & assistant generations. */
+  allImages: SessionVisualEntry[];
+  /** Images attached directly on the most recent user message. */
+  latestUserImages: SessionVisualEntry[];
+  /** Conversation messages for edit-directive fallback detection. */
+  messages: Array<{ role: string; content: string }>;
+}
 
 function normalizeShape(raw: unknown): ImageShape {
   if (typeof raw === "string") {
@@ -62,26 +76,93 @@ function cleanReferenceFileIds(raw: unknown): string[] {
   return cleaned;
 }
 
-async function loadSessionImages(chatSessionId?: string): Promise<VisualFileRef[]> {
-  if (!chatSessionId) return [];
-  const files: VisualFileRef[] = [];
+async function loadSessionVisualContext(
+  chatSessionId?: string,
+): Promise<SessionVisualContext> {
+  if (!chatSessionId) {
+    return { allImages: [], latestUserImages: [], messages: [] };
+  }
+  const allImages: SessionVisualEntry[] = [];
+  let latestUserImages: SessionVisualEntry[] = [];
+  const messages: Array<{ role: string; content: string }> = [];
+
   try {
     const rows = await getChatMessages(chatSessionId);
     for (const row of rows) {
-      if (row.role !== "assistant") continue;
-      files.push(...imageFilesFromPackets(row.packets));
+      messages.push({ role: row.role, content: row.message });
+      if (row.role === "user") {
+        const attached: SessionVisualEntry[] = (row.files ?? [])
+          .filter((f) => f.type === "image" && f.id)
+          .map((f) => ({
+            type: "image",
+            id: f.id,
+            url: `/api/chat/file/${encodeURIComponent(f.id)}`,
+            name: f.name ?? undefined,
+            user_file_id: f.user_file_id ?? null,
+          }));
+        allImages.push(...attached);
+        latestUserImages = attached;
+      } else if (row.role === "assistant") {
+        const generated = imageFilesFromPackets(row.packets);
+        allImages.push(...generated);
+      }
     }
   } catch (err) {
     logger.debug("session image lookup failed", { error: String(err) });
   }
-  return files;
+  return { allImages, latestUserImages, messages };
+}
+
+/**
+ * Resolve a single file_id / user_file_id / filename / URL into NelthaiImageSource[].
+ * Supports direct URLs/paths, stored `/api/chat/file/<file_id>` keys (including
+ * extensionless UUIDs, user_file_ids, and filenames matched against the session),
+ * and persisted `image_generation_final` CDN URLs as fallback.
+ */
+async function resolveSingleVisualRef(
+  ref: string,
+  allImages: SessionVisualEntry[],
+): Promise<NelthaiImageSource[]> {
+  if (
+    /^https?:\/\//i.test(ref) ||
+    /^data:image\//i.test(ref) ||
+    ref.startsWith("/")
+  ) {
+    return resolveImageSources([ref]);
+  }
+
+  // Search newest-first so if duplicate filenames exist, the latest wins.
+  const reversed = [...allImages].reverse();
+  const matched =
+    reversed.find((f) => f.id === ref) ??
+    reversed.find((f) => (f.id ? f.id.startsWith(`${ref}.`) : false)) ??
+    reversed.find((f) => f.user_file_id === ref) ??
+    reversed.find(
+      (f) => f.name && f.name.toLowerCase() === ref.toLowerCase(),
+    );
+
+  const candidateKeys =
+    matched?.id && matched.id !== ref ? [matched.id, ref] : [ref];
+
+  for (const key of candidateKeys) {
+    const storedPath = `/api/chat/file/${encodeURIComponent(key)}`;
+    const resolved = await resolveImageSources([storedPath]);
+    if (resolved.length > 0) return resolved;
+  }
+
+  if (matched?.url && !matched.url.startsWith("/api/chat/file/")) {
+    return resolveImageSources([matched.url]);
+  }
+  return [];
 }
 
 /**
  * Resolve reference image file_ids into NelthaiImageSource[].
- * Supports direct URLs/paths, stored `/api/chat/file/<file_id>` keys (including
- * extensionless UUIDs matched against `<uuid>.<ext>` in the session), and
- * persisted `image_generation_final` CDN URLs as fallback.
+ * If the model omitted `reference_image_file_ids`:
+ *   - if the current user message attached image(s), auto-import them;
+ *   - if the user prompt is an explicit edit directive ("change le fond...",
+ *     "modifie-la...") with a prior image in the session, auto-import the
+ *     most recent session image.
  */
 async function resolveReferenceSources(
   fileIds: string[],
@@ -90,51 +171,53 @@ async function resolveReferenceSources(
   sources: NelthaiImageSource[];
   sessionFileIds: string[];
 }> {
-  const sessionImages = await loadSessionImages(chatSessionId);
-  const sessionFileIds = sessionImages
+  const ctx = await loadSessionVisualContext(chatSessionId);
+  const sessionFileIds = ctx.allImages
     .map((f) => f.id)
     .filter((id): id is string => typeof id === "string" && id.length > 0);
 
-  if (fileIds.length === 0) {
-    return { sources: [], sessionFileIds };
+  if (fileIds.length > 0) {
+    const sources: NelthaiImageSource[] = [];
+    for (const fileId of fileIds) {
+      sources.push(...(await resolveSingleVisualRef(fileId, ctx.allImages)));
+    }
+    return { sources, sessionFileIds };
   }
 
-  const findSessionFile = (fileId: string): VisualFileRef | undefined =>
-    sessionImages.find(
-      (f) => f.id === fileId || (f.id ? f.id.startsWith(`${fileId}.`) : false),
-    );
-
-  const sources: NelthaiImageSource[] = [];
-  for (const fileId of fileIds) {
-    if (
-      /^https?:\/\//i.test(fileId) ||
-      /^data:image\//i.test(fileId) ||
-      fileId.startsWith("/")
-    ) {
-      const resolved = await resolveImageSources([fileId]);
-      sources.push(...resolved);
-      continue;
+  // Fallback 1: image(s) imported/attached directly on the current user turn.
+  if (ctx.latestUserImages.length > 0) {
+    const sources: NelthaiImageSource[] = [];
+    for (const img of ctx.latestUserImages) {
+      if (img.id) {
+        sources.push(...(await resolveSingleVisualRef(img.id, ctx.allImages)));
+      }
     }
-
-    const matched = findSessionFile(fileId);
-    const candidateKeys = matched?.id && matched.id !== fileId
-      ? [matched.id, fileId]
-      : [fileId];
-
-    let resolvedForId: NelthaiImageSource[] = [];
-    for (const key of candidateKeys) {
-      const storedPath = `/api/chat/file/${encodeURIComponent(key)}`;
-      resolvedForId = await resolveImageSources([storedPath]);
-      if (resolvedForId.length > 0) break;
+    if (sources.length > 0) {
+      logger.info("auto-imported current user attached image(s) for generate_image", {
+        count: sources.length,
+      });
+      return { sources, sessionFileIds };
     }
-
-    if (resolvedForId.length === 0 && matched?.url) {
-      resolvedForId = await resolveImageSources([matched.url]);
-    }
-    sources.push(...resolvedForId);
   }
 
-  return { sources, sessionFileIds };
+  // Fallback 2: explicit edit directive on a session that already has an image.
+  if (
+    ctx.allImages.length > 0 &&
+    isEditIterationOn(ctx.messages, { attachedImage: true })
+  ) {
+    const latest = ctx.allImages[ctx.allImages.length - 1];
+    if (latest?.id) {
+      const resolved = await resolveSingleVisualRef(latest.id, ctx.allImages);
+      if (resolved.length > 0) {
+        logger.info("auto-imported latest session image for edit directive", {
+          fileId: latest.id,
+        });
+        return { sources: resolved, sessionFileIds };
+      }
+    }
+  }
+
+  return { sources: [], sessionFileIds };
 }
 
 export const imageGenTool: Tool = {
@@ -159,7 +242,7 @@ export const imageGenTool: Tool = {
         type: "array",
         items: { type: "string" },
         description:
-          "Optional file_ids of existing images to edit or use as reference; the first is the primary edit source. Get file_ids from `[generated image — file_id: <id>]` or `[attached image — file_id: <id>]` tags or from prior generate_image tool responses. Leave empty or omit for a fresh, unrelated generation.",
+          "Optional file_ids of existing images to edit or use as reference (previously generated image, mentioned earlier image, or user-attached image); the first is the primary edit source. Get file_ids from `[generated image — file_id: <id>]` or `[attached image — file_id: <id>]` tags or from prior generate_image tool responses. Leave empty or omit for a fresh, unrelated generation.",
       },
     },
     required: ["prompt"],

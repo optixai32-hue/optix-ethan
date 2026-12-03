@@ -633,4 +633,28 @@ ALTER TABLE build_message ADD COLUMN IF NOT EXISTS message_metadata JSONB NULL;
 ALTER TABLE chat_message ADD COLUMN IF NOT EXISTS packets JSONB NULL;
 `,
   },
+  {
+    id: "0015",
+    name: "chat_message.files + user_file table for user-uploaded chat images",
+    sql: `
+ALTER TABLE chat_message ADD COLUMN IF NOT EXISTS files JSONB NULL;
+
+CREATE TABLE IF NOT EXISTS user_file (
+  id               UUID PRIMARY KEY,
+  user_id          UUID NOT NULL REFERENCES onyx_user(id) ON DELETE CASCADE,
+  name             TEXT NOT NULL,
+  file_id          TEXT NOT NULL,
+  content_type     TEXT NOT NULL,
+  chat_file_type   TEXT NOT NULL,
+  status           TEXT NOT NULL DEFAULT 'COMPLETED',
+  token_count      INTEGER NULL,
+  chunk_count      INTEGER NULL,
+  project_id       INTEGER NULL,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_accessed_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS ix_user_file_user_created ON user_file (user_id, created_at DESC);
+`,
+  },
 ];

@@ -24,7 +24,7 @@
  */
 
 import { query, queryOne } from "../db/client";
-import type { ChatMessage, ChatSession, Citation } from "../types/domain";
+import type { ChatMessage, ChatSession, Citation, FileDescriptor } from "../types/domain";
 import { getLogger } from "../utils/logger";
 import { ForbiddenError, NotFoundError } from "../utils/errors";
 import { getLLMProvider } from "../llm/factory";
@@ -70,6 +70,7 @@ type ChatMessageRow = {
   error: string | null;
   created_at: Date | string;
   packets: unknown | null;
+  files: unknown | null;
 };
 
 function normalizeSession(row: ChatSessionRow): ChatSession {
@@ -98,6 +99,10 @@ function normalizeMessage(row: ChatMessageRow): ChatMessage {
     packets:
       row.packets && Array.isArray(row.packets)
         ? (row.packets as ChatMessage["packets"])
+        : null,
+    files:
+      row.files && Array.isArray(row.files)
+        ? (row.files as FileDescriptor[])
         : null,
   };
 }
@@ -224,20 +229,23 @@ export async function appendChatMessage(
   role: "user" | "assistant",
   /** Raw packet list (assistant turns only) for the historical timeline replay. */
   packets?: unknown[],
+  /** Attached file descriptors (user turns) persisted for display + image edit. */
+  files?: FileDescriptor[],
 ): Promise<ChatMessage> {
   const row = await queryOne<ChatMessageRow>(
     `WITH idx AS (
        SELECT COALESCE(COUNT(*), 0) AS next_index
        FROM chat_message WHERE chat_session_id = $1
      )
-     INSERT INTO chat_message (chat_session_id, message, role, message_index, created_at, packets)
-     SELECT $1, $2, $3, idx.next_index, now(), $4::jsonb FROM idx
-     RETURNING id, chat_session_id, message, role, message_index, citations, error, created_at, packets`,
+     INSERT INTO chat_message (chat_session_id, message, role, message_index, created_at, packets, files)
+     SELECT $1, $2, $3, idx.next_index, now(), $4::jsonb, $5::jsonb FROM idx
+     RETURNING id, chat_session_id, message, role, message_index, citations, error, created_at, packets, files`,
     [
       chatSessionId,
       message,
       role,
       packets && packets.length > 0 ? JSON.stringify(packets) : null,
+      files && files.length > 0 ? JSON.stringify(files) : null,
     ],
   );
   if (!row) {
@@ -270,7 +278,7 @@ export async function updateChatMessage(
 /** Messages of a session in conversation order. */
 export async function getChatMessages(chatSessionId: string): Promise<ChatMessage[]> {
   const res = await query<ChatMessageRow>(
-    `SELECT id, chat_session_id, message, role, message_index, citations, error, created_at, packets
+    `SELECT id, chat_session_id, message, role, message_index, citations, error, created_at, packets, files
      FROM chat_message
      WHERE chat_session_id = $1
      ORDER BY message_index ASC`,
