@@ -157,23 +157,34 @@ export async function generateAndSaveVideo(
       options.onPhase?.("rendering");
       let videoUrl: string | null = null;
       let blips = 0;
+      const pollDeadline = Date.now() + 210_000;
       for (;;) {
-        try {
-          const batch = await vibesPollBatch(batchId);
-          blips = 0;
-          if (batch.hasError) {
-            throw new Error(batch.error || "Video generation failed");
-          }
-          if (batch.isComplete) {
-            videoUrl = batch.content?.find((item) => item.videoUrl)?.videoUrl ?? null;
-            break;
-          }
-        } catch (error) {
-          // A slow failure may have created the batch server-side: do not resubmit.
-          if (Date.now() - startedAt > 20_000) throw error;
-          if (++blips >= 4) throw error;
+        if (Date.now() > pollDeadline) {
+          throw new Error("Video generation timed out while waiting for rendering");
         }
-        await sleep(4_000);
+        const pollStartedAt = Date.now();
+        let batch: Awaited<ReturnType<typeof vibesPollBatch>>;
+        try {
+          batch = await vibesPollBatch(batchId);
+          blips = 0;
+        } catch (error) {
+          if (++blips >= 4) throw error;
+          const remainingMs = 5_000 - (Date.now() - pollStartedAt);
+          if (remainingMs > 0) await sleep(remainingMs);
+          continue;
+        }
+        if (batch.hasError) {
+          throw new Error(batch.error || "Video generation failed");
+        }
+        if (batch.isComplete) {
+          videoUrl = batch.content?.find((item) => item.videoUrl)?.videoUrl ?? null;
+          break;
+        }
+        options.onPhase?.("rendering");
+        // vibesPollBatch uses ?timeout=5 server-side long-poll; only sleep the
+        // remainder to maintain a clean 5s polling cadence without doubling waits.
+        const remainingMs = 5_000 - (Date.now() - pollStartedAt);
+        if (remainingMs > 0) await sleep(remainingMs);
       }
       if (!videoUrl) throw new Error("Video generation failed: no video URL in the batch");
 

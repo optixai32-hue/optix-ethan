@@ -2,6 +2,10 @@ import { SERVER_SIDE_ONLY__AUTH_COOKIE_NAME } from "@/lib/constants";
 import { INTERNAL_URL } from "@/lib/constants";
 import { NextRequest, NextResponse } from "next/server";
 
+// Allow long-running streaming turns (video generation takes ~55-80s end-to-end).
+export const maxDuration = 300;
+export const dynamic = "force-dynamic";
+
 /*
  * Backend surface — dual mode:
  *

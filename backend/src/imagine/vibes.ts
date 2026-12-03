@@ -97,35 +97,65 @@ export async function vibesUploadImage(input: {
   contentType?: string;
 }): Promise<{ mediaEntId: string; imageUrl: string }> {
   const filename = input.filename || "input.png";
+  const contentType = input.contentType || "image/png";
+
+  // 1. Multipart form upload to /api/vibes/upload/media
   const form = new FormData();
   form.append(
     "file",
-    new File([new Uint8Array(input.bytes)], filename, {
-      type: input.contentType || "image/png",
-    }),
+    new File([new Uint8Array(input.bytes)], filename, { type: contentType }),
   );
   form.append("filename", filename);
   form.append("project_id", VIBES_PROJECT_ID);
 
-  const res = await fetch(`${VIBES_API_BASE}/api/vibes/upload/media`, {
+  const multipartRes = await fetch(`${VIBES_API_BASE}/api/vibes/upload/media`, {
     method: "POST",
     headers: vibesHeaders(false),
     body: form,
     signal: AbortSignal.timeout(60_000),
   });
-  const text = await res.text();
-  let data: any = null;
+  const multipartText = await multipartRes.text();
+  let multipartData: any = null;
   try {
-    data = text ? JSON.parse(text) : null;
+    multipartData = multipartText ? JSON.parse(multipartText) : null;
   } catch {
-    data = null;
+    multipartData = null;
   }
-  if (!res.ok || !data?.mediaEntId) {
-    throw new Error(
-      `Vibes image upload failed (HTTP ${res.status}): ${data?.error || text.slice(0, 300)}`,
-    );
+  if (multipartRes.ok && multipartData?.mediaEntId) {
+    return {
+      mediaEntId: multipartData.mediaEntId,
+      imageUrl: multipartData.imageUrl ?? "",
+    };
   }
-  return { mediaEntId: data.mediaEntId, imageUrl: data.imageUrl ?? "" };
+
+  // 2. Fallback: JSON base64 upload (used by newer Vibes client builds).
+  const dataUri = `data:${contentType};base64,${input.bytes.toString("base64")}`;
+  for (const path of ["/api/vibes/upload/media", "/api/vibes/upload/image"]) {
+    const jsonRes = await fetch(`${VIBES_API_BASE}${path}`, {
+      method: "POST",
+      headers: vibesHeaders(true),
+      body: JSON.stringify({
+        image_base64: dataUri,
+        filename,
+        project_id: VIBES_PROJECT_ID,
+      }),
+      signal: AbortSignal.timeout(60_000),
+    });
+    const text = await jsonRes.text();
+    let data: any = null;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch {
+      data = null;
+    }
+    if (jsonRes.ok && data?.mediaEntId) {
+      return { mediaEntId: data.mediaEntId, imageUrl: data.imageUrl ?? "" };
+    }
+  }
+
+  throw new Error(
+    `Vibes image upload failed (HTTP ${multipartRes.status}): ${multipartData?.error || multipartText.slice(0, 200)}`,
+  );
 }
 
 /** IMAGE→VIDEO (animate). */
