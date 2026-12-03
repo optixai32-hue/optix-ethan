@@ -99,7 +99,15 @@ async function sourceFromStoredUrl(
   if (!match?.[1]) return null;
   const key = decodeURIComponent(match[1].replace(/\/content$/, ""));
   // 1. Try local file store / Supabase Storage directly.
-  let bytes = await getFile(key);
+  let bytes: Uint8Array | null = null;
+  try {
+    bytes = await getFile(key);
+  } catch (err) {
+    logger.warning("sourceFromStoredUrl: getFile failed", {
+      key,
+      error: String(err),
+    });
+  }
   // 2. Fallback: fetch via the public /api/chat/file/<key> HTTP route.
   //    This handles the case where the local disk is ephemeral (Vercel) and
   //    Supabase Storage is not configured for file storage.

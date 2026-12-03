@@ -152,8 +152,24 @@ export async function getFile(key: string): Promise<Uint8Array | null> {
       signal: AbortSignal.timeout(60_000),
     });
     if (res.status === 404) return null;
+    if (res.status === 400) {
+      const body = await res.text().catch(() => "");
+      if (
+        /not_found|Object not found|Bucket not found|"statusCode"\s*:\s*"404"/i.test(
+          body,
+        )
+      ) {
+        return null;
+      }
+      throw new Error(
+        `Supabase Storage read failed (HTTP ${res.status}) for ${key}${body ? `: ${body.slice(0, 200)}` : ""}`,
+      );
+    }
     if (!res.ok) {
-      throw new Error(`Supabase Storage read failed (HTTP ${res.status}) for ${key}`);
+      const body = await res.text().catch(() => "");
+      throw new Error(
+        `Supabase Storage read failed (HTTP ${res.status}) for ${key}${body ? `: ${body.slice(0, 200)}` : ""}`,
+      );
     }
     return new Uint8Array(await res.arrayBuffer());
   }

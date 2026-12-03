@@ -18,8 +18,9 @@ import {
   generateAndSaveImage,
   resolveImageSources,
 } from "../../image-generation";
+import type { NelthaiImageSource } from "../../imagine/nelthai";
 import { getChatMessages } from "../../chat/persistence";
-import { imageFilesFromPackets } from "../../chat/history_visuals";
+import { imageFilesFromPackets, type VisualFileRef } from "../../chat/history_visuals";
 import { getLogger } from "../../utils/logger";
 
 const logger = getLogger("tools.image_gen");
@@ -61,63 +62,79 @@ function cleanReferenceFileIds(raw: unknown): string[] {
   return cleaned;
 }
 
+async function loadSessionImages(chatSessionId?: string): Promise<VisualFileRef[]> {
+  if (!chatSessionId) return [];
+  const files: VisualFileRef[] = [];
+  try {
+    const rows = await getChatMessages(chatSessionId);
+    for (const row of rows) {
+      if (row.role !== "assistant") continue;
+      files.push(...imageFilesFromPackets(row.packets));
+    }
+  } catch (err) {
+    logger.debug("session image lookup failed", { error: String(err) });
+  }
+  return files;
+}
+
 /**
  * Resolve reference image file_ids into NelthaiImageSource[].
- * Checks direct URLs/paths first, then `/api/chat/file/<file_id>` (file store),
- * and falls back to persisted `image_generation_final` URLs in the session
- * (needed on ephemeral serverless storage when only the CDN URL survives).
+ * Supports direct URLs/paths, stored `/api/chat/file/<file_id>` keys (including
+ * extensionless UUIDs matched against `<uuid>.<ext>` in the session), and
+ * persisted `image_generation_final` CDN URLs as fallback.
  */
 async function resolveReferenceSources(
   fileIds: string[],
   chatSessionId?: string,
-) {
-  if (fileIds.length === 0) return [];
+): Promise<{
+  sources: NelthaiImageSource[];
+  sessionFileIds: string[];
+}> {
+  const sessionImages = await loadSessionImages(chatSessionId);
+  const sessionFileIds = sessionImages
+    .map((f) => f.id)
+    .filter((id): id is string => typeof id === "string" && id.length > 0);
 
-  let sessionUrlById: Map<string, string> | null = null;
-  const lookupSessionUrl = async (fileId: string): Promise<string | null> => {
-    if (!chatSessionId) return null;
-    if (!sessionUrlById) {
-      sessionUrlById = new Map<string, string>();
-      try {
-        const rows = await getChatMessages(chatSessionId);
-        for (const row of rows) {
-          if (row.role !== "assistant") continue;
-          for (const file of imageFilesFromPackets(row.packets)) {
-            if (file.id && file.url) {
-              sessionUrlById.set(file.id, file.url);
-            }
-          }
-        }
-      } catch (err) {
-        logger.debug("session image lookup failed", { error: String(err) });
-      }
-    }
-    return sessionUrlById.get(fileId) ?? null;
-  };
+  if (fileIds.length === 0) {
+    return { sources: [], sessionFileIds };
+  }
 
-  const refs: string[] = [];
+  const findSessionFile = (fileId: string): VisualFileRef | undefined =>
+    sessionImages.find(
+      (f) => f.id === fileId || (f.id ? f.id.startsWith(`${fileId}.`) : false),
+    );
+
+  const sources: NelthaiImageSource[] = [];
   for (const fileId of fileIds) {
     if (
       /^https?:\/\//i.test(fileId) ||
       /^data:image\//i.test(fileId) ||
       fileId.startsWith("/")
     ) {
-      refs.push(fileId);
+      const resolved = await resolveImageSources([fileId]);
+      sources.push(...resolved);
       continue;
     }
-    const storedPath = `/api/chat/file/${encodeURIComponent(fileId)}`;
-    const resolvedFromStore = await resolveImageSources([storedPath]);
-    if (resolvedFromStore.length > 0) {
-      refs.push(storedPath);
-      continue;
+
+    const matched = findSessionFile(fileId);
+    const candidateKeys = matched?.id && matched.id !== fileId
+      ? [matched.id, fileId]
+      : [fileId];
+
+    let resolvedForId: NelthaiImageSource[] = [];
+    for (const key of candidateKeys) {
+      const storedPath = `/api/chat/file/${encodeURIComponent(key)}`;
+      resolvedForId = await resolveImageSources([storedPath]);
+      if (resolvedForId.length > 0) break;
     }
-    const sessionUrl = await lookupSessionUrl(fileId);
-    if (sessionUrl) {
-      refs.push(sessionUrl);
+
+    if (resolvedForId.length === 0 && matched?.url) {
+      resolvedForId = await resolveImageSources([matched.url]);
     }
+    sources.push(...resolvedForId);
   }
 
-  return resolveImageSources(refs);
+  return { sources, sessionFileIds };
 }
 
 export const imageGenTool: Tool = {
@@ -159,6 +176,24 @@ export const imageGenTool: Tool = {
     const shape = normalizeShape(input.shape);
     const referenceFileIds = cleanReferenceFileIds(input.reference_image_file_ids);
 
+    const { sources: sourceImages, sessionFileIds } =
+      await resolveReferenceSources(referenceFileIds, ctx.chatSessionId);
+
+    if (referenceFileIds.length > 0 && sourceImages.length === 0) {
+      if (sessionFileIds.length > 0) {
+        return {
+          content:
+            `Reference image file_id(s) ${JSON.stringify(referenceFileIds)} could not be found. ` +
+            `Available file_ids in this conversation: ${JSON.stringify(sessionFileIds)}. ` +
+            "Retry with a valid file_id from this list to edit an existing image, or omit `reference_image_file_ids` for a fresh generation.",
+        };
+      }
+      logger.warning(
+        "ignoring unknown reference_image_file_ids on fresh generation",
+        { referenceFileIds },
+      );
+    }
+
     try {
       ctx.emit?.("image_generation_start", "{}");
     } catch (err) {
@@ -166,10 +201,6 @@ export const imageGenTool: Tool = {
     }
 
     try {
-      const sourceImages = await resolveReferenceSources(
-        referenceFileIds,
-        ctx.chatSessionId,
-      );
       logger.info("generate_image tool run", {
         prompt: prompt.slice(0, 120),
         shape,
