@@ -257,20 +257,26 @@ export async function appendChatMessage(
   return normalizeMessage(row);
 }
 
-/** Attach citations / error to a saved message (port of update_chat_message). */
+/** Attach citations / error / packets to a saved message (port of update_chat_message). */
 export async function updateChatMessage(
   messageId: number,
-  patch: { citations?: Citation[] | Record<string, string>; error?: string },
+  patch: {
+    citations?: Citation[] | Record<string, string>;
+    error?: string;
+    packets?: unknown[];
+  },
 ): Promise<void> {
   await query(
     `UPDATE chat_message SET
        citations = COALESCE($2::jsonb, citations),
-       error = COALESCE($3, error)
+       error = COALESCE($3, error),
+       packets = COALESCE($4::jsonb, packets)
      WHERE id = $1`,
     [
       messageId,
       patch.citations !== undefined ? JSON.stringify(patch.citations) : null,
       patch.error ?? null,
+      patch.packets !== undefined ? JSON.stringify(patch.packets) : null,
     ],
   );
 }

@@ -261,6 +261,13 @@ export function packetToFrameJson(packet: Packet): string | null {
         obj: {
           type: "video_generation_heartbeat",
           phase: (obj?.phase as string | undefined) || packet.message || "",
+          ...(typeof obj?.aspect_ratio === "string"
+            ? { aspect_ratio: obj.aspect_ratio }
+            : {}),
+          ...(typeof obj?.batch_id === "string"
+            ? { batch_id: obj.batch_id }
+            : {}),
+          ...(obj?.handoff === true ? { handoff: true } : {}),
         },
       });
     case "video_generation_final":

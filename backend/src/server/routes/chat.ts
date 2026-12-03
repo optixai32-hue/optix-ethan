@@ -38,6 +38,7 @@ import {
   UnsupportedFeatureError,
 } from "../../utils/errors";
 import { processMessage, packetToFrameJson } from "../../chat/process_message";
+import { pollVibesVideoOnce } from "../../video-generation";
 import { getFile } from "../../storage/file_store";
 import type { Packet } from "../../chat/models";
 import {
@@ -48,6 +49,7 @@ import {
   getChatSession,
   getFallbackChatSessionName,
   listChatSessions,
+  updateChatMessage,
 } from "../../chat/persistence";
 import { getDefaultPersona, getPersona } from "../../agents/personas";
 import { registerBuiltInTools } from "../../tools/built_in_tools";
@@ -189,7 +191,7 @@ export const chatRoutes = new Hono();
 // GET /chat/get-user-chat-sessions — port of chat_backend.py get_user_chat_sessions
 // returning ChatSessionsResponse {sessions: [ChatSessionDetails], has_more}
 // (server/query_and_chat/models.py:441, ChatSessionDetails :415).
-/** Serve a generated image/video stored by the in-chat media flow. */
+/** Serve a generated image/video stored by the in-chat media flow (with byte-range support for video). */
 chatRoutes.get("/file/:id", async (c) => {
   const key = c.req.param("id");
   const bytes = await getFile(key);
@@ -203,15 +205,118 @@ chatRoutes.get("/file/:id", async (c) => {
         : key.endsWith(".gif")
           ? "image/gif"
           : "image/png";
+  const total = bytes.byteLength;
+  const rangeHeader = c.req.header("range");
+  if (rangeHeader) {
+    const match = /^bytes=(\d*)-(\d*)$/i.exec(rangeHeader.trim());
+    if (match) {
+      const start = match[1] ? Number(match[1]) : 0;
+      const end = match[2] ? Math.min(Number(match[2]), total - 1) : total - 1;
+      if (Number.isFinite(start) && Number.isFinite(end) && start >= 0 && start <= end && start < total) {
+        const slice = bytes.subarray(start, end + 1);
+        return new Response(slice, {
+          status: 206,
+          headers: {
+            "content-type": contentType,
+            "content-length": String(slice.byteLength),
+            "content-range": `bytes ${start}-${end}/${total}`,
+            "accept-ranges": "bytes",
+            "cache-control": "no-cache, no-store, must-revalidate",
+          },
+        });
+      }
+      return new Response(null, {
+        status: 416,
+        headers: { "content-range": `bytes */${total}` },
+      });
+    }
+  }
   return new Response(bytes, {
     status: 200,
     headers: {
       "content-type": contentType,
+      "content-length": String(total),
+      "accept-ranges": "bytes",
       "cache-control": "no-cache, no-store, must-revalidate",
       "pragma": "no-cache",
       "expires": "0",
     },
   });
+});
+
+/** Poll a pending Vibes video batch once; persists final packet if chat_session_id is given. */
+chatRoutes.get("/video-status/:batchId", async (c) => {
+  const auth = await getAuthContext(c);
+  const batchId = c.req.param("batchId")?.trim();
+  if (!batchId) {
+    return c.json({ status: "error", error: "Missing batchId" }, 400);
+  }
+  const chatSessionId = c.req.query("chat_session_id")?.trim() || undefined;
+  try {
+    const result = await pollVibesVideoOnce(
+      batchId,
+      chatSessionId ? { chat_id: chatSessionId } : {},
+    );
+    if (result.status === "rendering") {
+      return c.json({ status: "rendering" });
+    }
+    const video = {
+      file_id: result.file.id,
+      url: result.file.url,
+      title: result.file.name,
+    };
+    if (chatSessionId) {
+      try {
+        await getChatSession(chatSessionId, auth.user.id);
+        const rows = await getChatMessages(chatSessionId);
+        for (let i = rows.length - 1; i >= 0; i -= 1) {
+          const row = rows[i]!;
+          if (row.role !== "assistant" || !Array.isArray(row.packets)) continue;
+          const packets = row.packets as Packet[];
+          const startPkt = packets.find(
+            (p) =>
+              p.type === "video_generation_start" &&
+              !packets.some(
+                (other) =>
+                  other.type === "video_generation_final" &&
+                  other.ind === p.ind &&
+                  (other.tab ?? 0) === (p.tab ?? 0),
+              ),
+          );
+          if (!startPkt) continue;
+          const maxSeq = packets.reduce((m, p) => Math.max(m, p.seq ?? 0), 0);
+          const finalPkt: Packet = {
+            seq: maxSeq + 1,
+            ind: startPkt.ind,
+            tab: startPkt.tab ?? 0,
+            ...(startPkt.subTurn !== undefined ? { subTurn: startPkt.subTurn } : {}),
+            type: "video_generation_final",
+            packet: JSON.stringify({ videos: [video] }),
+            message: "",
+          };
+          await updateChatMessage(row.id, { packets: [...packets, finalPkt] });
+          break;
+        }
+      } catch (persistErr) {
+        logger.warning("failed to persist completed handoff video packet", {
+          error: String(persistErr),
+          chatSessionId,
+          batchId,
+        });
+      }
+    }
+    return c.json({ status: "completed", video });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    const isTransient =
+      /timeout|timed out|abort|ECONN|ENOTFOUND|ETIMEDOUT|fetch failed|HTTP 5\d\d/i.test(
+        msg,
+      );
+    return c.json(
+      { status: isTransient ? "transient_error" : "error", error: msg },
+      isTransient ? 502 : 200,
+    );
+  }
 });
 
 chatRoutes.get("/get-user-chat-sessions", async (c) => {

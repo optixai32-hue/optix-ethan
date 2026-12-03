@@ -1473,6 +1473,25 @@ export default function useChatController({
         // could get stranded in local state.
         flushPendingUpdates();
 
+        // If the stream ended cleanly on the transport without emitting a STOP
+        // packet (e.g. proxy or serverless timeout), synthesize STOP so tool
+        // renderers (like VideoToolRenderer) exit spinner state or resume polling.
+        if (
+          !isMultiModel &&
+          !stack.error &&
+          packets.length > 0 &&
+          !packets.some((p) => p.obj?.type === "stop")
+        ) {
+          packets.push({
+            placement: { turn_index: 0, tab_index: 0, model_index: 0 },
+            obj: { type: "stop" },
+          } as Packet);
+          packetsVersion++;
+          singleModelDirty = true;
+          pendingFlush = true;
+          flushPendingUpdates();
+        }
+
         // Surface FIFO errors (e.g. 429 before any packets arrive) so the
         // catch block replaces the thinking placeholder with an error message.
         if (stack.error) {

@@ -180,6 +180,9 @@ export interface VideoGenerationToolStart extends BaseObj {
 export interface VideoGenerationHeartbeat extends BaseObj {
   type: "video_generation_heartbeat";
   phase?: string;
+  aspect_ratio?: string;
+  batch_id?: string;
+  handoff?: boolean;
 }
 
 export interface GeneratedVideo {

@@ -23,6 +23,7 @@ export interface GenerateVideoOptions {
   resolution?: VibesResolution;
   sourceImage?: VideoSourceImage;
   onPhase?: (phase: VideoPhase) => void;
+  onBatchId?: (batchId: string) => void;
   onRetry?: (attempt: number, total: number) => void;
 }
 
@@ -33,6 +34,22 @@ export interface SavedVideoFile {
   type: "video";
   content_type: string;
   size: number;
+}
+
+/**
+ * Thrown when the Vibes batch was created and is still actively rendering
+ * past the server-side streaming budget, allowing the UI to continue polling
+ * `/api/chat/video-status/:batchId` seamlessly instead of failing prematurely.
+ */
+export class VideoRenderPendingError extends Error {
+  readonly batchId: string;
+  readonly polls: number;
+  constructor(batchId: string, polls: number) {
+    super(`Video rendering is still in progress (batch ${batchId})`);
+    this.name = "VideoRenderPendingError";
+    this.batchId = batchId;
+    this.polls = polls;
+  }
 }
 
 /** Deterministic format detection from the user's phrasing. */
@@ -116,20 +133,79 @@ export async function videoSourceFrom(
   return undefined;
 }
 
-/** Submit → poll → download → persist, with up to three safe retries. */
+function batchErrorMessage(batch: Awaited<ReturnType<typeof vibesPollBatch>>): string | null {
+  if (batch.hasError) {
+    return batch.error || batch.content?.find((item) => item.error)?.error || "Video generation failed";
+  }
+  const itemErr = batch.content?.find((item) => item.error)?.error;
+  return itemErr || null;
+}
+
+function batchReadyVideoUrl(batch: Awaited<ReturnType<typeof vibesPollBatch>>): string | null {
+  return batch.content?.find((item) => typeof item.videoUrl === "string" && item.videoUrl.length > 0)?.videoUrl ?? null;
+}
+
+async function saveVibesVideoUrl(
+  videoUrl: string,
+  metadata: Record<string, unknown> = {},
+): Promise<SavedVideoFile> {
+  const video = await downloadVibesVideo(videoUrl);
+  const id = randomUUID();
+  const key = `${id}.mp4`;
+  const name = `generated-video-${Date.now()}.mp4`;
+  await putFile(key, video.bytes);
+  void metadata;
+  return {
+    id: key,
+    url: `/api/chat/file/${key}`,
+    name,
+    type: "video",
+    content_type: "video/mp4",
+    size: video.bytes.length,
+  };
+}
+
+/**
+ * Poll a Vibes batch once and persist the resulting `.mp4` if complete.
+ * Returns `{ status: "completed", file }` when ready, or `{ status: "rendering" }`.
+ */
+export async function pollVibesVideoOnce(
+  batchId: string,
+  metadata: Record<string, unknown> = {},
+): Promise<{ status: "rendering" } | { status: "completed"; file: SavedVideoFile }> {
+  const batch = await vibesPollBatch(batchId);
+  const errMsg = batchErrorMessage(batch);
+  if (errMsg) {
+    throw new Error(errMsg);
+  }
+  const readyUrl = batchReadyVideoUrl(batch);
+  if (batch.isComplete || readyUrl) {
+    if (!readyUrl) {
+      throw new Error("Video generation failed: no video URL in the batch");
+    }
+    const file = await saveVibesVideoUrl(readyUrl, metadata);
+    return { status: "completed", file };
+  }
+  return { status: "rendering" };
+}
+
+/** Submit → poll → download → persist, with safe retries and soft handoff before serverless cutoff. */
 export async function generateAndSaveVideo(
   prompt: string,
   metadata: Record<string, unknown> = {},
   options: GenerateVideoOptions = {},
 ): Promise<SavedVideoFile> {
   const attempts = 3;
+  const runStartedAt = Date.now();
+  // Keep total tool wait safely inside Vercel's 300s maxDuration so the SSE
+  // stream and LLM wrap-up never collide with a hard serverless kill.
+  const serverDeadline = runStartedAt + 235_000;
   let lastError: unknown = null;
 
   for (let attempt = 0; attempt < attempts; attempt++) {
-    const startedAt = Date.now();
+    let batchId: string | null = null;
     try {
       options.onPhase?.("sending");
-      let batchId: string;
       if (options.sourceImage) {
         const uploaded = await vibesUploadImage({
           bytes: options.sourceImage.bytes,
@@ -154,30 +230,35 @@ export async function generateAndSaveVideo(
         batchId = result.batchId;
       }
 
+      options.onBatchId?.(batchId);
       options.onPhase?.("rendering");
+
       let videoUrl: string | null = null;
       let blips = 0;
-      const pollDeadline = Date.now() + 210_000;
+      let pollCount = 0;
       for (;;) {
-        if (Date.now() > pollDeadline) {
-          throw new Error("Video generation timed out while waiting for rendering");
+        if (Date.now() > serverDeadline) {
+          throw new VideoRenderPendingError(batchId, pollCount);
         }
         const pollStartedAt = Date.now();
         let batch: Awaited<ReturnType<typeof vibesPollBatch>>;
         try {
           batch = await vibesPollBatch(batchId);
           blips = 0;
+          pollCount += 1;
         } catch (error) {
-          if (++blips >= 4) throw error;
+          if (++blips >= 6) throw error;
           const remainingMs = 5_000 - (Date.now() - pollStartedAt);
           if (remainingMs > 0) await sleep(remainingMs);
           continue;
         }
-        if (batch.hasError) {
-          throw new Error(batch.error || "Video generation failed");
+        const errMsg = batchErrorMessage(batch);
+        if (errMsg) {
+          throw new Error(errMsg);
         }
-        if (batch.isComplete) {
-          videoUrl = batch.content?.find((item) => item.videoUrl)?.videoUrl ?? null;
+        const readyUrl = batchReadyVideoUrl(batch);
+        if (batch.isComplete || readyUrl) {
+          videoUrl = readyUrl;
           break;
         }
         options.onPhase?.("rendering");
@@ -189,24 +270,13 @@ export async function generateAndSaveVideo(
       if (!videoUrl) throw new Error("Video generation failed: no video URL in the batch");
 
       options.onPhase?.("finalizing");
-      const video = await downloadVibesVideo(videoUrl);
-      const id = randomUUID();
-      const key = `${id}.mp4`;
-      const name = `generated-video-${Date.now()}.mp4`;
-      await putFile(key, video.bytes);
-      void metadata;
-      return {
-        id: key,
-        url: `/api/chat/file/${key}`,
-        name,
-        type: "video",
-        content_type: "video/mp4",
-        size: video.bytes.length,
-      };
+      return await saveVibesVideoUrl(videoUrl, metadata);
     } catch (error) {
+      if (error instanceof VideoRenderPendingError) throw error;
       lastError = error;
-      // A failure WITHOUT a batch id left no server job; a slow failure may have.
-      if (Date.now() - startedAt > 20_000) break;
+      // Once a batch exists server-side, never re-submit a duplicate job; and
+      // stop retrying submit failures if we've burned > 90s of the turn budget.
+      if (batchId || Date.now() - runStartedAt > 90_000) break;
     }
     if (attempt < attempts - 1) options.onRetry?.(attempt + 1, attempts);
   }

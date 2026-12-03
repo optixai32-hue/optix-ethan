@@ -26,11 +26,22 @@ function vibesHeaders(json = true): Record<string, string> {
 export type VibesAspectRatio = "1:1" | "16:9" | "9:16";
 export type VibesResolution = "480p" | "720p";
 
+export interface VibesBatchItem {
+  id?: string;
+  isLoading?: boolean;
+  videoUrl?: string | null;
+  imageUrl?: string | null;
+  thumbnailUrl?: string | null;
+  error?: string | null;
+}
+
 export interface VibesBatch {
+  id?: string;
   isComplete: boolean;
   hasError: boolean;
-  error?: string;
-  content?: Array<{ videoUrl?: string }>;
+  needsPolling?: boolean;
+  error?: string | null;
+  content?: VibesBatchItem[];
 }
 
 function normalizeVibesAspectRatio(ratio: VibesAspectRatio | undefined): string {

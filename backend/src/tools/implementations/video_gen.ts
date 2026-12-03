@@ -15,6 +15,7 @@ import type { Tool, ToolContext, ToolResponse } from "../interface";
 import {
   detectVideoFormat,
   generateAndSaveVideo,
+  VideoRenderPendingError,
   videoSourceFrom,
 } from "../../video-generation";
 import type { VibesAspectRatio, VibesResolution } from "../../imagine/vibes";
@@ -150,43 +151,52 @@ export const videoGenTool: Tool = {
     }
 
     try {
+      const mode = sourceImage ? "image-to-video" : "text-to-video";
+      const ratioTag = sourceImage ? undefined : aspectRatio;
+      let currentBatchId: string | undefined;
+
       logger.info("generate_video tool run", {
         prompt: prompt.slice(0, 120),
-        mode: sourceImage ? "image-to-video" : "text-to-video",
-        aspectRatio: sourceImage ? "source" : aspectRatio,
+        mode,
+        aspectRatio: ratioTag ?? "source",
         resolution,
         referenceFileIds,
       });
+
+      const emitHeartbeat = (
+        phase: string,
+        extra: Record<string, unknown> = {},
+      ) => {
+        try {
+          ctx.emit?.(
+            "video_generation_heartbeat",
+            JSON.stringify({
+              phase,
+              ...(ratioTag ? { aspect_ratio: ratioTag } : {}),
+              ...(currentBatchId ? { batch_id: currentBatchId } : {}),
+              ...extra,
+            }),
+          );
+        } catch {
+          // ignore emit errors during heartbeat
+        }
+      };
 
       const mediaFile = await generateAndSaveVideo(
         prompt,
         ctx.chatSessionId ? { chat_id: ctx.chatSessionId } : {},
         {
-          aspectRatio: sourceImage ? undefined : aspectRatio,
+          aspectRatio: ratioTag,
           resolution,
           sourceImage,
+          onBatchId: (batchId) => {
+            currentBatchId = batchId;
+          },
           onPhase: (phase) => {
-            try {
-              const label = !sourceImage && phase === "sending"
-                ? `${aspectRatio} · ${phase}`
-                : phase;
-              ctx.emit?.(
-                "video_generation_heartbeat",
-                JSON.stringify({ phase: label }),
-              );
-            } catch {
-              // ignore emit errors during heartbeat
-            }
+            emitHeartbeat(phase);
           },
           onRetry: (attempt, total) => {
-            try {
-              ctx.emit?.(
-                "video_generation_heartbeat",
-                JSON.stringify({ phase: `retry ${attempt}/${total}` }),
-              );
-            } catch {
-              // ignore emit errors during retry heartbeat
-            }
+            emitHeartbeat(`retry ${attempt}/${total}`);
           },
         },
       );
@@ -214,8 +224,8 @@ export const videoGenTool: Tool = {
             {
               file_id: mediaFile.id,
               title: mediaFile.name,
-              mode: sourceImage ? "image-to-video" : "text-to-video",
-              aspect_ratio: sourceImage ? "source" : aspectRatio,
+              mode,
+              aspect_ratio: ratioTag ?? "source",
               resolution,
             },
           ],
@@ -224,6 +234,33 @@ export const videoGenTool: Tool = {
         }),
       };
     } catch (err) {
+      if (err instanceof VideoRenderPendingError) {
+        logger.info("video generation handed off to client polling", {
+          batchId: err.batchId,
+          polls: err.polls,
+        });
+        try {
+          ctx.emit?.(
+            "video_generation_heartbeat",
+            JSON.stringify({
+              phase: "rendering",
+              ...(sourceImage ? {} : { aspect_ratio: aspectRatio }),
+              batch_id: err.batchId,
+              handoff: true,
+            }),
+          );
+        } catch {
+          // ignore emit errors
+        }
+        return {
+          content: JSON.stringify({
+            status: "rendering",
+            batch_id: err.batchId,
+            instruction:
+              "The video is still rendering on the video service and the viewer is automatically polling for completion. Briefly let the user know in their language that the video is still rendering and will appear automatically once ready.",
+          }),
+        };
+      }
       const errorMessage = err instanceof Error ? err.message : String(err);
       logger.warning("video generation failed", { error: errorMessage });
       try {
