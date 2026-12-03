@@ -77,6 +77,8 @@ export interface AiImageCardProps {
   /** True as soon as the real media arrives — ends the wait and freezes the timer. */
   imageDone: boolean;
   imageSrc?: string;
+  /** Optional fallback URL (e.g. /api/chat/file/<id>) if the primary CDN URL fails. */
+  fallbackSrc?: string;
   imageAlt?: string;
   label: string;
   doneLabel: string;
@@ -165,6 +167,7 @@ function startGrid(canvas: HTMLCanvasElement): () => void {
 export default function AiImageCard({
   imageDone,
   imageSrc,
+  fallbackSrc,
   imageAlt = "AI generated image",
   label,
   doneLabel,
@@ -175,36 +178,36 @@ export default function AiImageCard({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const mediaRef = useRef<HTMLImageElement | HTMLVideoElement>(null);
   const [seconds, setSeconds] = useState(0);
-  const [done, setDone] = useState(false);
+  const [activeSrc, setActiveSrc] = useState<string | undefined>(imageSrc);
+  const [mediaLoaded, setMediaLoaded] = useState(false);
   const [natural, setNatural] = useState<{ width: number; height: number } | null>(null);
   const [instant, setInstant] = useState(false);
-  // Force remount of the image element whenever the source URL changes, so the
-  // browser can never serve a stale cached image from a previous generation.
-  const prevSrcRef = useRef<string | null>(null);
-  const [srcKey, setSrcKey] = useState(0);
-  if (imageSrc && imageSrc !== prevSrcRef.current) {
-    prevSrcRef.current = imageSrc;
-    setSrcKey((k) => k + 1);
-  }
 
   ensureStyles();
 
-  // Controlled completion: the arrival of the file ends the wait.
+  // Sync stable media source when imageSrc changes (never mutate with Date.now(),
+  // otherwise every streaming token restarts the download and leaves the card blank).
   useEffect(() => {
-    if (imageDone) setDone(true);
-  }, [imageDone]);
+    setActiveSrc(imageSrc);
+    setMediaLoaded(false);
+    setNatural(null);
+  }, [imageSrc]);
 
-  // Timer, frozen at completion.
+  // Keep the shimmering grid visible until BOTH the server finished AND the
+  // browser finished downloading/decoding the media, preventing a white flash.
+  const done = imageDone && mediaLoaded;
+
+  // Timer freezes as soon as generation completes on the server.
   useEffect(() => {
-    if (done) return;
+    if (imageDone) return;
     const startedAt = Date.now();
     const id = window.setInterval(() => {
       setSeconds(Math.floor((Date.now() - startedAt) / 1000));
     }, 250);
     return () => window.clearInterval(id);
-  }, [done]);
+  }, [imageDone]);
 
-  // Pixel grid, stopped at completion.
+  // Pixel grid stays active until the media itself is decoded and ready to reveal.
   useEffect(() => {
     if (done || !canvasRef.current) return;
     return startGrid(canvasRef.current);
@@ -218,25 +221,33 @@ export default function AiImageCard({
     return () => query.removeEventListener("change", update);
   }, []);
 
-  // Ratio morphing: adopt the real media ratio (never upscaled, max 384/512
-  // for images, 420/512 for videos). Before metadata arrives, the placeholder
-  // follows the chosen ratio (9:16 tall, 1:1 square, 16:9 default).
+  // Measure natural dimensions & catch already-cached loads.
   useEffect(() => {
     const media = mediaRef.current;
-    if (!media) return;
+    if (!media || !activeSrc) return;
     const measure = () => {
       const width = media instanceof HTMLVideoElement ? media.videoWidth : media.naturalWidth;
       const height = media instanceof HTMLVideoElement ? media.videoHeight : media.naturalHeight;
-      if (width > 0 && height > 0) setNatural({ width, height });
+      if (width > 0 && height > 0) {
+        setNatural({ width, height });
+        setMediaLoaded(true);
+      }
     };
     media.addEventListener("load", measure);
+    media.addEventListener("loadeddata", measure);
     media.addEventListener("loadedmetadata", measure);
-    measure();
+    if (
+      (media instanceof HTMLImageElement && media.complete && media.naturalWidth > 0) ||
+      (media instanceof HTMLVideoElement && media.readyState >= 2)
+    ) {
+      measure();
+    }
     return () => {
       media.removeEventListener("load", measure);
+      media.removeEventListener("loadeddata", measure);
       media.removeEventListener("loadedmetadata", measure);
     };
-  }, [imageSrc, done, srcKey]);
+  }, [activeSrc]);
 
   // Autoplay the clip once revealed (controls stay available).
   useEffect(() => {
@@ -277,17 +288,51 @@ export default function AiImageCard({
         <canvas ref={canvasRef} aria-hidden />
       </div>
       <div className={`${prefix}-photo`}>
-        {video ? (
-          <video ref={mediaRef as RefObject<HTMLVideoElement>} src={imageSrc} aria-label={imageAlt} controls loop muted playsInline preload="metadata" />
-        ) : (
-          <img
-            key={srcKey}
-            ref={mediaRef as RefObject<HTMLImageElement>}
-            src={`${imageSrc}?t=${Date.now()}`}
-            alt={imageAlt}
-            data-image-url={imageSrc}
-          />
-        )}
+        {activeSrc ? (
+          video ? (
+            <video
+              key={activeSrc}
+              ref={mediaRef as RefObject<HTMLVideoElement>}
+              src={activeSrc}
+              aria-label={imageAlt}
+              controls
+              loop
+              muted
+              playsInline
+              preload="metadata"
+              onLoadedData={() => setMediaLoaded(true)}
+              onError={() => {
+                if (fallbackSrc && fallbackSrc !== activeSrc) {
+                  setActiveSrc(fallbackSrc);
+                } else {
+                  setMediaLoaded(true);
+                }
+              }}
+            />
+          ) : (
+            <img
+              key={activeSrc}
+              ref={mediaRef as RefObject<HTMLImageElement>}
+              src={activeSrc}
+              alt={imageAlt}
+              data-image-url={activeSrc}
+              onLoad={(e) => {
+                const img = e.currentTarget;
+                if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                  setNatural({ width: img.naturalWidth, height: img.naturalHeight });
+                }
+                setMediaLoaded(true);
+              }}
+              onError={() => {
+                if (fallbackSrc && fallbackSrc !== activeSrc) {
+                  setActiveSrc(fallbackSrc);
+                } else {
+                  setMediaLoaded(true);
+                }
+              }}
+            />
+          )
+        ) : null}
         <div className={`${prefix}-sweep`} aria-hidden>
           <div className={`${prefix}-sweep-bar`} />
         </div>

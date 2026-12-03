@@ -79,16 +79,6 @@ export const ImageToolRenderer: MessageRenderer<
           ? "Finalizing"
           : generatingLabel;
 
-  if (typeof window !== "undefined" && firstImage?.url) {
-    // eslint-disable-next-line no-console
-    console.log("[ImageToolRenderer] displaying image:", {
-      url: firstImage.url,
-      fileId: firstImage.file_id,
-      revisedPrompt: firstImage.revised_prompt,
-      imagesCount: images.length,
-    });
-  }
-
   if (renderType === RenderType.FULL && hasStart) {
     if (errorText && !firstImage) {
       return children([
@@ -113,9 +103,23 @@ export const ImageToolRenderer: MessageRenderer<
           <AiImageCard
             imageDone={!!firstImage}
             imageSrc={firstImage?.url}
+            fallbackSrc={
+              firstImage?.file_id
+                ? `/api/chat/file/${encodeURIComponent(firstImage.file_id)}`
+                : undefined
+            }
             imageAlt={firstImage?.revised_prompt || generatingLabel}
             label={liveLabel}
             doneLabel={doneLabel}
+            ratio={
+              firstImage?.shape === "portrait"
+                ? "9:16"
+                : firstImage?.shape === "landscape"
+                  ? "16:9"
+                  : firstImage?.shape === "square"
+                    ? "1:1"
+                    : null
+            }
           />
         ),
       },
