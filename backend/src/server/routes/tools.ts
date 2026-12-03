@@ -70,6 +70,11 @@ const FRONTEND_TOOL_IDENTITY: Record<string, FrontendToolIdentity> = {
     inCodeToolId: "ImageGenerationTool",
     displayName: "Image Generation",
   },
+  generate_video: {
+    name: "run_video_generation",
+    inCodeToolId: "VideoGenerationTool",
+    displayName: "Video Generation",
+  },
 };
 
 function frontendIdentity(internalName: string): FrontendToolIdentity {

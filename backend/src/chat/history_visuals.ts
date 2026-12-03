@@ -98,3 +98,30 @@ export function imageFilesFromPackets(packets: unknown): VisualFileRef[] {
   }
   return files;
 }
+
+/** Extract generated video references from a persisted assistant packet list. */
+export function videoFilesFromPackets(packets: unknown): VisualFileRef[] {
+  const files: VisualFileRef[] = [];
+  if (!Array.isArray(packets)) return files;
+  for (const packet of packets) {
+    try {
+      const outer = packet as { type?: string; packet?: string };
+      const raw = outer.packet;
+      const obj = raw ? JSON.parse(raw) : packet;
+      if ((outer.type ?? obj?.type) !== "video_generation_final") continue;
+      for (const video of obj.videos ?? []) {
+        if (video?.url || video?.file_id) {
+          files.push({
+            type: "video",
+            url: video.url,
+            id: video.file_id,
+            name: video.title,
+          });
+        }
+      }
+    } catch {
+      // Ignore malformed history packets.
+    }
+  }
+  return files;
+}

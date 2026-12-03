@@ -51,19 +51,43 @@ export const VideoToolRenderer: MessageRenderer<
     packets,
   );
 
+  const errorText = packets
+    .filter((packet) => packet.obj.type === PacketType.ERROR)
+    .map((packet) => {
+      const obj = packet.obj as { error?: string; detail?: string };
+      return obj.error || obj.detail || "";
+    })
+    .filter(Boolean)
+    .at(-1);
+
   useEffect(() => {
     if (isComplete || videos.length > 0) onComplete();
   }, [isComplete, videos.length, onComplete]);
 
   const status = useMemo(() => {
     if (videos.length > 0) return "Generated video";
+    if (errorText) return "Failed to generate video";
     const ratio = phase?.match(/\b(16:9|1:1|9:16)\b/)?.[1] ?? null;
     const ratioTag = ratio ? ` (${ratio})` : "";
     return `Generating video${ratioTag}${phase ? ` · ${phase}` : "…"}`;
-  }, [videos.length, phase]);
+  }, [videos.length, errorText, phase]);
 
   if (renderType === RenderType.FULL) {
     const video = videos[0];
+    if (errorText && !video) {
+      return children([
+        {
+          icon: SvgImage,
+          status,
+          supportsCollapsible: false,
+          content: (
+            <div className="w-60 max-w-full rounded-12 border border-status-error-02 bg-status-error-00 px-3 py-2 text-sm text-status-error-05 sm:w-72">
+              {errorText}
+            </div>
+          ),
+        },
+      ]);
+    }
     const ratio = phase?.match(/\b(16:9|1:1|9:16)\b/)?.[1] ?? null;
     return children([
       {
@@ -75,6 +99,11 @@ export const VideoToolRenderer: MessageRenderer<
             video
             imageDone={!!video}
             imageSrc={video?.url}
+            fallbackSrc={
+              video?.file_id
+                ? `/api/chat/file/${encodeURIComponent(video.file_id)}`
+                : undefined
+            }
             imageAlt={video?.title ?? "AI generated video"}
             label={status}
             doneLabel="Generated"

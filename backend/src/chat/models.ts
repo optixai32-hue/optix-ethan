@@ -43,6 +43,7 @@ export type PacketType =
   | "video_generation_start"
   | "video_generation_heartbeat"
   | "video_generation_final"
+  | "video_generation_error"
   | "tool_call_debug"
   | "tool_call_argument_delta"
   | "reasoning_start"

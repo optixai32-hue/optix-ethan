@@ -72,46 +72,12 @@ import {
   streamCanvasActionAnswer,
 } from "./canvas_actions";
 import { createArtifact, listArtifacts, updateArtifact } from "../craft/artifacts";
-import { decideAutoVideoGeneration } from "./auto-video";
 import {
-  hasImageFiles,
   imageFilesFromPackets,
-  previousVisualCandidates,
-  type VisualMessage,
+  videoFilesFromPackets,
 } from "./history_visuals";
-import {
-  resolveImageSources,
-} from "../image-generation";
-import {
-  detectVideoFormat,
-  generateAndSaveVideo,
-  videoSourceFrom,
-  type SavedVideoFile,
-} from "../video-generation";
 
 const logger = getLogger("chat.process_message");
-
-/** Most recent generated image URL in the session, used for edit/animate turns. */
-function lastImageUrlFrom(rows: Array<{ packets?: unknown }>): string | null {
-  for (let index = rows.length - 1; index >= 0; index--) {
-    const packets = rows[index]?.packets;
-    if (!Array.isArray(packets)) continue;
-    for (const packet of packets) {
-      try {
-        const outer = packet as { type?: string; packet?: string };
-        const raw = outer.packet;
-        const obj = raw ? JSON.parse(raw) : packet;
-        if ((outer.type ?? obj?.type) === "image_generation_final") {
-          const url = obj.images?.[0]?.url;
-          if (typeof url === "string" && url) return url;
-        }
-      } catch {
-        // Ignore malformed history packets.
-      }
-    }
-  }
-  return null;
-}
 
 /**
  * Tool-routing guidance appended to the persona system prompt whenever tools
@@ -130,12 +96,13 @@ You have access to tools that retrieve real information — use them instead of 
 - internal_search: searches ONLY the user's private/internal documents. Use it when the question may be answered by the user's own files, tickets, chats, or indexed internal content.
 - web_search: searches the public web. Use it for current events, news, public facts, prices, product versions, or ANY question the user's internal documents cannot answer.
 - generate_image: generates or edits an image. NEVER call this unless the user specifically asks to generate, create, draw, or edit/modify an image.
+- generate_video: generates a video from text (text-to-video) or animates an existing image (image-to-video). NEVER call this unless the user specifically asks to generate a video/clip/animation or animate an image.
 Routing rules:
 1. If the question concerns the user's internal/private content, call internal_search.
 2. If the question concerns public knowledge, current events, or anything time-sensitive, call web_search.
 3. If internal_search returns no relevant results, call web_search before answering.
 4. When in doubt, use both tools.
-5. For generate_image, call it ONLY when the user explicitly wants an image created or edited — never for code, SVGs, videos, or informational questions about images. When editing/modifying an existing image (the previously generated image, an earlier image mentioned by the user, or an image imported/attached by the user), pass its exact file_id in \`reference_image_file_ids\` and actually invoke the \`generate_image\` tool. NEVER print or mimic internal tags like \`[generated image ...]\`, \`[attached image ...]\`, or raw file_ids in your visible reply to the user — describe the image naturally in the user's language without markdown image links.`;
+5. For generate_image and generate_video, call them ONLY when the user explicitly wants an image or video created, edited, or animated — never for code, SVGs, or informational questions about images/videos. When editing an image or animating an image into a video (the previously generated image, an earlier image mentioned by the user, or an image imported/attached by the user), pass its exact file_id in \`reference_image_file_ids\` and invoke the tool. NEVER print or mimic internal tags like \`[generated image ...]\`, \`[attached image ...]\`, or raw file_ids in your visible reply to the user — describe the result naturally in the user's language without markdown media links.`;
 
 /**
  * Port contract: 8 agent iterations (Python: MAX_LLM_CYCLES = 30 in
@@ -300,6 +267,17 @@ export function packetToFrameJson(packet: Packet): string | null {
       return JSON.stringify({
         placement,
         obj: { type: "video_generation_final", videos: obj?.videos ?? [] },
+      });
+    case "video_generation_error":
+      return JSON.stringify({
+        placement,
+        obj: {
+          type: "error",
+          error:
+            (obj?.error as string | undefined) ||
+            packet.message ||
+            "Video generation failed",
+        },
       });
     case "reasoning_start":
       // ReasoningStart (streaming_models.py): thinking-phase opener — renders
@@ -579,167 +557,6 @@ export async function processMessage(
           const rows = await getChatMessages(session.id);
           const inMemory: LLMMessage[] = [];
 
-          // ---- Auto video generation in the CHAT (image generation is handled
-          // inside the agent loop by the generate_image tool with tool_choice=AUTO,
-          // mirroring web_search and original Onyx ImageGenerationTool). ----
-          const detectionHistory = [
-            ...rows.map((row) => ({ role: row.role, content: row.message })),
-            { role: "user", content: opts.message },
-          ];
-          // Rebuild the history map: generated files live in the packets.
-          const visualMap: Record<string, VisualMessage> = {};
-          for (const row of rows) {
-            visualMap[String(row.id)] = {
-              role: row.role,
-              parentId: null,
-              timestamp: row.created_at.getTime(),
-              message_index: row.message_index,
-              message: row.message,
-              files:
-                row.role === "assistant"
-                  ? imageFilesFromPackets(row.packets)
-                  : (row.files ?? [])
-                      .filter((f) => f.type === "image" && f.id)
-                      .map((f) => ({
-                        type: "image",
-                        id: f.id,
-                        url: `/api/chat/file/${encodeURIComponent(f.id)}`,
-                        name: f.name ?? undefined,
-                      })),
-            };
-          }
-          const visualCandidates = previousVisualCandidates(
-            visualMap,
-            String(userMessage.id),
-          );
-          const priorImage =
-            visualCandidates.find((message) => hasImageFiles(message))?.files ?? [];
-          const priorImageUrl = priorImage.find(
-            (file) => file.type === "image" && file.url,
-          )?.url ?? null;
-          const autoVideo = await decideAutoVideoGeneration(
-            detectionHistory,
-            !!priorImageUrl,
-          );
-
-          const emitMediaFinal = (
-            file: SavedVideoFile,
-            packets: Packet[],
-            content = "",
-          ) => {
-            push(
-              JSON.stringify({
-                chat_session_id: session.id,
-                message_id: "",
-                message_type: "assistant",
-                research_type: null,
-                parent_message: userMessage.id,
-                latest_child_message: null,
-                message: content,
-                rephrased_query: null,
-                context_docs: [],
-                time_sent: new Date().toISOString(),
-                overridden_model: "",
-                alternate_assistant_id: null,
-                citations: {},
-                files: [
-                  {
-                    type: file.type,
-                    url: file.url,
-                    name: file.name,
-                    content_type: file.content_type,
-                    size: file.size,
-                  },
-                ],
-                tool_call: null,
-                current_feedback: null,
-                processing_duration_seconds:
-                  Math.round(((Date.now() - turnStartedAt) / 1000) * 100) / 100,
-                sub_questions: [],
-                comments: null,
-                parentMessageId: null,
-                refined_answer_improvement: null,
-                is_agentic: false,
-                preferred_response_id: null,
-                model_display_name: "",
-                error: null,
-                packets,
-              }) + "\n",
-            );
-          };
-
-          if (autoVideo?.video) {
-            emitter.sendObject("video_generation_start", 0, {});
-            let mediaFile: SavedVideoFile | null = null;
-            const detected = detectVideoFormat(opts.message);
-            // SOURCE 2 — animate: the most recent assistant image in the
-            // history becomes the source (strict type:'image' filter).
-            const animateRefs =
-              autoVideo.animate || /anime|animer|animate/i.test(opts.message)
-                ? visualCandidates
-                    .filter((message) => message.role === "assistant")
-                    .flatMap((message) => message.files ?? [])
-                    .filter((file) => file.type === "image" && (file.url || file.id))
-                : [];
-            const sourceImage = await videoSourceFrom(
-              await resolveImageSources(animateRefs),
-            );
-            const aspectRatio = sourceImage
-              ? undefined
-              : detected.aspectExplicit
-                ? detected.aspectRatio
-                : (autoVideo.aspectRatio ?? detected.aspectRatio);
-            try {
-              mediaFile = await generateAndSaveVideo(
-                opts.message,
-                { chat_id: session.id },
-                {
-                  aspectRatio,
-                  resolution: detected.resolution,
-                  sourceImage: sourceImage ?? undefined,
-                  onPhase: (phase) =>
-                    void emitter.sendObject("video_generation_heartbeat", 0, { phase }),
-                  onRetry: (attempt, total) =>
-                    void emitter.sendObject("video_generation_heartbeat", 0, {
-                      phase: `retry ${attempt}/${total}`,
-                    }),
-                },
-              );
-              if (mediaFile) {
-                emitter.sendObject("video_generation_final", 0, {
-                  videos: [
-                    {
-                      file_id: mediaFile.id,
-                      url: mediaFile.url,
-                      title: mediaFile.name,
-                    },
-                  ],
-                });
-              }
-            } catch (error) {
-              emitter.error(0, String(error));
-            }
-            const packets = emitter.getPackets();
-            const trace = sourceImage
-              ? `Voici la vidéo animée à partir de l'image (${mediaFile?.name ?? "vidéo"}). Dites-moi si vous souhaitez des ajustements.`
-              : `Voici la vidéo générée (${mediaFile?.name ?? "vidéo"}). Dites-moi si vous souhaitez des ajustements.`;
-            await appendChatMessage(session.id, trace, "assistant", packets);
-            emitMediaFinal(
-              mediaFile ?? {
-                id: "",
-                url: "",
-                name: "",
-                type: "video",
-                content_type: "video/mp4",
-                size: 0,
-              },
-              packets,
-              trace,
-            );
-            emitter.stop(0);
-            return;
-          }
-
           // ---- Canvas toolbar action (Deep Search canvas panel): the
           // "[canvas] …" pill message refines/translates the session's canvas
           // document (the reference video's split-view tools — Traduire,
@@ -885,7 +702,11 @@ export async function processMessage(
                 packetType === "image_generation_start" ||
                 packetType === "image_generation_heartbeat" ||
                 packetType === "image_generation_final" ||
-                packetType === "image_generation_error"
+                packetType === "image_generation_error" ||
+                packetType === "video_generation_start" ||
+                packetType === "video_generation_heartbeat" ||
+                packetType === "video_generation_final" ||
+                packetType === "video_generation_error"
               ) {
                 let payload: unknown = {};
                 if (message) {
@@ -1086,18 +907,30 @@ export async function processMessage(
                 const generated = imageFilesFromPackets(row.packets).filter(
                   (f) => f.id,
                 );
+                const generatedVideos = videoFilesFromPackets(row.packets).filter(
+                  (f) => f.id,
+                );
                 const cleanAssistantText = row.message
                   .replace(/\[generated image\s*[—-]\s*file_id:[^\]]*\]/gi, "")
                   .trim();
 
-                if (generated.length > 0) {
-                  const toolCalls = generated.map((f, idx) => ({
-                    id: `hist_img_${row.id}_${idx}`,
-                    name: "generate_image",
-                    arguments: JSON.stringify({
-                      prompt: f.name || "generated image",
-                    }),
-                  }));
+                if (generated.length > 0 || generatedVideos.length > 0) {
+                  const toolCalls = [
+                    ...generated.map((f, idx) => ({
+                      id: `hist_img_${row.id}_${idx}`,
+                      name: "generate_image",
+                      arguments: JSON.stringify({
+                        prompt: f.name || "generated image",
+                      }),
+                    })),
+                    ...generatedVideos.map((f, idx) => ({
+                      id: `hist_vid_${row.id}_${idx}`,
+                      name: "generate_video",
+                      arguments: JSON.stringify({
+                        prompt: f.name || "generated video",
+                      }),
+                    })),
+                  ];
                   history.push({
                     role: "assistant",
                     content: "",
@@ -1117,8 +950,25 @@ export async function processMessage(
                       ]),
                     });
                   }
+                  for (let idx = 0; idx < generatedVideos.length; idx += 1) {
+                    const f = generatedVideos[idx]!;
+                    history.push({
+                      role: "tool",
+                      tool_call_id: `hist_vid_${row.id}_${idx}`,
+                      name: "generate_video",
+                      content: JSON.stringify([
+                        {
+                          file_id: f.id,
+                          title: f.name || "",
+                        },
+                      ]),
+                    });
+                  }
                 }
-                if (cleanAssistantText || generated.length === 0) {
+                if (
+                  cleanAssistantText ||
+                  (generated.length === 0 && generatedVideos.length === 0)
+                ) {
                   history.push({
                     role: "assistant",
                     content: cleanAssistantText,
@@ -1295,11 +1145,13 @@ export async function processMessage(
                   // packet, and a non-protocol packet (e.g. a debug frame)
                   // before it would leave the group unclassified, hiding the
                   // step entirely.
-                  // Own-row timeline tools (web_search, generate_image) each open
-                  // their own dedicated sequential turn; every other tool keeps
-                  // parallel-tab placement within the cycle turn.
+                  // Own-row timeline tools (web_search, generate_image, generate_video)
+                  // each open their own dedicated sequential turn; every other tool
+                  // keeps parallel-tab placement within the cycle turn.
                   const isOwnRowTool =
-                    tool.id === "web_search" || tool.id === "generate_image";
+                    tool.id === "web_search" ||
+                    tool.id === "generate_image" ||
+                    tool.id === "generate_video";
                   const toolContext = isOwnRowTool
                     ? (() => {
                         ownRowToolCount += 1;
