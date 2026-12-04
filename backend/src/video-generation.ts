@@ -315,8 +315,8 @@ export async function generateAndSaveVideo(
           break;
         }
         options.onPhase?.("rendering");
-        // vibesPollBatch uses ?timeout=5 server-side long-poll; only sleep the
-        // remainder to maintain a clean 5s polling cadence without doubling waits.
+        // vibesPollBatch uses a short ?timeout=1 (~5s round-trip); sleep only
+        // the remainder of a 5s cadence, never double the wait.
         const remainingMs = 5_000 - (Date.now() - pollStartedAt);
         if (remainingMs > 0) await sleep(remainingMs);
       }

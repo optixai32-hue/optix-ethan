@@ -193,12 +193,14 @@ export async function vibesAnimateVideo(input: {
   return { batchId: data.batchId };
 }
 
-/** Poll a batch — the gateway requires POST (GET returns 405), 5 s long-poll. */
+/** Poll a batch — the gateway requires POST (GET returns 405).
+ *  A short timeout (1 s) yields faster round-trips (~5 s) than the default
+ *  long-poll (5 s → ~9-10 s), so the renderer completes sooner overall. */
 export async function vibesPollBatch(batchId: string): Promise<VibesBatch> {
   return vibesFetch(
-    `/api/vibes/batches/${encodeURIComponent(batchId)}/poll?timeout=5`,
+    `/api/vibes/batches/${encodeURIComponent(batchId)}/poll?timeout=1`,
     {},
-    25_000,
+    15_000,
   );
 }
 
