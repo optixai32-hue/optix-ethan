@@ -204,17 +204,35 @@ export async function vibesAnimateVideo(input: {
 }
 
 /**
- * Poll a batch — EXACTLY as the guide: POST /batches/{id}/poll?timeout=180.
- * The gateway holds the connection open until the video is ready (or 180s) and
- * returns in a SINGLE request. No fallback, no short-poll retry loop.
+ * Poll a batch — EXACTLY as the guide: POST /batches/{id}/poll?timeout=5.
+ * A long timeout (180) returns 502 via the load balancer (~107s); poll short
+ * and re-poll manually. A batch is truly ready only when isComplete AND
+ * content[0].isLoading === false.
  */
 export async function vibesPollBatch(batchId: string): Promise<VibesBatch> {
   const data = await postJson(
-    `/api/vibes/batches/${encodeURIComponent(batchId)}/poll?timeout=180`,
+    `/api/vibes/batches/${encodeURIComponent(batchId)}/poll?timeout=5`,
     {},
-    200_000,
+    25_000,
   );
   return data as VibesBatch;
+}
+
+/** Download the finished video via the gateway's own route (more reliable
+ *  than the ephemeral fbcdn URL): GET /media/{itemId}/download?type=video */
+export async function vibesDownloadVideo(
+  itemId: string,
+): Promise<{ bytes: Buffer; contentType: string }> {
+  const res = await fetch(
+    `${VIBES_API_BASE}/api/vibes/media/${encodeURIComponent(itemId)}/download?type=video`,
+    { signal: AbortSignal.timeout(90_000) },
+  );
+  if (!res.ok) {
+    throw new Error(`Vibes video download failed (HTTP ${res.status})`);
+  }
+  const bytes = Buffer.from(await res.arrayBuffer());
+  if (bytes.length < 20_000) throw new Error("The video service returned an empty video");
+  return { bytes, contentType: "video/mp4" };
 }
 
 /** Download a clip — URLs are ephemeral; validate that it really is an MP4.

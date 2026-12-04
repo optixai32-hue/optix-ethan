@@ -5,6 +5,7 @@
 import { randomUUID } from "node:crypto";
 import {
   downloadVibesVideo,
+  vibesDownloadVideo,
   vibesAnimateVideo,
   vibesGenerateVideo,
   vibesPollBatch,
@@ -144,21 +145,36 @@ function batchErrorMessage(batch: Awaited<ReturnType<typeof vibesPollBatch>>): s
   return itemErr || null;
 }
 
-function batchReadyVideoUrl(batch: Awaited<ReturnType<typeof vibesPollBatch>>): string | null {
-  // Per the guide: for a "videos" batch the .mp4 URL is in content[0].imageUrl
-  // (legacy field name). Use it directly — no alternate field fallback.
+/**
+ * The batch is truly ready only when isComplete AND content[0].isLoading === false.
+ * Per the guide, isComplete:true alone still has the video finalizing — using
+ * its imageUrl at that point yields a thumbnail/incomplete URL.
+ */
+function batchReadyItem(
+  batch: Awaited<ReturnType<typeof vibesPollBatch>>,
+): { id: string; url: string } | null {
+  if (!batch.isComplete) return null;
   const item = batch.content?.[0];
   if (!item) return null;
-  if (typeof item.imageUrl === "string" && item.imageUrl.length > 0) {
-    return item.imageUrl;
-  }
-  return null;
+  if (item.isLoading !== false) return null;
+  const url = item.imageUrl;
+  if (typeof url !== "string" || url.length === 0) return null;
+  return { id: item.id ?? "", url };
 }
 
-/** Download the CDN video into Supabase Storage (background, after display). */
-async function persistVideoBytes(videoUrl: string, key: string): Promise<void> {
-  const video = await downloadVibesVideo(videoUrl);
-  await putFile(key, video.bytes);
+/** Persist via the gateway's own download route (itemId), falling back to the
+ *  CDN URL only if the route is unavailable. Runs in the background. */
+async function persistVideoBytes(
+  item: { id: string; url: string },
+  key: string,
+): Promise<void> {
+  let bytes: Buffer;
+  if (item.id) {
+    bytes = (await vibesDownloadVideo(item.id)).bytes;
+  } else {
+    bytes = (await downloadVibesVideo(item.url)).bytes;
+  }
+  await putFile(key, bytes);
 }
 
 /**
@@ -222,15 +238,12 @@ export async function pollVibesVideoOnce(
   if (errMsg) {
     throw new Error(errMsg);
   }
-  const readyUrl = batchReadyVideoUrl(batch);
-  if (batch.isComplete || readyUrl) {
-    if (!readyUrl) {
-      throw new Error("Video generation failed: no video URL in the batch");
-    }
+  const readyItem = batchReadyItem(batch);
+  if (readyItem) {
     // Immediate display: return the CDN URL right away, persist to Supabase in
     // the background (same as the main generation path).
     const key = `${randomUUID()}.mp4`;
-    void persistVideoBytes(readyUrl, key).catch((err) => {
+    void persistVideoBytes(readyItem, key).catch((err) => {
       logger.warning("background video persistence failed", { error: String(err) });
     });
     void metadata;
@@ -238,7 +251,7 @@ export async function pollVibesVideoOnce(
       status: "completed",
       file: {
         id: key,
-        url: readyUrl,
+        url: readyItem.url,
         name: `generated-video-${Date.now()}.mp4`,
         type: "video",
         content_type: "video/mp4",
@@ -294,11 +307,12 @@ export async function generateAndSaveVideo(
       options.onPhase?.("rendering");
 
       let videoUrl: string | null = null;
+      let readyItemForPersist: { id: string; url: string } | null = null;
       let blips = 0;
       let pollCount = 0;
-      // EXACTLY the guide: ONE long-poll POST /batches/{id}/poll?timeout=180.
-      // The gateway keeps the connection open and returns as soon as the video
-      // is ready — no fallback, no short-poll retry loop, no proxy workaround.
+      // EXACTLY the guide: poll POST /batches/{id}/poll?timeout=5 and re-poll
+      // every ~5s. A long timeout (180) returns 502 via the ALB. A batch is
+      // truly ready only when isComplete AND content[0].isLoading === false.
       for (;;) {
         if (Date.now() > serverDeadline) {
           throw new VideoRenderPendingError(batchId, pollCount);
@@ -316,15 +330,15 @@ export async function generateAndSaveVideo(
         if (errMsg) {
           throw new Error(errMsg);
         }
-        const readyUrl = batchReadyVideoUrl(batch);
-        if (batch.isComplete || readyUrl) {
-          if (!readyUrl) throw new Error("Video generation failed: no video URL in the batch");
-          videoUrl = readyUrl;
+        const readyItem = batchReadyItem(batch);
+        if (readyItem) {
+          videoUrl = readyItem.url;
+          readyItemForPersist = readyItem;
           break;
         }
         options.onPhase?.("rendering");
       }
-      if (!videoUrl) throw new Error("Video generation failed: no video URL in the batch");
+      if (!videoUrl || !readyItemForPersist) throw new Error("Video generation failed: no video URL in the batch");
 
       options.onPhase?.("finalizing");
       // Immediate display: return the direct CDN URL right away (no server-side
@@ -333,7 +347,7 @@ export async function generateAndSaveVideo(
       // ready shortly after. The id is the future storage key so the card's
       // fallback URL resolves once persistence completes.
       const key = `${randomUUID()}.mp4`;
-      void persistVideoBytes(videoUrl, key).catch((err) => {
+      void persistVideoBytes(readyItemForPersist, key).catch((err) => {
         logger.warning("background video persistence failed", { error: String(err) });
       });
       return {
