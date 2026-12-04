@@ -8,6 +8,7 @@ import {
   vibesAnimateVideo,
   vibesGenerateVideo,
   vibesPollBatch,
+  vibesPollBatchShort,
   vibesUploadImage,
   type VibesAspectRatio,
   type VibesResolution,
@@ -145,7 +146,24 @@ function batchErrorMessage(batch: Awaited<ReturnType<typeof vibesPollBatch>>): s
 }
 
 function batchReadyVideoUrl(batch: Awaited<ReturnType<typeof vibesPollBatch>>): string | null {
-  return batch.content?.find((item) => typeof item.videoUrl === "string" && item.videoUrl.length > 0)?.videoUrl ?? null;
+  // Per the guide, the .mp4 URL for a "videos" batch lives in imageUrl
+  // (legacy field name). Some versions also expose videoUrl — accept both.
+  for (const item of batch.content ?? []) {
+    if (item.type && item.type !== "videos") continue;
+    const url = item.videoUrl || item.imageUrl;
+    if (typeof url === "string" && url.length > 0 && !item.isLoading) {
+      return url;
+    }
+  }
+  // Even while isLoading, a completed batch with imageUrl is ready.
+  for (const item of batch.content ?? []) {
+    if (item.type && item.type !== "videos") continue;
+    const url = item.videoUrl || item.imageUrl;
+    if (batch.isComplete && typeof url === "string" && url.length > 0) {
+      return url;
+    }
+  }
+  return null;
 }
 
 /** Download the CDN video into Supabase Storage (background, after display). */
@@ -271,7 +289,7 @@ export async function generateAndSaveVideo(
             imageUrl: uploaded.imageUrl,
             prompt,
           },
-          motion: prompt,
+          prompt,
         });
         batchId = result.batchId;
       } else {
@@ -289,6 +307,11 @@ export async function generateAndSaveVideo(
       let videoUrl: string | null = null;
       let blips = 0;
       let pollCount = 0;
+      // Follow the guide: try the recommended long-poll (?timeout=180) first —
+      // it returns in ONE request as soon as the video is ready. Some runtimes
+      // have a proxy that caps connections (~35s) and returns HTML; in that
+      // case fall back to short polls (?timeout=5) with a 5s cadence.
+      let useLongPoll = true;
       for (;;) {
         if (Date.now() > serverDeadline) {
           throw new VideoRenderPendingError(batchId, pollCount);
@@ -296,10 +319,18 @@ export async function generateAndSaveVideo(
         const pollStartedAt = Date.now();
         let batch: Awaited<ReturnType<typeof vibesPollBatch>>;
         try {
-          batch = await vibesPollBatch(batchId);
+          batch = useLongPoll
+            ? await vibesPollBatch(batchId, 180)
+            : await vibesPollBatchShort(batchId);
           blips = 0;
           pollCount += 1;
         } catch (error) {
+          const text = String(error);
+          // HTML/proxy response → switch to short polls and retry immediately.
+          if (useLongPoll && /non-JSON|HTML/i.test(text)) {
+            useLongPoll = false;
+            continue;
+          }
           if (++blips >= 6) throw error;
           const remainingMs = 5_000 - (Date.now() - pollStartedAt);
           if (remainingMs > 0) await sleep(remainingMs);
@@ -311,14 +342,17 @@ export async function generateAndSaveVideo(
         }
         const readyUrl = batchReadyVideoUrl(batch);
         if (batch.isComplete || readyUrl) {
+          if (!readyUrl) throw new Error("Video generation failed: no video URL in the batch");
           videoUrl = readyUrl;
           break;
         }
         options.onPhase?.("rendering");
-        // vibesPollBatch uses a short ?timeout=1 (~5s round-trip); sleep only
-        // the remainder of a 5s cadence, never double the wait.
-        const remainingMs = 5_000 - (Date.now() - pollStartedAt);
-        if (remainingMs > 0) await sleep(remainingMs);
+        // Short polls: sleep the remainder of a 5s cadence, never double wait.
+        // Long polls already block until completion, so no sleep needed.
+        if (!useLongPoll) {
+          const remainingMs = 5_000 - (Date.now() - pollStartedAt);
+          if (remainingMs > 0) await sleep(remainingMs);
+        }
       }
       if (!videoUrl) throw new Error("Video generation failed: no video URL in the batch");
 

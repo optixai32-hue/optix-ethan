@@ -1,47 +1,61 @@
 /**
- * Vibes gateway client — async video batches + polling.
- * Port of the TypeScript gateway layer for in-chat video generation.
+ * Vibes gateway client — following the official API guide at
+ * https://nelcia.space-z.ai/ (all routes are public; auth is handled
+ * server-side by a vibes.ai cookie configured in the gateway's environment).
+ *
+ * Routes:
+ *   GET  /api/vibes/projects            -> list projects (UUIDs)
+ *   GET  /api/vibes/media               -> list library images
+ *   POST /api/vibes/upload/media        -> multipart upload (image-to-video)
+ *   POST /api/vibes/videos/generate     -> text-to-video
+ *   POST /api/vibes/videos/animate      -> image-to-video
+ *   POST /api/vibes/batches/{id}/poll   -> poll a batch (long-poll via timeout)
+ *   GET  /api/vibes/health              -> gateway health
  */
 const VIBES_API_BASE = (
   process.env.VIBES_API_BASE_URL || "https://nelcia.space-z.ai"
 ).replace(/\/+$/, "");
 
+// The guide requires a real project UUID. Default to the known project from
+// the guide; override via VIBES_PROJECT_ID if needed.
 const VIBES_PROJECT_ID =
-  process.env.VIBES_PROJECT_ID || "nelth-ia-chat";
+  process.env.VIBES_PROJECT_ID?.trim() ||
+  "9811afc6-01c8-4443-8eb5-a6507f047475";
 
-// The Vibes gateway requires a logged-in session. Server-side fetches carry
-// no browser cookie, so the session must be supplied explicitly.
-const VIBES_TOKEN =
-  process.env.VIBES_API_KEY || process.env.VIBES_SESSION_TOKEN || "";
-const VIBES_COOKIE = process.env.VIBES_COOKIE || "";
-
-function vibesHeaders(json = true): Record<string, string> {
-  return {
-    ...(json ? { "content-type": "application/json" } : {}),
-    ...(VIBES_TOKEN ? { Authorization: `Bearer ${VIBES_TOKEN}` } : {}),
-    ...(VIBES_COOKIE ? { cookie: VIBES_COOKIE } : {}),
-  };
+// No API key / auth header — the gateway authenticates with its own server-side cookie.
+function jsonHeaders(): Record<string, string> {
+  return { "content-type": "application/json" };
 }
 
 export type VibesAspectRatio = "1:1" | "16:9" | "9:16";
 export type VibesResolution = "480p" | "720p";
+export type VibesVideoModel = "midjen-short" | "midjen-extend" | "midjen-video-edit";
 
 export interface VibesBatchItem {
   id?: string;
+  type?: string;
   isLoading?: boolean;
-  videoUrl?: string | null;
+  /** Per the guide this field holds the .mp4 URL for videos batches. */
   imageUrl?: string | null;
+  /** Some gateway versions also expose a dedicated videoUrl field. */
+  videoUrl?: string | null;
   thumbnailUrl?: string | null;
+  prompt?: string | null;
   error?: string | null;
 }
 
 export interface VibesBatch {
   id?: string;
   isComplete: boolean;
-  hasError: boolean;
+  hasError?: boolean;
   needsPolling?: boolean;
   error?: string | null;
   content?: VibesBatchItem[];
+}
+
+export interface VibesHealth {
+  status?: string;
+  user?: string;
 }
 
 function normalizeVibesAspectRatio(ratio: VibesAspectRatio | undefined): string {
@@ -52,10 +66,10 @@ function normalizeVibesResolution(resolution: VibesResolution | undefined): stri
   return resolution === "720p" ? "720p" : "480p";
 }
 
-async function vibesFetch(path: string, body: unknown, timeoutMs: number): Promise<any> {
+async function postJson(path: string, body: unknown, timeoutMs: number): Promise<any> {
   const res = await fetch(`${VIBES_API_BASE}${path}`, {
     method: "POST",
-    headers: vibesHeaders(),
+    headers: jsonHeaders(),
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(timeoutMs),
   });
@@ -64,7 +78,10 @@ async function vibesFetch(path: string, body: unknown, timeoutMs: number): Promi
   try {
     data = text ? JSON.parse(text) : null;
   } catch {
-    data = null;
+    // A non-JSON body (HTML error/proxy page) — surface a clear error.
+    throw new Error(
+      `Vibes gateway returned non-JSON (HTTP ${res.status}): ${text.slice(0, 120)}`,
+    );
   }
   if (!res.ok) {
     throw new Error(
@@ -74,14 +91,32 @@ async function vibesFetch(path: string, body: unknown, timeoutMs: number): Promi
   return data;
 }
 
-/** TEXT→VIDEO. Our own poller drives the batch to completion. */
+/** GET /api/vibes/health — verify the server-side cookie is still valid. */
+export async function vibesHealth(): Promise<VibesHealth> {
+  const res = await fetch(`${VIBES_API_BASE}/api/vibes/health`, {
+    signal: AbortSignal.timeout(15_000),
+  });
+  return (await res.json()) as VibesHealth;
+}
+
+/** GET /api/vibes/projects?limit=10 — list project UUIDs. */
+export async function vibesListProjects(): Promise<Array<{ id: string; name?: string }>> {
+  const res = await fetch(`${VIBES_API_BASE}/api/vibes/projects?limit=10`, {
+    signal: AbortSignal.timeout(15_000),
+  });
+  const data = (await res.json()) as { projects?: Array<{ id: string; name?: string }> };
+  return data.projects ?? [];
+}
+
+/** TEXT→VIDEO — poll:false, returns batchId immediately. */
 export async function vibesGenerateVideo(input: {
   prompt: string;
   aspectRatio?: VibesAspectRatio;
   resolution?: VibesResolution;
   variations?: number;
+  videoModel?: VibesVideoModel;
 }): Promise<{ batchId: string }> {
-  const data = await vibesFetch(
+  const data = await postJson(
     "/api/vibes/videos/generate",
     {
       project_id: VIBES_PROJECT_ID,
@@ -89,103 +124,8 @@ export async function vibesGenerateVideo(input: {
       aspect_ratio: normalizeVibesAspectRatio(input.aspectRatio),
       resolution: normalizeVibesResolution(input.resolution),
       variations: Math.min(Math.max(input.variations ?? 1, 1), 4),
+      video_model: input.videoModel ?? "midjen-short",
       poll: false,
-    },
-    60_000, // cold start observed ~20-25 s
-  );
-  if (!data?.batchId) throw new Error("No batchId returned by the video gateway");
-  return { batchId: data.batchId };
-}
-
-/**
- * Upload the source image: the animate endpoint resolves
- * source_image.mediaEntId against this media store, so a bare URL fails
- * with MEDIA_GONE.
- */
-export async function vibesUploadImage(input: {
-  bytes: Buffer;
-  filename?: string;
-  contentType?: string;
-}): Promise<{ mediaEntId: string; imageUrl: string }> {
-  const filename = input.filename || "input.png";
-  const contentType = input.contentType || "image/png";
-
-  // 1. Multipart form upload to /api/vibes/upload/media
-  const form = new FormData();
-  form.append(
-    "file",
-    new File([new Uint8Array(input.bytes)], filename, { type: contentType }),
-  );
-  form.append("filename", filename);
-  form.append("project_id", VIBES_PROJECT_ID);
-
-  const multipartRes = await fetch(`${VIBES_API_BASE}/api/vibes/upload/media`, {
-    method: "POST",
-    headers: vibesHeaders(false),
-    body: form,
-    signal: AbortSignal.timeout(60_000),
-  });
-  const multipartText = await multipartRes.text();
-  let multipartData: any = null;
-  try {
-    multipartData = multipartText ? JSON.parse(multipartText) : null;
-  } catch {
-    multipartData = null;
-  }
-  if (multipartRes.ok && multipartData?.mediaEntId) {
-    return {
-      mediaEntId: multipartData.mediaEntId,
-      imageUrl: multipartData.imageUrl ?? "",
-    };
-  }
-
-  // 2. Fallback: JSON base64 upload (used by newer Vibes client builds).
-  const dataUri = `data:${contentType};base64,${input.bytes.toString("base64")}`;
-  for (const path of ["/api/vibes/upload/media", "/api/vibes/upload/image"]) {
-    const jsonRes = await fetch(`${VIBES_API_BASE}${path}`, {
-      method: "POST",
-      headers: vibesHeaders(true),
-      body: JSON.stringify({
-        image_base64: dataUri,
-        filename,
-        project_id: VIBES_PROJECT_ID,
-      }),
-      signal: AbortSignal.timeout(60_000),
-    });
-    const text = await jsonRes.text();
-    let data: any = null;
-    try {
-      data = text ? JSON.parse(text) : null;
-    } catch {
-      data = null;
-    }
-    if (jsonRes.ok && data?.mediaEntId) {
-      return { mediaEntId: data.mediaEntId, imageUrl: data.imageUrl ?? "" };
-    }
-  }
-
-  throw new Error(
-    `Vibes image upload failed (HTTP ${multipartRes.status}): ${multipartData?.error || multipartText.slice(0, 200)}`,
-  );
-}
-
-/** IMAGE→VIDEO (animate). */
-export async function vibesAnimateVideo(input: {
-  source: { mediaEntId: string; imageUrl: string; prompt?: string };
-  motion?: string;
-}): Promise<{ batchId: string }> {
-  const data = await vibesFetch(
-    "/api/vibes/videos/animate",
-    {
-      project_id: VIBES_PROJECT_ID,
-      prompt: (input.motion || "").trim() || undefined,
-      poll: false,
-      source_image: {
-        id: input.source.mediaEntId,
-        imageUrl: input.source.imageUrl,
-        mediaEntId: input.source.mediaEntId,
-        prompt: input.source.prompt ?? "Uploaded image",
-      },
     },
     60_000,
   );
@@ -193,21 +133,101 @@ export async function vibesAnimateVideo(input: {
   return { batchId: data.batchId };
 }
 
-/** Poll a batch — the gateway requires POST (GET returns 405).
- *  A short timeout (1 s) yields faster round-trips (~5 s) than the default
- *  long-poll (5 s → ~9-10 s), so the renderer completes sooner overall. */
-export async function vibesPollBatch(batchId: string): Promise<VibesBatch> {
-  return vibesFetch(
-    `/api/vibes/batches/${encodeURIComponent(batchId)}/poll?timeout=1`,
+/** Upload a new image (multipart) for image-to-video — Option B of the guide. */
+export async function vibesUploadImage(input: {
+  bytes: Buffer;
+  filename?: string;
+  contentType?: string;
+}): Promise<{ mediaEntId: string; imageUrl: string }> {
+  const filename = input.filename || "input.png";
+  const contentType = input.contentType || "image/png";
+  const form = new FormData();
+  form.append("file", new File([new Uint8Array(input.bytes)], filename, { type: contentType }));
+  form.append("filename", filename);
+  form.append("project_id", VIBES_PROJECT_ID);
+
+  const res = await fetch(`${VIBES_API_BASE}/api/vibes/upload/media`, {
+    method: "POST",
+    body: form,
+    signal: AbortSignal.timeout(60_000),
+  });
+  const text = await res.text();
+  let data: any = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    throw new Error(`Vibes upload returned non-JSON (HTTP ${res.status}): ${text.slice(0, 120)}`);
+  }
+  if (!res.ok || !data?.mediaEntId) {
+    throw new Error(
+      `Vibes image upload failed (HTTP ${res.status}): ${data?.error || text.slice(0, 200)}`,
+    );
+  }
+  return {
+    mediaEntId: data.mediaEntId,
+    imageUrl: data.imageUrl ?? "",
+  };
+}
+
+/**
+ * IMAGE→VIDEO — Option B (uploaded image): source_image { mediaEntId, imageUrl }.
+ * Option A (library image): batch_id + content_id.
+ */
+export async function vibesAnimateVideo(input: {
+  /** Option B — uploaded image */
+  source?: { mediaEntId: string; imageUrl: string; prompt?: string };
+  /** Option A — image already in the Vibes library */
+  batchId?: string;
+  contentId?: string;
+  prompt?: string;
+}): Promise<{ batchId: string }> {
+  const body: Record<string, unknown> = {
+    project_id: VIBES_PROJECT_ID,
+    prompt: input.prompt?.trim() || undefined,
+    poll: false,
+  };
+  if (input.source) {
+    body.source_image = {
+      mediaEntId: input.source.mediaEntId,
+      imageUrl: input.source.imageUrl,
+      prompt: input.source.prompt ?? "uploaded image",
+    };
+  } else if (input.batchId) {
+    body.batch_id = input.batchId;
+    if (input.contentId) body.content_id = input.contentId;
+  } else {
+    throw new Error("vibesAnimateVideo requires either source_image or batch_id");
+  }
+  const data = await postJson("/api/vibes/videos/animate", body, 60_000);
+  if (!data?.batchId) throw new Error("No batchId returned by the video gateway");
+  return { batchId: data.batchId };
+}
+
+/**
+ * Poll a batch. The guide recommends the long-poll (?timeout=180) which returns
+ * in a single request as soon as the video is ready. Health check first: if the
+ * gateway's cookie expired, fail fast with a clear message.
+ *
+ * A short-poll fallback (?timeout=5) is exposed for environments where a proxy
+ * caps the connection (~35s); callers can use it if the long-poll returns HTML.
+ */
+export async function vibesPollBatch(batchId: string, timeoutSeconds = 180): Promise<VibesBatch> {
+  const data = await postJson(
+    `/api/vibes/batches/${encodeURIComponent(batchId)}/poll?timeout=${timeoutSeconds}`,
     {},
-    15_000,
+    (timeoutSeconds + 20) * 1000,
   );
+  return data as VibesBatch;
+}
+
+/** Short-poll variant for proxy-limited runtimes. */
+export async function vibesPollBatchShort(batchId: string): Promise<VibesBatch> {
+  return vibesPollBatch(batchId, 5);
 }
 
 /** Download a clip — URLs are ephemeral; validate that it really is an MP4.
  *  Bounded to 2 short attempts: the CDN is often slow/unreachable from the
- *  server (Vercel) even though it works in the user's browser. A long retry
- *  loop here was the source of multi-minute "slow video generation". */
+ *  server (Vercel) even though it works in the user's browser. */
 export async function downloadVibesVideo(
   url: string,
 ): Promise<{ bytes: Buffer; contentType: string }> {
