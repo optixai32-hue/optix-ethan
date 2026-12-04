@@ -317,6 +317,7 @@ export async function generateAndSaveVideo(
         if (Date.now() > serverDeadline) {
           throw new VideoRenderPendingError(batchId, pollCount);
         }
+        const pollStartedAt = Date.now();
         let batch: Awaited<ReturnType<typeof vibesPollBatch>>;
         try {
           batch = await vibesPollBatch(batchId);
@@ -332,11 +333,18 @@ export async function generateAndSaveVideo(
         }
         const readyItem = batchReadyItem(batch);
         if (readyItem) {
+          // Video ready — NO sleep: display the CDN URL immediately, then the
+          // caller kicks off Supabase persistence in the background.
           videoUrl = readyItem.url;
           readyItemForPersist = readyItem;
           break;
         }
         options.onPhase?.("rendering");
+        // Guide cadence: wait until ~5s have elapsed since this poll started.
+        // The ?timeout=5 long-poll usually already consumes most of this; sleep
+        // only the remainder so we never poll faster than every 5s.
+        const remainingMs = 5_000 - (Date.now() - pollStartedAt);
+        if (remainingMs > 0) await sleep(remainingMs);
       }
       if (!videoUrl || !readyItemForPersist) throw new Error("Video generation failed: no video URL in the batch");
 
