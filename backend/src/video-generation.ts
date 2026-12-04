@@ -8,7 +8,6 @@ import {
   vibesAnimateVideo,
   vibesGenerateVideo,
   vibesPollBatch,
-  vibesPollBatchShort,
   vibesUploadImage,
   type VibesAspectRatio,
   type VibesResolution,
@@ -146,22 +145,12 @@ function batchErrorMessage(batch: Awaited<ReturnType<typeof vibesPollBatch>>): s
 }
 
 function batchReadyVideoUrl(batch: Awaited<ReturnType<typeof vibesPollBatch>>): string | null {
-  // Per the guide, the .mp4 URL for a "videos" batch lives in imageUrl
-  // (legacy field name). Some versions also expose videoUrl — accept both.
-  for (const item of batch.content ?? []) {
-    if (item.type && item.type !== "videos") continue;
-    const url = item.videoUrl || item.imageUrl;
-    if (typeof url === "string" && url.length > 0 && !item.isLoading) {
-      return url;
-    }
-  }
-  // Even while isLoading, a completed batch with imageUrl is ready.
-  for (const item of batch.content ?? []) {
-    if (item.type && item.type !== "videos") continue;
-    const url = item.videoUrl || item.imageUrl;
-    if (batch.isComplete && typeof url === "string" && url.length > 0) {
-      return url;
-    }
+  // Per the guide: for a "videos" batch the .mp4 URL is in content[0].imageUrl
+  // (legacy field name). Use it directly — no alternate field fallback.
+  const item = batch.content?.[0];
+  if (!item) return null;
+  if (typeof item.imageUrl === "string" && item.imageUrl.length > 0) {
+    return item.imageUrl;
   }
   return null;
 }
@@ -307,33 +296,20 @@ export async function generateAndSaveVideo(
       let videoUrl: string | null = null;
       let blips = 0;
       let pollCount = 0;
-      // Follow the guide: try the recommended long-poll (?timeout=180) first —
-      // it returns in ONE request as soon as the video is ready. Some runtimes
-      // have a proxy that caps connections (~35s) and returns HTML; in that
-      // case fall back to short polls (?timeout=5) with a 5s cadence.
-      let useLongPoll = true;
+      // EXACTLY the guide: ONE long-poll POST /batches/{id}/poll?timeout=180.
+      // The gateway keeps the connection open and returns as soon as the video
+      // is ready — no fallback, no short-poll retry loop, no proxy workaround.
       for (;;) {
         if (Date.now() > serverDeadline) {
           throw new VideoRenderPendingError(batchId, pollCount);
         }
-        const pollStartedAt = Date.now();
         let batch: Awaited<ReturnType<typeof vibesPollBatch>>;
         try {
-          batch = useLongPoll
-            ? await vibesPollBatch(batchId, 180)
-            : await vibesPollBatchShort(batchId);
+          batch = await vibesPollBatch(batchId);
           blips = 0;
           pollCount += 1;
         } catch (error) {
-          const text = String(error);
-          // HTML/proxy response → switch to short polls and retry immediately.
-          if (useLongPoll && /non-JSON|HTML/i.test(text)) {
-            useLongPoll = false;
-            continue;
-          }
-          if (++blips >= 6) throw error;
-          const remainingMs = 5_000 - (Date.now() - pollStartedAt);
-          if (remainingMs > 0) await sleep(remainingMs);
+          if (++blips >= 3) throw error;
           continue;
         }
         const errMsg = batchErrorMessage(batch);
@@ -347,12 +323,6 @@ export async function generateAndSaveVideo(
           break;
         }
         options.onPhase?.("rendering");
-        // Short polls: sleep the remainder of a 5s cadence, never double wait.
-        // Long polls already block until completion, so no sleep needed.
-        if (!useLongPoll) {
-          const remainingMs = 5_000 - (Date.now() - pollStartedAt);
-          if (remainingMs > 0) await sleep(remainingMs);
-        }
       }
       if (!videoUrl) throw new Error("Video generation failed: no video URL in the batch");
 

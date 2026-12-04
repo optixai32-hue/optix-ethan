@@ -204,25 +204,17 @@ export async function vibesAnimateVideo(input: {
 }
 
 /**
- * Poll a batch. The guide recommends the long-poll (?timeout=180) which returns
- * in a single request as soon as the video is ready. Health check first: if the
- * gateway's cookie expired, fail fast with a clear message.
- *
- * A short-poll fallback (?timeout=5) is exposed for environments where a proxy
- * caps the connection (~35s); callers can use it if the long-poll returns HTML.
+ * Poll a batch — EXACTLY as the guide: POST /batches/{id}/poll?timeout=180.
+ * The gateway holds the connection open until the video is ready (or 180s) and
+ * returns in a SINGLE request. No fallback, no short-poll retry loop.
  */
-export async function vibesPollBatch(batchId: string, timeoutSeconds = 180): Promise<VibesBatch> {
+export async function vibesPollBatch(batchId: string): Promise<VibesBatch> {
   const data = await postJson(
-    `/api/vibes/batches/${encodeURIComponent(batchId)}/poll?timeout=${timeoutSeconds}`,
+    `/api/vibes/batches/${encodeURIComponent(batchId)}/poll?timeout=180`,
     {},
-    (timeoutSeconds + 20) * 1000,
+    200_000,
   );
   return data as VibesBatch;
-}
-
-/** Short-poll variant for proxy-limited runtimes. */
-export async function vibesPollBatchShort(batchId: string): Promise<VibesBatch> {
-  return vibesPollBatch(batchId, 5);
 }
 
 /** Download a clip — URLs are ephemeral; validate that it really is an MP4.
