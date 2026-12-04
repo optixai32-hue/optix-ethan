@@ -220,8 +220,24 @@ export async function pollVibesVideoOnce(
     if (!readyUrl) {
       throw new Error("Video generation failed: no video URL in the batch");
     }
-    const file = await saveVibesVideoUrl(readyUrl, metadata);
-    return { status: "completed", file };
+    // Immediate display: return the CDN URL right away, persist to Supabase in
+    // the background (same as the main generation path).
+    const key = `${randomUUID()}.mp4`;
+    void persistVideoBytes(readyUrl, key).catch((err) => {
+      logger.warning("background video persistence failed", { error: String(err) });
+    });
+    void metadata;
+    return {
+      status: "completed",
+      file: {
+        id: key,
+        url: readyUrl,
+        name: `generated-video-${Date.now()}.mp4`,
+        type: "video",
+        content_type: "video/mp4",
+        size: 0,
+      },
+    };
   }
   return { status: "rendering" };
 }
