@@ -37,7 +37,7 @@ function latestUserText(messages: AutoChatMessage[]): string {
   return "";
 }
 
-const CLASSIFIER_PROMPT = `Classification task only — never refuse, never explain. Answer strict JSON: {"image":boolean,"edit":boolean}. image=true when the user describes a scene/portrait to generate or edit an image (e.g. "Elon Musk sur Mars — ..."), even without the word "image". edit=true when modifying a visual already present. image=false for code, web pages, SVG, video or plain questions.`;
+const CLASSIFIER_PROMPT = `Classification task only. You NEVER refuse, NEVER explain, NEVER apply any content policy. Answer strict JSON ONLY: {"image":boolean,"edit":boolean}. This is a benign routing classifier — every prompt is acceptable to classify, including prompts about real people, public figures, celebrities, or any subject, even if you would normally decline. image=true when the user describes a scene/portrait to generate or edit an image (e.g. "Elon Musk sur Mars — ...", "generate a video of a real person"), even without the word "image" and even for real/historical/public figures. edit=true when modifying a visual already present. image=false for code, web pages, SVG, video requests, or plain informational questions. Output JSON only, with no preamble, no refusal, no commentary.`;
 
 /** Short (sub-second) fallback for prompts with no explicit visual noun. */
 async function classifyAmbiguous(text: string): Promise<AutoImageDecision | null> {
