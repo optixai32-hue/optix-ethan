@@ -202,23 +202,26 @@ export async function vibesPollBatch(batchId: string): Promise<VibesBatch> {
   );
 }
 
-/** Download a clip — URLs are ephemeral; validate that it really is an MP4. */
+/** Download a clip — URLs are ephemeral; validate that it really is an MP4.
+ *  Bounded to 2 short attempts: the CDN is often slow/unreachable from the
+ *  server (Vercel) even though it works in the user's browser. A long retry
+ *  loop here was the source of multi-minute "slow video generation". */
 export async function downloadVibesVideo(
   url: string,
 ): Promise<{ bytes: Buffer; contentType: string }> {
   let res: Response | null = null;
   let lastError: unknown = null;
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 2; attempt++) {
     try {
       res = await fetch(url, {
         headers: { accept: "video/*" },
         redirect: "follow",
-        signal: AbortSignal.timeout(90_000),
+        signal: AbortSignal.timeout(20_000),
       });
       break;
     } catch (error) {
       lastError = error;
-      if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 1000));
+      if (attempt < 1) await new Promise((resolve) => setTimeout(resolve, 500));
     }
   }
   if (!res) throw new Error(`Failed to download the generated video: ${String(lastError)}`);

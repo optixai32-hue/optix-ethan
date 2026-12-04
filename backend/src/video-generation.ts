@@ -14,6 +14,9 @@ import {
 } from "./imagine/vibes";
 import { putFile } from "./storage/file_store";
 import type { NelthaiImageSource } from "./imagine/nelthai";
+import { getLogger } from "./utils/logger";
+
+const logger = getLogger("video-generation");
 
 export type VideoPhase = "sending" | "rendering" | "finalizing";
 export type VideoSourceImage = { bytes: Buffer; contentType?: string; filename?: string };
@@ -145,24 +148,58 @@ function batchReadyVideoUrl(batch: Awaited<ReturnType<typeof vibesPollBatch>>): 
   return batch.content?.find((item) => typeof item.videoUrl === "string" && item.videoUrl.length > 0)?.videoUrl ?? null;
 }
 
+/** Download the CDN video into Supabase Storage (background, after display). */
+async function persistVideoBytes(videoUrl: string, key: string): Promise<void> {
+  const video = await downloadVibesVideo(videoUrl);
+  await putFile(key, video.bytes);
+}
+
+/**
+ * Return a SavedVideoFile backed by the DIRECT CDN URL for immediate display.
+ * The actual download + Supabase persistence is kicked off in the background
+ * by the caller (fire-and-forget) so the viewer never waits for the CDN fetch.
+ */
+function immediateVideoFile(videoUrl: string): SavedVideoFile {
+  return {
+    id: randomUUID(),
+    url: videoUrl,
+    name: `generated-video-${Date.now()}.mp4`,
+    type: "video",
+    content_type: "video/mp4",
+    size: 0,
+  };
+}
+
 async function saveVibesVideoUrl(
   videoUrl: string,
   metadata: Record<string, unknown> = {},
 ): Promise<SavedVideoFile> {
-  const video = await downloadVibesVideo(videoUrl);
-  const id = randomUUID();
-  const key = `${id}.mp4`;
   const name = `generated-video-${Date.now()}.mp4`;
-  await putFile(key, video.bytes);
-  void metadata;
-  return {
-    id: key,
-    url: `/api/chat/file/${key}`,
-    name,
-    type: "video",
-    content_type: "video/mp4",
-    size: video.bytes.length,
-  };
+  try {
+    const video = await downloadVibesVideo(videoUrl);
+    const id = randomUUID();
+    const key = `${id}.mp4`;
+    await putFile(key, video.bytes);
+    void metadata;
+    return {
+      id: key,
+      url: `/api/chat/file/${key}`,
+      name,
+      type: "video",
+      content_type: "video/mp4",
+      size: video.bytes.length,
+    };
+  } catch {
+    void metadata;
+    return {
+      id: randomUUID(),
+      url: videoUrl,
+      name,
+      type: "video",
+      content_type: "video/mp4",
+      size: 0,
+    };
+  }
 }
 
 /**
@@ -270,7 +307,23 @@ export async function generateAndSaveVideo(
       if (!videoUrl) throw new Error("Video generation failed: no video URL in the batch");
 
       options.onPhase?.("finalizing");
-      return await saveVibesVideoUrl(videoUrl, metadata);
+      // Immediate display: return the direct CDN URL right away (no server-side
+      // download wait). Kick off download + Supabase persistence in the
+      // background so the video card appears instantly and the saved copy is
+      // ready shortly after. The id is the future storage key so the card's
+      // fallback URL resolves once persistence completes.
+      const key = `${randomUUID()}.mp4`;
+      void persistVideoBytes(videoUrl, key).catch((err) => {
+        logger.warning("background video persistence failed", { error: String(err) });
+      });
+      return {
+        id: key,
+        url: videoUrl,
+        name: `generated-video-${Date.now()}.mp4`,
+        type: "video",
+        content_type: "video/mp4",
+        size: 0,
+      };
     } catch (error) {
       if (error instanceof VideoRenderPendingError) throw error;
       lastError = error;
