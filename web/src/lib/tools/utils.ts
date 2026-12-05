@@ -7,6 +7,72 @@ import {
 } from "@/lib/tools/constants";
 import type { IconProps } from "@opal/types";
 import { SvgFileText, SvgServer } from "@opal/icons";
+import {
+  SvgAirtable,
+  SvgAsana,
+  SvgAWS,
+  SvgAzure,
+  SvgBitbucket,
+  SvgBox,
+  SvgCloudflare,
+  SvgConfluence,
+  SvgDiscord,
+  SvgDropbox,
+  SvgFigma,
+  SvgGitHub,
+  SvgGitLab,
+  SvgGmail,
+  SvgGoogle,
+  SvgGoogleCalendar,
+  SvgGoogleDrive,
+  SvgHubSpot,
+  SvgJira,
+  SvgLinear,
+  SvgNotion,
+  SvgSalesforce,
+  SvgSentry,
+  SvgSlack,
+  SvgVercel,
+  SvgWikipedia,
+  SvgZendesk,
+  SvgZoom,
+} from "@opal/logos";
+
+/**
+ * Official logos for the plugin catalog services. Keyed by lowercase name /
+ * URL fragment so every catalog entry resolves to its real brand icon
+ * (e.g. Vercel → SvgVercel) instead of a generic SvgServer placeholder.
+ */
+const OFFICIAL_SERVICE_LOGOS: Array<[RegExp, React.FunctionComponent<IconProps>]> = [
+  [/vercel/i, SvgVercel],
+  [/google.?drive|drive\.google/i, SvgGoogleDrive],
+  [/google.?calendar|calendar\.google/i, SvgGoogleCalendar],
+  [/gmail|google.?mail/i, SvgGmail],
+  [/google/i, SvgGoogle],
+  [/slack/i, SvgSlack],
+  [/notion/i, SvgNotion],
+  [/github/i, SvgGitHub],
+  [/gitlab/i, SvgGitLab],
+  [/bitbucket/i, SvgBitbucket],
+  [/linear/i, SvgLinear],
+  [/jira|atlassian/i, SvgJira],
+  [/confluence/i, SvgConfluence],
+  [/sentry/i, SvgSentry],
+  [/airtable/i, SvgAirtable],
+  [/asana/i, SvgAsana],
+  [/box\.com|\bbox\b/i, SvgBox],
+  [/dropbox/i, SvgDropbox],
+  [/figma/i, SvgFigma],
+  [/hubspot/i, SvgHubSpot],
+  [/salesforce/i, SvgSalesforce],
+  [/zendesk/i, SvgZendesk],
+  [/zoom/i, SvgZoom],
+  [/discord/i, SvgDiscord],
+  [/cloudflare/i, SvgCloudflare],
+  [/wikipedia/i, SvgWikipedia],
+  [/aws|amazon/i, SvgAWS],
+  [/azure|microsoft/i, SvgAzure],
+];
 
 const SUPPORTED_HTTP_METHODS = new Set([
   "get",
@@ -28,6 +94,14 @@ export function getActionIcon(
 ): React.FunctionComponent<IconProps> {
   const url = serverUrl.toLowerCase();
   const name = serverName.toLowerCase();
+
+  // Official brand logos first (e.g. Vercel → SvgVercel), so connectors never
+  // fall back to a generic server placeholder.
+  for (const [pattern, Icon] of OFFICIAL_SERVICE_LOGOS) {
+    if (pattern.test(serverUrl) || pattern.test(serverName)) {
+      return Icon;
+    }
+  }
 
   for (const [sourceKey, metadata] of Object.entries(SOURCE_METADATA_MAP)) {
     const keyword = sourceKey.toLowerCase();

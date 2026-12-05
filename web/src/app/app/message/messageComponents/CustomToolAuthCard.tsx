@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { ToolSnapshot } from "@/lib/tools/types";
 import { useToolOAuthStatus } from "@/lib/hooks/useToolOAuthStatus";
+import { getActionIcon } from "@/lib/tools/utils";
 import { SvgArrowExchange } from "@opal/icons";
 import { Button, MessageCard } from "@opal/components";
 
@@ -44,10 +45,15 @@ function CustomToolAuthCard({
     if (matchedTool) void authenticateTool(matchedTool);
   };
 
+  // Resolve the service's official brand logo (e.g. Google Drive, Vercel)
+  // instead of a generic icon, matching the connector catalog.
+  const serviceIcon = getActionIcon("", toolName);
+
   return (
     <MessageCard
       outerPadding={1}
       innerPadding={1}
+      icon={serviceIcon}
       title={t("customToolAuth.card.title", { toolName })}
       description={t("customToolAuth.card.description", { toolName })}
       rightChildren={

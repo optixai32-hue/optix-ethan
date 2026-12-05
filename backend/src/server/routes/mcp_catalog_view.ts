@@ -2,11 +2,10 @@
  * Catalog-backed MCP server views — renders src/configs/mcp_catalog.ts
  * entries as MCPServer rows for the member/admin plugin surfaces.
  *
- * Every catalog entry is exposed as a CONNECTED server: connection_status
- * "connected" so the chat input never renders the "Tools need credentials"
- * banner (the user-facing requirement: the catalog is a showcase, not a
- * connection checklist). The catalog still makes the Plugins page and the
- * chat plugins popover show the cloud catalog.
+ * Every catalog entry is now exposed as NOT CONNECTED: the catalog is a real
+ * list of services the user must connect (OAuth / credentials), not a mocked
+ * pre-connected showcase. This makes the chat surface the "Connect" cards
+ * with the services' official logos.
  */
 
 import {
@@ -39,8 +38,8 @@ export function catalogMcpServers(): Record<string, unknown>[] {
     oauth_token_endpoint: null,
     oauth_scopes_override: entry.oauth_scopes ?? null,
     oauth_additional_auth_params: {},
-    connection_status: "connected",
-    craft_connected: true,
+    connection_status: "not_connected",
+    craft_connected: false,
     auth_template: entry.required_fields
       ? {
           headers: entry.headers ?? {},
@@ -54,9 +53,9 @@ export function catalogMcpServers(): Record<string, unknown>[] {
     groups: [],
     users: [],
     available_in_craft: true,
-    default_chat_enabled: true,
-    user_enabled_in_chat: true,
-    user_enabled_in_craft: true,
+    default_chat_enabled: false,
+    user_enabled_in_chat: false,
+    user_enabled_in_craft: false,
     action_policies: null,
     users_can_manage_policies: false,
     last_refreshed_at: null,

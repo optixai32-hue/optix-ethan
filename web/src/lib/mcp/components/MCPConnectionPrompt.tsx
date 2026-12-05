@@ -13,6 +13,7 @@ import type { ToolConfigurationHandle } from "@/lib/tools/hooks";
 import { useMcpAuthentication } from "@/lib/mcp/hooks";
 import { getMcpAuthenticationFlow } from "@/lib/mcp/auth";
 import { MCPConnectionStatus } from "@/lib/mcp/types";
+import { getActionIcon } from "@/lib/tools/utils";
 import { MCPUserCredentialsContent } from "@/lib/mcp/components/MCPUserCredentialsModal";
 
 interface MCPConnectionPromptProps {
@@ -195,7 +196,7 @@ export default function MCPConnectionPrompt({
                       className="w-full rounded-12 border border-border-01 bg-background-neutral-00 p-2"
                     >
                       <ContentAction
-                        icon={connected ? SvgCheck : SvgServer}
+                        icon={connected ? SvgCheck : getActionIcon(server.server_url, server.name)}
                         color={connected ? "success" : "default"}
                         title={server.name}
                         description={
