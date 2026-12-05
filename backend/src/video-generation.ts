@@ -143,21 +143,18 @@ function batchErrorMessage(batch: Awaited<ReturnType<typeof vibesPollBatch>>): s
 }
 
 /**
- * The batch is truly ready only when isComplete AND content[0].isLoading === false.
- * Per the guide, isComplete:true alone still has the video finalizing — using
- * its imageUrl at that point yields a thumbnail/incomplete URL.
+ * Display as soon as content[0].videoUrl is present — the real MP4 URL.
+ * Waiting for isLoading:false costs ~130 extra seconds (verified live:
+ * videoUrl appears at poll 4 ~20s, isLoading:false only at poll 30 ~150s).
+ * The reference implementation collects videoUrl immediately too. Note:
+ * imageUrl is only the thumbnail — never use it for playback.
  */
 function batchReadyItem(
   batch: Awaited<ReturnType<typeof vibesPollBatch>>,
 ): { id: string; url: string } | null {
-  if (!batch.isComplete) return null;
   const item = batch.content?.[0];
   if (!item) return null;
-  if (item.isLoading !== false) return null;
-  // The reference implementation collects content[].videoUrl — the real MP4.
-  // imageUrl is only the thumbnail (present from the start); using it would
-  // display a still image instead of the generated video.
-  const url = item.videoUrl || item.imageUrl;
+  const url = item.videoUrl;
   if (typeof url !== "string" || url.length === 0) return null;
   return { id: item.id ?? "", url };
 }
