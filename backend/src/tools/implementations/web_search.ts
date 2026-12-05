@@ -110,13 +110,24 @@ function parseYonderlyResults(htmlBody: string, limit: number): WebSearchResultI
     } catch {
       hostName = "";
     }
+    // The 4get markup has no dedicated date field, but titles/snippets carry
+    // dates like "Dec. 4, 2026" or "2026-12-04". Extract one so the LLM can
+    // tell how recent a result is instead of falling back to 2024/2025.
+    const dateMatch =
+      name.match(
+        /\b(?:Jan\.?|Feb\.?|Mar\.?|Apr\.?|May|Jun\.?|Jul\.?|Aug\.?|Sep\.?|Oct\.?|Nov\.?|Dec\.?)\s+\d{1,2},?\s+20\d{2}\b/i,
+      ) ??
+      snippet.match(
+        /\b(?:Jan\.?|Feb\.?|Mar\.?|Apr\.?|May|Jun\.?|Jul\.?|Aug\.?|Sep\.?|Oct\.?|Nov\.?|Dec\.?)\s+\d{1,2},?\s+20\d{2}\b/i,
+      ) ??
+      (name + " " + snippet).match(/\b20\d{2}-\d{2}-\d{2}\b/);
     results.push({
       url,
       name,
       snippet,
       host_name: hostName,
       rank: results.length + 1,
-      date: "",
+      date: dateMatch ? dateMatch[0] : "",
       favicon: "",
     });
     if (results.length >= limit) break;

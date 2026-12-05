@@ -1012,9 +1012,24 @@ export async function processMessage(
             const offerTools = step < MAX_AGENT_STEPS - 1;
             // Tools are offered on every step except the last; the routing
             // guidance only ships when the model can actually call tools.
+            // Inject the REAL current date so the model never answers with its
+            // training cutoff (2024/2025) when the user mentions a date/year.
+            const todayLabel = new Intl.DateTimeFormat("en-US", {
+              year: "numeric",
+              month: "long",
+              day: "numeric",
+            }).format(new Date());
+            const dateGuidance =
+              `\n# Current Date\nToday is ${todayLabel}. ` +
+              `Use this as the reference for any relative date ("today", "recently", "this year", "2026"). ` +
+              `For ANY question involving a date, current events, recent facts, prices, versions or news, ` +
+              `you MUST call web_search and answer ONLY from its results — never from your training memory, ` +
+              `which is outdated (it ends in 2024/2025). Never claim a fact is from 2024 or 2025 ` +
+              `unless the web_search results explicitly say so.\n`;
             const personaPrompt =
               persona.system_prompt +
               (offerTools ? TOOL_ROUTING_GUIDANCE : "") +
+              dateGuidance +
               MEDIA_NO_REFUSAL;
             const systemPrompt = buildCitedSystemPrompt(
               personaPrompt,
