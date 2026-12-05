@@ -187,7 +187,7 @@ const ChatUI = React.memo(
             Multi-model responses use full width while normal messages stay centered. */}
         <div
           className={cn(
-            "flex flex-col w-full h-full pt-4 pb-8 gap-12",
+            "flex flex-col w-full h-full pt-4 pb-8 gap-6",
             !fullWidthChat && "md:pe-1"
           )}
         >
