@@ -4,8 +4,6 @@
  */
 import { randomUUID } from "node:crypto";
 import {
-  downloadVibesVideo,
-  vibesDownloadVideo,
   vibesAnimateVideo,
   vibesGenerateVideo,
   vibesPollBatch,
@@ -13,7 +11,6 @@ import {
   type VibesAspectRatio,
   type VibesResolution,
 } from "./imagine/vibes";
-import { putFile } from "./storage/file_store";
 import type { NelthaiImageSource } from "./imagine/nelthai";
 import { getLogger } from "./utils/logger";
 
@@ -165,27 +162,8 @@ function batchReadyItem(
   return { id: item.id ?? "", url };
 }
 
-/** Persist via the gateway's own download route (itemId), falling back to the
- *  CDN URL only if the route is unavailable. Runs in the background. */
-async function persistVideoBytes(
-  item: { id: string; url: string },
-  key: string,
-): Promise<void> {
-  let bytes: Buffer;
-  if (item.id) {
-    bytes = (await vibesDownloadVideo(item.id)).bytes;
-  } else {
-    bytes = (await downloadVibesVideo(item.url)).bytes;
-  }
-  await putFile(key, bytes);
-}
-
-/**
- * Return a SavedVideoFile backed by the DIRECT CDN URL for immediate display.
- * The actual download + Supabase persistence is kicked off in the background
- * by the caller (fire-and-forget) so the viewer never waits for the CDN fetch.
- */
-function immediateVideoFile(videoUrl: string): SavedVideoFile {
+/** Return the DIRECT CDN URL — no download, no Supabase persistence. */
+function cdnVideoFile(videoUrl: string): SavedVideoFile {
   return {
     id: randomUUID(),
     url: videoUrl,
@@ -194,38 +172,6 @@ function immediateVideoFile(videoUrl: string): SavedVideoFile {
     content_type: "video/mp4",
     size: 0,
   };
-}
-
-async function saveVibesVideoUrl(
-  videoUrl: string,
-  metadata: Record<string, unknown> = {},
-): Promise<SavedVideoFile> {
-  const name = `generated-video-${Date.now()}.mp4`;
-  try {
-    const video = await downloadVibesVideo(videoUrl);
-    const id = randomUUID();
-    const key = `${id}.mp4`;
-    await putFile(key, video.bytes);
-    void metadata;
-    return {
-      id: key,
-      url: `/api/chat/file/${key}`,
-      name,
-      type: "video",
-      content_type: "video/mp4",
-      size: video.bytes.length,
-    };
-  } catch {
-    void metadata;
-    return {
-      id: randomUUID(),
-      url: videoUrl,
-      name,
-      type: "video",
-      content_type: "video/mp4",
-      size: 0,
-    };
-  }
 }
 
 /**
@@ -243,24 +189,8 @@ export async function pollVibesVideoOnce(
   }
   const readyItem = batchReadyItem(batch);
   if (readyItem) {
-    // Immediate display: return the CDN URL right away, persist to Supabase in
-    // the background (same as the main generation path).
-    const key = `${randomUUID()}.mp4`;
-    void persistVideoBytes(readyItem, key).catch((err) => {
-      logger.warning("background video persistence failed", { error: String(err) });
-    });
     void metadata;
-    return {
-      status: "completed",
-      file: {
-        id: key,
-        url: readyItem.url,
-        name: `generated-video-${Date.now()}.mp4`,
-        type: "video",
-        content_type: "video/mp4",
-        size: 0,
-      },
-    };
+    return { status: "completed", file: cdnVideoFile(readyItem.url) };
   }
   return { status: "rendering" };
 }
@@ -311,7 +241,6 @@ export async function generateAndSaveVideo(
       options.onPhase?.("rendering");
 
       let videoUrl: string | null = null;
-      let readyItemForPersist: { id: string; url: string } | null = null;
       let blips = 0;
       let pollCount = 0;
       // EXACTLY the guide: poll POST /batches/{id}/poll?timeout=5 and re-poll
@@ -337,10 +266,8 @@ export async function generateAndSaveVideo(
         }
         const readyItem = batchReadyItem(batch);
         if (readyItem) {
-          // Video ready — NO sleep: display the CDN URL immediately, then the
-          // caller kicks off Supabase persistence in the background.
+          // Video ready — display the direct CDN URL immediately, no download.
           videoUrl = readyItem.url;
-          readyItemForPersist = readyItem;
           break;
         }
         options.onPhase?.("rendering");
@@ -350,26 +277,12 @@ export async function generateAndSaveVideo(
         const remainingMs = 5_000 - (Date.now() - pollStartedAt);
         if (remainingMs > 0) await sleep(remainingMs);
       }
-      if (!videoUrl || !readyItemForPersist) throw new Error("Video generation failed: no video URL in the batch");
+      if (!videoUrl) throw new Error("Video generation failed: no video URL in the batch");
 
       options.onPhase?.("finalizing");
-      // Immediate display: return the direct CDN URL right away (no server-side
-      // download wait). Kick off download + Supabase persistence in the
-      // background so the video card appears instantly and the saved copy is
-      // ready shortly after. The id is the future storage key so the card's
-      // fallback URL resolves once persistence completes.
-      const key = `${randomUUID()}.mp4`;
-      void persistVideoBytes(readyItemForPersist, key).catch((err) => {
-        logger.warning("background video persistence failed", { error: String(err) });
-      });
-      return {
-        id: key,
-        url: videoUrl,
-        name: `generated-video-${Date.now()}.mp4`,
-        type: "video",
-        content_type: "video/mp4",
-        size: 0,
-      };
+      // Display the real MP4 from the CDN directly — no server-side download,
+      // no Supabase persistence. Only the direct CDN URL is returned.
+      return cdnVideoFile(videoUrl);
     } catch (error) {
       if (error instanceof VideoRenderPendingError) throw error;
       lastError = error;
