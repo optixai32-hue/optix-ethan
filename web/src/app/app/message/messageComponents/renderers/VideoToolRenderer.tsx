@@ -210,6 +210,11 @@ export const VideoToolRenderer: MessageRenderer<
             video
             imageDone={!!video}
             imageSrc={video?.url}
+            fallbackSrc={
+              video?.file_id
+                ? `/api/chat/file/${encodeURIComponent(video.file_id)}`
+                : undefined
+            }
             imageAlt={video?.title ?? "AI generated video"}
             label={status}
             doneLabel="Generated"
