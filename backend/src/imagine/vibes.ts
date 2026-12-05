@@ -175,7 +175,7 @@ export async function vibesUploadImage(input: {
  */
 export async function vibesAnimateVideo(input: {
   /** Option B — uploaded image */
-  source?: { mediaEntId: string; imageUrl: string; prompt?: string };
+  source?: { id?: string; mediaEntId: string; imageUrl: string; prompt?: string };
   /** Option A — image already in the Vibes library */
   batchId?: string;
   contentId?: string;
@@ -188,9 +188,10 @@ export async function vibesAnimateVideo(input: {
   };
   if (input.source) {
     body.source_image = {
+      ...(input.source.id ? { id: input.source.id } : {}),
       mediaEntId: input.source.mediaEntId,
       imageUrl: input.source.imageUrl,
-      prompt: input.source.prompt ?? "uploaded image",
+      prompt: input.source.prompt ?? "Uploaded image",
     };
   } else if (input.batchId) {
     body.batch_id = input.batchId;

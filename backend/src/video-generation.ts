@@ -157,7 +157,10 @@ function batchReadyItem(
   const item = batch.content?.[0];
   if (!item) return null;
   if (item.isLoading !== false) return null;
-  const url = item.imageUrl;
+  // The reference implementation collects content[].videoUrl — the real MP4.
+  // imageUrl is only the thumbnail (present from the start); using it would
+  // display a still image instead of the generated video.
+  const url = item.videoUrl || item.imageUrl;
   if (typeof url !== "string" || url.length === 0) return null;
   return { id: item.id ?? "", url };
 }
@@ -287,9 +290,10 @@ export async function generateAndSaveVideo(
         });
         const result = await vibesAnimateVideo({
           source: {
+            id: uploaded.mediaEntId,
             mediaEntId: uploaded.mediaEntId,
             imageUrl: uploaded.imageUrl,
-            prompt,
+            prompt: "Uploaded image",
           },
           prompt,
         });
