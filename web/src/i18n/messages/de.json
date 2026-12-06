@@ -12873,6 +12873,7 @@
           "researching": {
             "label": "Recherchiert"
           },
+          "searchingConnectors": { "label": "Suche nach Connectors" },
           "searchingWeb": {
             "label": "Durchsucht das Web"
           },

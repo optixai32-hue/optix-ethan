@@ -9,14 +9,15 @@
  */
 
 import { getTool, registerTool } from "./registry";
-import { searchTool } from "./implementations/search_tool";
 import { webSearchTool } from "./implementations/web_search";
 import { imageGenTool } from "./implementations/image_gen";
 import { videoGenTool } from "./implementations/video_gen";
 
-/** Register the built-in tools exactly once each. */
+/** Register the built-in tools exactly once each.
+ *  Internal search is intentionally NOT registered: its timeline step was
+ *  removed by product decision (connectors/web search cover retrieval). */
 export function registerBuiltInTools(): void {
-  for (const tool of [searchTool, webSearchTool, imageGenTool, videoGenTool]) {
+  for (const tool of [webSearchTool, imageGenTool, videoGenTool]) {
     if (!getTool(tool.id)) {
       registerTool(tool);
     }

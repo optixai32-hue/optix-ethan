@@ -12873,6 +12873,7 @@
           "researching": {
             "label": "リサーチ中"
           },
+          "searchingConnectors": { "label": "コネクタを検索中" },
           "searchingWeb": {
             "label": "ウェブを検索中"
           },

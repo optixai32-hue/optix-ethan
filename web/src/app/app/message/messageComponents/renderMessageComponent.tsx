@@ -34,6 +34,7 @@ import { CanvasRenderer } from "./timeline/renderers/deepresearch/CanvasRenderer
 import { isCanvasPackets } from "@/app/app/services/canvasUtils";
 import { WebSearchToolRenderer } from "./timeline/renderers/search/WebSearchToolRenderer";
 import { InternalSearchToolRenderer } from "./timeline/renderers/search/InternalSearchToolRenderer";
+import { ConnectorSearchRenderer } from "./timeline/renderers/search/ConnectorSearchRenderer";
 
 // Different types of chat packets using discriminated unions
 interface GroupedPackets {
@@ -153,6 +154,13 @@ export function findRenderer(
   }
 
   // Standard tool checks
+  if (
+    groupedPackets.packets.some(
+      (packet) => packet.obj.type === PacketType.CONNECTOR_SEARCH_START
+    )
+  ) {
+    return ConnectorSearchRenderer;
+  }
   if (groupedPackets.packets.some((packet) => isWebSearchPacket(packet))) {
     return WebSearchToolRenderer;
   }

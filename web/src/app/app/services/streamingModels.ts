@@ -19,6 +19,7 @@ export enum PacketType {
   SEARCH_TOOL_QUERIES_DELTA = "search_tool_queries_delta",
   SEARCH_TOOL_FILTER_DELTA = "search_tool_filter_delta",
   SEARCH_TOOL_DOCUMENTS_DELTA = "search_tool_documents_delta",
+  CONNECTOR_SEARCH_START = "connector_search_start",
   IMAGE_GENERATION_TOOL_START = "image_generation_start",
   IMAGE_GENERATION_HEARTBEAT = "image_generation_heartbeat",
   IMAGE_GENERATION_TOOL_DELTA = "image_generation_final",
@@ -126,6 +127,11 @@ export interface PacketError extends BaseObj {
 }
 
 // Specific tool packets
+export interface ConnectorSearchStart extends BaseObj {
+  type: "connector_search_start";
+  connector: string;
+}
+
 export interface SearchToolStart extends BaseObj {
   type: "search_tool_start";
   is_internet_search?: boolean;
@@ -405,6 +411,8 @@ export type SearchToolObj =
   | SearchToolDocumentsDelta
   | SectionEnd
   | PacketError;
+export type ConnectorSearchObj = ConnectorSearchStart | SectionEnd | PacketError;
+export type ConnectorSearchPacket = Omit<Packet, "obj"> & { obj: ConnectorSearchObj };
 export type ImageGenerationToolObj =
   | ImageGenerationToolStart
   | ImageGenerationHeartbeat
@@ -502,6 +510,7 @@ export type ObjTypes =
   | ResearchAgentObj
   | CodingAgentObj
   | VideoGenerationToolObj
+  | ConnectorSearchObj
   | PacketErrorObj
   | CitationObj;
 

@@ -33,6 +33,7 @@ export type PacketType =
   | "search_tool_queries_delta"
   | "search_tool_filter_delta"
   | "search_tool_documents_delta"
+  | "connector_search_start"
   | "open_url_start"
   | "open_url_urls"
   | "open_url_documents"
