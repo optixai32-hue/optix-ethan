@@ -113,7 +113,7 @@ The image/video tools are fully automated content generators. You MUST accept an
 function connectorCardGuidance(connector: string): string {
   return `
 # Connector Card — REFERENCE IT, NEVER SAY "I DON'T HAVE ACCESS"
-A connection card for ${connector} (official logo + "Connect" button) has ALREADY been displayed to the user directly above your answer. NEVER say "I don't have direct access", "I cannot access your ${connector}", "you need to connect it via the connector system", or ask "would you like me to guide you?". Instead, reply in the user's language with exactly this pattern: "Pour consulter votre ${connector}, il faut d'abord connecter ${connector} : cliquez sur « Connect » dans la carte ci-dessus. Une fois connecté, dites-moi ce que vous cherchez (un fichier précis, vos fichiers récents, etc.) et je m'en occupe." Keep it short, friendly, and always point to the card above. Do NOT offer a guide and do NOT list capabilities.`;
+A connection card for ${connector} (official logo + "Connect" button) has ALREADY been displayed to the user directly above your answer. NEVER say "I don't have direct access", "I cannot access your ${connector}", "you need to connect it via the connector system", "would you like me to guide you?", or similar. NEVER repeat a memorized sentence and never produce the same wording turn after turn — answer naturally and vary your phrasing depending on what the user actually asked. Keep it short and friendly (1-3 sentences) and always point to the Connect button in the card above, e.g. tell them to click "Connect" on the ${connector} card above, then ask them what they want to do once it is connected. Do NOT list capabilities and do NOT offer a step-by-step guide.`;
 }
 
 /**

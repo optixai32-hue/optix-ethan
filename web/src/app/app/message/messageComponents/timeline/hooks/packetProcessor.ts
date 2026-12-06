@@ -134,6 +134,7 @@ function injectSectionEnd(state: ProcessorState, groupKey: string): void {
  */
 const CONTENT_PACKET_TYPES_SET = new Set<PacketType>([
   PacketType.MESSAGE_START,
+  PacketType.CONNECTOR_SEARCH_START,
   PacketType.SEARCH_TOOL_START,
   PacketType.IMAGE_GENERATION_TOOL_START,
   PacketType.VIDEO_GENERATION_TOOL_START,
