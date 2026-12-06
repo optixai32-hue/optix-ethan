@@ -11,6 +11,7 @@ export function isToolPacket(
   includeSectionEnd: boolean = true
 ) {
   let toolPacketTypes = [
+    PacketType.CONNECTOR_SEARCH_START,
     PacketType.SEARCH_TOOL_START,
     PacketType.SEARCH_TOOL_QUERIES_DELTA,
     PacketType.SEARCH_TOOL_FILTER_DELTA,
@@ -66,6 +67,7 @@ export function isActualToolCallPacket(packet: Packet): boolean {
 export function isDisplayPacket(packet: Packet) {
   return (
     packet.obj.type === PacketType.MESSAGE_START ||
+    packet.obj.type === PacketType.CONNECTOR_SEARCH_START ||
     packet.obj.type === PacketType.IMAGE_GENERATION_TOOL_START ||
     packet.obj.type === PacketType.VIDEO_GENERATION_TOOL_START
   );
