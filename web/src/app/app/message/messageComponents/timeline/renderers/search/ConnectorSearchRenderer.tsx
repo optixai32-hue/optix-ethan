@@ -17,7 +17,7 @@ import { MessageRenderer, RenderType } from "@/app/app/message/messageComponents
 export const ConnectorSearchRenderer: MessageRenderer<
   ConnectorSearchPacket,
   {}
-> = ({ packets, onComplete, renderType, children }) => {
+> = ({ packets, renderType, children }) => {
   const t = useTranslations("chat.messages.timeline");
   const tCard = useTranslations("chat.messages.customToolAuth");
 
@@ -26,10 +26,6 @@ export const ConnectorSearchRenderer: MessageRenderer<
   )?.obj as { connector?: string } | undefined;
   const connector = start?.connector ?? "";
   const serviceIcon = connector ? getActionIcon("", connector) : SvgGlobe;
-
-  React.useEffect(() => {
-    onComplete();
-  }, [onComplete]);
 
   const header = t("header.searchingConnectors.label");
 
