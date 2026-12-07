@@ -8,20 +8,18 @@ import Text from "@/refresh-components/texts/Text";
 import { SvgGlobe } from "@opal/icons";
 import { getActionIcon } from "@/lib/tools/utils";
 import { ConnectorSearchPacket } from "@/app/app/services/streamingModels";
-import {
-  MessageRenderer,
-  RenderType,
-} from "@/app/app/message/messageComponents/types";
+import { MessageRenderer } from "@/app/app/message/messageComponents/types";
 
 /**
  * ConnectorSearchRenderer — two presentations:
- *  - COMPACT (timeline step): just the OFFICIAL logo + connector name.
- *  - FULL (final answer): the full suggestion card with a Connect button.
+ *  - In the TIMELINE step: just the OFFICIAL logo + connector name.
+ *  - In the FINAL ANSWER (hasTimelineThinking is passed by AgentMessage): the
+ *    full suggestion card with a Connect button.
  */
 export const ConnectorSearchRenderer: MessageRenderer<
   ConnectorSearchPacket,
   {}
-> = ({ packets, renderType, children }) => {
+> = ({ packets, hasTimelineThinking, children }) => {
   const t = useTranslations("chat.messages.timeline");
   const tCard = useTranslations("chat.messages.customToolAuth");
 
@@ -33,8 +31,8 @@ export const ConnectorSearchRenderer: MessageRenderer<
 
   const header = t("header.searchingConnectors.label");
 
-  // Timeline step: logo + name only.
-  if (renderType === RenderType.COMPACT) {
+  // Timeline step — logo + name only (hasTimelineThinking is NOT passed here).
+  if (!hasTimelineThinking) {
     return children([
       {
         icon: SvgGlobe,
@@ -53,7 +51,7 @@ export const ConnectorSearchRenderer: MessageRenderer<
     ]);
   }
 
-  // Final answer: full card with Connect button.
+  // Final answer — full card with Connect button.
   const card = (
     <MessageCard
       outerPadding={1}
