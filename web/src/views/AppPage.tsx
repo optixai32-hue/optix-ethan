@@ -47,6 +47,12 @@ import DocumentsSidebar from "@/sections/document-sidebar/DocumentsSidebar";
 import useChatController from "@/hooks/useChatController";
 import useMultiModelChat from "@/hooks/useMultiModelChat";
 import MultiModelSelector from "@/sections/model-selector/MultiModelSelector";
+import {
+  ModelSelectorRoot,
+  ModelSelectorTrigger,
+  ModelSelectorContent,
+  type ModelOption,
+} from "@/components/assistant-ui/elements/model-selector";
 import { useActiveAgent } from "@/lib/agents/hooks";
 import useChatSessionController from "@/hooks/useChatSessionController";
 import useDeepResearchToggle from "@/hooks/useDeepResearchToggle";
@@ -131,6 +137,23 @@ function Fade({ show, children, className }: FadeProps) {
 
 export interface ChatPageProps {
   firstMessage?: string;
+}
+
+/** Single-model selector — assistant-ui style, no reasoning efforts. */
+function NelthModelSelector() {
+  const models: ModelOption[] = [
+    {
+      id: "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      name: "Nelth-3.5-Thinking",
+    },
+  ];
+  const [value, setValue] = useState(models[0]!.id);
+  return (
+    <ModelSelectorRoot models={models} value={value} onValueChange={setValue}>
+      <ModelSelectorTrigger />
+      <ModelSelectorContent />
+    </ModelSelectorRoot>
+  );
 }
 
 export default function AppPage({ firstMessage }: ChatPageProps) {
@@ -1110,14 +1133,7 @@ export default function AppPage({ firstMessage }: ChatPageProps) {
                         activeAgent &&
                         llmManager.hasAnyProvider &&
                         createPortal(
-                          <MultiModelSelector
-                            selectedModels={multiModel.selectedModels}
-                            onAdd={multiModel.addModel}
-                            onRemove={multiModel.removeModel}
-                            onReplace={multiModel.replaceModel}
-                            temperatureManager={llmManager}
-                            reasoningManager={llmManager}
-                          />,
+                          <NelthModelSelector />,
                           modelSelectorSlot
                         )}
                       <AppInputBar
