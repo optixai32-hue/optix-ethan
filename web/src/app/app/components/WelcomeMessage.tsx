@@ -74,7 +74,7 @@ export default function WelcomeMessage({
       >
         <FoldableLogo
           folded
-          size={isMobile ? 40 : 32}
+          size={isMobile ? 52 : 40}
           className={isMobile ? "shrink-0" : undefined}
         />
         <Text

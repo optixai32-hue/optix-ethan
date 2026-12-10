@@ -48,7 +48,7 @@ const SvgNelthLogo = ({ size, className, ...props }: IconProps) => (
   >
     {/* Light theme */}
     <g className="nelth-logo-light">
-      <path d={LIGHT_PATH} fill="currentColor" />
+      <path d={LIGHT_PATH} fill="#000000" />
     </g>
     {/* Dark theme */}
     <g className="nelth-logo-dark">
