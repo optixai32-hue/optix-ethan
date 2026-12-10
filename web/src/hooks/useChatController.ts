@@ -90,7 +90,7 @@ import {
   useCurrentMessageHistory,
 } from "@/app/app/stores/useChatSessionStore";
 import { Packet, MessageStart } from "@/app/app/services/streamingModels";
-import { SelectedModel } from "@/sections/model-selector/MultiModelSelector";
+import { SelectedModel } from "@/sections/model-selector/types";
 import type { ToolConfigurationHandle } from "@/lib/tools/hooks";
 import {
   effectiveChatForcedToolId,

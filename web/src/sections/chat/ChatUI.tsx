@@ -16,7 +16,7 @@ import AgentMessage from "@/app/app/message/messageComponents/AgentMessage";
 import MultiModelResponseView from "@/app/app/message/MultiModelResponseView";
 import { MultiModelResponse } from "@/app/app/message/interfaces";
 import { getMultiModelResponses } from "@/app/app/message/multiModel";
-import { SelectedModel } from "@/sections/model-selector/MultiModelSelector";
+import { SelectedModel } from "@/sections/model-selector/types";
 import { buildModelProviderLookup } from "@/lib/languageModels/options";
 import DynamicBottomSpacer from "@/components/chat/DynamicBottomSpacer";
 import {

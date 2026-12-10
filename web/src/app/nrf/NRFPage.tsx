@@ -46,7 +46,12 @@ import { useQueryController } from "@/providers/QueryControllerProvider";
 import { paidTierGated } from "@/ce";
 import EESearchUI from "@/ee/sections/SearchUI";
 import useMultiModelChat from "@/hooks/useMultiModelChat";
-import MultiModelSelector from "@/sections/model-selector/MultiModelSelector";
+import {
+  ModelSelectorRoot,
+  ModelSelectorTrigger,
+  ModelSelectorContent,
+  type ModelOption,
+} from "@/components/model-selector";
 import { Section } from "@/layouts/general-layouts";
 import { useTranslations } from "next-intl";
 import { useSettings } from "@/lib/settings/hooks";
@@ -58,6 +63,23 @@ interface NRFPageProps {
 }
 
 // Reserve half of the context window for the model's response output
+
+/** Single-model selector — official assistant-ui component, no reasoning efforts. */
+function NelthModelSelector() {
+  const models: ModelOption[] = [
+    {
+      id: "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      name: "Nelth-3.5-Thinking",
+    },
+  ];
+  const [value, setValue] = useState(models[0]!.id);
+  return (
+    <ModelSelectorRoot models={models} value={value} onValueChange={setValue}>
+      <ModelSelectorTrigger size="sm" variant="ghost" />
+      <ModelSelectorContent align="end" />
+    </ModelSelectorRoot>
+  );
+}
 
 export default function NRFPage({ isSidePanel = false }: NRFPageProps) {
   const t = useTranslations("chat");
@@ -533,16 +555,7 @@ export default function NRFPage({ isSidePanel = false }: NRFPageProps) {
                   className="max-w-(--app-page-main-content-width)"
                 >
                   <WelcomeMessage isDefaultAgent />
-                  {activeAgent && (
-                    <MultiModelSelector
-                      selectedModels={multiModel.selectedModels}
-                      onAdd={multiModel.addModel}
-                      onRemove={multiModel.removeModel}
-                      onReplace={multiModel.replaceModel}
-                      temperatureManager={llmManager}
-                      reasoningManager={llmManager}
-                    />
-                  )}
+                  {activeAgent && <NelthModelSelector />}
                 </Section>
                 <Spacer rem={1.5} />
               </div>
@@ -561,14 +574,7 @@ export default function NRFPage({ isSidePanel = false }: NRFPageProps) {
             >
               {hasMessages && activeAgent && (
                 <div className="pb-1">
-                  <MultiModelSelector
-                    selectedModels={multiModel.selectedModels}
-                    onAdd={multiModel.addModel}
-                    onRemove={multiModel.removeModel}
-                    onReplace={multiModel.replaceModel}
-                    temperatureManager={llmManager}
-                    reasoningManager={llmManager}
-                  />
+                  <NelthModelSelector />
                 </div>
               )}
               <AppInputBar

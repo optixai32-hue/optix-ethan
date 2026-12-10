@@ -13,7 +13,6 @@ import {
   useSelectedNodeForDocDisplay,
 } from "@/app/app/stores/useChatSessionStore";
 import { messageModelName } from "@/app/app/message/multiModel";
-import { useDistinctModelsUsed } from "@/lib/multiModel/hooks";
 import { convertMarkdownTablesToTsv } from "@/app/app/message/copyingUtils";
 import { getTextContent } from "@/app/app/services/packetUtils";
 import { removeThinkingTokens } from "@/app/app/services/thinkingTokens";
@@ -22,8 +21,13 @@ import { useIncognitoOptional } from "@/providers/IncognitoProvider";
 import SourceTag from "@/refresh-components/buttons/source-tag/SourceTag";
 import { citationsToSourceInfoArray } from "@/refresh-components/buttons/source-tag/sourceTagUtils";
 import { CopyButton, SelectButton } from "@opal/components";
-import ModelSelector from "@/sections/model-selector/ModelSelector";
-import { SvgRefreshCw, SvgThumbsDown, SvgThumbsUp } from "@opal/icons";
+import {
+  ModelSelectorRoot,
+  ModelSelectorTrigger,
+  ModelSelectorContent,
+  type ModelOption,
+} from "@/components/model-selector";
+import { SvgThumbsDown, SvgThumbsUp } from "@opal/icons";
 import { LlmManager } from "@/lib/hooks";
 import { RegenerationFactory } from "@/app/app/message/messageComponents/AgentMessage";
 import useFeedbackController from "@/hooks/useFeedbackController";
@@ -34,7 +38,6 @@ import FeedbackModal, {
 import TTSButton from "@/app/app/message/messageComponents/TTSButton";
 import { useVoiceMode } from "@/providers/VoiceModeProvider";
 import { useVoiceStatus } from "@/hooks/useVoiceStatus";
-import { findModelConfigId } from "@/lib/languageModels/options";
 import { getModelIcon } from "@/lib/languageModels/utils";
 
 interface SouurcesTagWrapperProps {
@@ -128,6 +131,36 @@ export interface MessageToolbarProps {
   documentMap: Map<string, OnyxDocument>;
 }
 
+/** Regenerate control using the official assistant-ui model selector. */
+function RegenerateModelSelector({
+  onRegenerate,
+  tooltip,
+}: {
+  onRegenerate: (modelName: string) => void;
+  tooltip?: string;
+}) {
+  const models: ModelOption[] = [
+    {
+      id: "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      name: "Nelth-3.5-Thinking",
+    },
+  ];
+  const [value, setValue] = useState(models[0]!.id);
+  return (
+    <ModelSelectorRoot
+      models={models}
+      value={value}
+      onValueChange={(v) => {
+        setValue(v);
+        onRegenerate(v);
+      }}
+    >
+      <ModelSelectorTrigger size="sm" variant="ghost" title={tooltip} />
+      <ModelSelectorContent align="end" />
+    </ModelSelectorRoot>
+  );
+}
+
 export default function MessageToolbar({
   nodeId,
   messageId,
@@ -156,7 +189,6 @@ export default function MessageToolbar({
     const msg = messageTree?.get(nodeId);
     return msg ? (messageModelName(msg) ?? undefined) : undefined;
   }, [messageTree, nodeId]);
-  const distinctModelsUsed = useDistinctModelsUsed();
 
   // Incognito responses take no feedback: votes would persist reviewable
   // signal tied to a chat hidden from the owner's surfaces. The session's
@@ -348,64 +380,19 @@ export default function MessageToolbar({
               parentMessage &&
               llmManager && (
                 <div data-testid="AgentMessage/regenerate">
-                  <ModelSelector
-                    providerOptions={llmManager.llmProviders}
-                    modelPaging={llmManager.modelPaging}
-                    value={
-                      // The response's model may live under a different
-                      // provider than the global selection, so resolve it
-                      // across all providers, by raw or display name.
-                      ownModelName
-                        ? (llmManager.llmProviders
-                            ?.flatMap((p) => p.model_configurations)
-                            .find(
-                              (m) =>
-                                m.name === ownModelName ||
-                                m.effectiveDisplayName === ownModelName
-                            )?.id ?? null)
-                        : findModelConfigId(
-                            llmManager.llmProviders,
-                            llmManager.currentLlm.provider,
-                            currentModelName ?? llmManager.currentLlm.modelName
-                          )
-                    }
-                    renderTrigger={() => {
-                      const rawName =
-                        ownModelName ??
-                        currentModelName ??
-                        llmManager!.currentLlm.modelName;
-                      const mc = llmManager!.llmProviders
-                        ?.flatMap((p) => p.model_configurations)
-                        .find(
-                          (m) =>
-                            m.name === rawName ||
-                            m.effectiveDisplayName === rawName
-                        );
-                      const displayName = mc?.effectiveDisplayName ?? rawName;
-                      return (
-                        <SelectButton
-                          chevron
-                          icon={SvgRefreshCw}
-                          tooltip={t("toolbar.regenerateButton.tooltip")}
-                          foldable={distinctModelsUsed <= 1}
-                        >
-                          {displayName}
-                        </SelectButton>
-                      );
-                    }}
-                    onChange={(opt) => {
+                  <RegenerateModelSelector
+                    onRegenerate={(modelName) => {
                       const regenerator = onRegenerate({
                         messageId,
                         parentMessage,
                       });
                       regenerator({
-                        name: opt.name,
-                        provider: opt.provider,
-                        modelName: opt.modelName,
+                        name: "Nelth-IA",
+                        provider: "openai-compatible",
+                        modelName,
                       });
                     }}
-                    temperatureManager={llmManager}
-                    reasoningManager={llmManager}
+                    tooltip={t("toolbar.regenerateButton.tooltip")}
                   />
                 </div>
               )}

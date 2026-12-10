@@ -46,13 +46,12 @@ import { FederatedConnectorDetail } from "@/lib/types";
 import DocumentsSidebar from "@/sections/document-sidebar/DocumentsSidebar";
 import useChatController from "@/hooks/useChatController";
 import useMultiModelChat from "@/hooks/useMultiModelChat";
-import MultiModelSelector from "@/sections/model-selector/MultiModelSelector";
 import {
   ModelSelectorRoot,
   ModelSelectorTrigger,
   ModelSelectorContent,
   type ModelOption,
-} from "@/components/assistant-ui/elements/model-selector";
+} from "@/components/model-selector";
 import { useActiveAgent } from "@/lib/agents/hooks";
 import useChatSessionController from "@/hooks/useChatSessionController";
 import useDeepResearchToggle from "@/hooks/useDeepResearchToggle";
@@ -139,7 +138,7 @@ export interface ChatPageProps {
   firstMessage?: string;
 }
 
-/** Single-model selector — assistant-ui style, no reasoning efforts. */
+/** Single-model selector — official assistant-ui component, no reasoning efforts. */
 function NelthModelSelector() {
   const models: ModelOption[] = [
     {
@@ -150,8 +149,8 @@ function NelthModelSelector() {
   const [value, setValue] = useState(models[0]!.id);
   return (
     <ModelSelectorRoot models={models} value={value} onValueChange={setValue}>
-      <ModelSelectorTrigger />
-      <ModelSelectorContent />
+      <ModelSelectorTrigger size="sm" variant="ghost" />
+      <ModelSelectorContent align="end" />
     </ModelSelectorRoot>
   );
 }

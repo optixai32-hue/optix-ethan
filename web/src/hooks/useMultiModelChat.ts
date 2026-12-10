@@ -2,10 +2,7 @@
 
 import { useProviderNames } from "@/lib/languageModels/useProviderNames";
 import { useState, useCallback, useMemo } from "react";
-import {
-  MAX_MODELS,
-  SelectedModel,
-} from "@/sections/model-selector/MultiModelSelector";
+import { MAX_MODELS, SelectedModel } from "@/sections/model-selector/types";
 import { LLMOverride } from "@/app/app/services/lib";
 import { LlmManager } from "@/lib/hooks";
 import { buildLlmOptions, llmOptionKey } from "@/lib/languageModels/options";
