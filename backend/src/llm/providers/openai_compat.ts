@@ -175,7 +175,10 @@ export class OpenaiCompatProvider implements LLMProvider {
       max_tokens: opts?.maxTokens ?? 1_000_000,
       seed: 42,
       parallel_tool_calls: true,
-      extra_body: { chat_template_kwargs: { enable_thinking: true } },
+      // NVIDIA/NIM accepts chat_template_kwargs at the ROOT of the JSON body.
+      // (Python's `extra_body=...` is an SDK kwarg that merges into the body —
+      // it must NOT be sent literally, or the API returns "Unsupported parameter: extra_body".)
+      chat_template_kwargs: { enable_thinking: true },
       ...(opts?.tools && opts.tools.length > 0
         ? {
             tools: opts.tools.map((t) => ({
