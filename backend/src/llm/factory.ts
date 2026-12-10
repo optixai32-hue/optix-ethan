@@ -114,12 +114,25 @@ export async function getLLMProvider(
   providerId?: string,
   modelName?: string,
 ): Promise<LLMProvider> {
+  // Single-model deployment: EVERY chat turn routes to the NVIDIA Nemotron
+  // endpoint, with the fixed NVIDIA model id — regardless of the provider id
+  // or model name still stored in the session/agent (stale "kilo" selections
+  // would otherwise hit the exhausted Kilo gateway).
+  return new OpenaiCompatProvider(OPENAI_MODEL);
+}
+
+/**
+ * Legacy resolver — kept for callers that still need DB-backed provider
+ * metadata, but chat turns always use the single NVIDIA model above.
+ */
+async function getLLMProviderLegacy(
+  providerId?: string,
+  modelName?: string,
+): Promise<LLMProvider> {
   if (providerId === "openai-compatible") {
     return new OpenaiCompatProvider(modelName ?? OPENAI_MODEL);
   }
   if (providerId === KILO_PROVIDER_ID) {
-    // The gateway's OpenAI-compatible surface is per-call stateless, so a
-    // fresh provider carrying the selected model name is correct.
     return new KiloProvider(modelName ?? KILO_DEFAULT_MODEL_NAME);
   }
   if (providerId === "zai") {
