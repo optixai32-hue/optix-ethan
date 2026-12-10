@@ -27,9 +27,24 @@ export const ConnectorSearchRenderer: MessageRenderer<
     (p) => (p.obj.type as string) === "connector_search_start",
   )?.obj as { connector?: string } | undefined;
   const connector = start?.connector ?? "";
-  const ServiceIcon = connector ? getActionIcon("", connector) : SvgGlobe;
-
   const header = t("header.searchingConnectors.label");
+
+  // Nothing to show until the connector_search_start packet actually arrives
+  // with a connector name. This prevents the logo+name from flashing early at
+  // the very first render before the "Searching connectors" step exists.
+  if (!connector) {
+    return children([
+      {
+        icon: SvgGlobe,
+        status: header,
+        content: <></>,
+        supportsCollapsible: false,
+        timelineLayout: "timeline",
+      },
+    ]);
+  }
+
+  const ServiceIcon = getActionIcon("", connector);
 
   // Timeline step — logo + name only (hasTimelineThinking is NOT passed here).
   if (!hasTimelineThinking) {
