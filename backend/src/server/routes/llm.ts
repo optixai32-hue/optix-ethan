@@ -152,8 +152,15 @@ const RECOMMENDED_MODELS: Record<
     additional_visible_models: [{ name: "gpt-4o", supports_image_input: true }],
   },
   openai_compatible: {
-    default_model: "gpt-4o",
-    additional_visible_models: [{ name: "gpt-4o", supports_image_input: true }],
+    default_model: "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    additional_visible_models: [
+      {
+        name: "nvidia/nemotron-3.5-super-vl-120b-a12b",
+        display_name: "Nelth-3.5-Thinking",
+        supports_image_input: true,
+        supports_reasoning: true,
+      },
+    ],
   },
   portkey: {
     default_model: "@nyx-v1/default",

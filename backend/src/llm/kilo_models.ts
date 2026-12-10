@@ -23,12 +23,13 @@ export interface KiloModel {
 }
 
 export const KILO_MODELS: readonly KiloModel[] = [
-  // User-requested addition (Kilo gateway free tier)
-  { name: "nvidia/nemotron-3-ultra-550b-a55b:free", displayName: "Nemotron 3 Ultra 550B", supportsReasoning: true },
-  { name: "z-ai/glm-4.6", displayName: "GLM 4.6", supportsImageInput: false, supportsReasoning: true },
-  { name: "deepseek/deepseek-chat-v4", displayName: "DeepSeek Chat v4", supportsReasoning: true },
-  { name: "openai/gpt-5-mini", displayName: "GPT-5 Mini", supportsImageInput: true, supportsReasoning: true },
-  { name: "anthropic/claude-haiku-4.5", displayName: "Claude Haiku 4.5", supportsImageInput: true, supportsReasoning: true },
+  // Single model — the NVIDIA Nemotron 3.5 Super VL 120B inference endpoint.
+  {
+    name: "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    displayName: "Nelth-3.5-Thinking",
+    supportsImageInput: true,
+    supportsReasoning: true,
+  },
 ];
 
 /** Default Kilo model — the first catalog entry (single source of truth). */

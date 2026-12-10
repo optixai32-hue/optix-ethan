@@ -167,8 +167,15 @@ export class OpenaiCompatProvider implements LLMProvider {
       model: this.modelName,
       messages: this.toWireMessages(messages),
       stream,
-      ...(opts?.temperature !== undefined ? { temperature: opts.temperature } : {}),
-      ...(opts?.maxTokens !== undefined ? { max_tokens: opts.maxTokens } : {}),
+      // Nemotron-3.5 defaults from the reference integration: temperature 1,
+      // top_p 0.95, effectively unbounded max_tokens, deterministic seed,
+      // parallel tool calls allowed, and thinking enabled via chat_template_kwargs.
+      temperature: opts?.temperature ?? 1,
+      top_p: 0.95,
+      max_tokens: opts?.maxTokens ?? 1_000_000,
+      seed: 42,
+      parallel_tool_calls: true,
+      extra_body: { chat_template_kwargs: { enable_thinking: true } },
       ...(opts?.tools && opts.tools.length > 0
         ? {
             tools: opts.tools.map((t) => ({

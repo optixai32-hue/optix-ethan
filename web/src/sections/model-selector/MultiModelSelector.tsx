@@ -2,10 +2,8 @@
 
 import { useState, useMemo, useRef, useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { getModelIcon } from "@/lib/languageModels/utils";
 import { SelectButton, Popover, Divider, Tooltip } from "@opal/components";
-import { SvgSparkle, SvgX } from "@opal/icons";
-import type { IconFunctionComponent } from "@opal/types";
+import { SvgX } from "@opal/icons";
 import { cn } from "@opal/utils";
 import { useSettings } from "@/lib/settings/hooks";
 import { buildLlmOptions, llmOptionKey } from "@/lib/languageModels/options";
@@ -245,10 +243,6 @@ export default function MultiModelSelector({
                   const isAutoModel: boolean =
                     routingEnabled &&
                     model.modelConfigurationId === routingModelId;
-                  const ProviderIcon: IconFunctionComponent = isAutoModel
-                    ? SvgSparkle
-                    : getModelIcon(model.provider, model.modelName);
-
                   return (
                     <div
                       key={llmOptionKey(model)}
@@ -262,7 +256,7 @@ export default function MultiModelSelector({
                         />
                       )}
                       <SelectButton
-                        icon={ProviderIcon}
+                        icon={undefined}
                         rightIcon={isMultiModel ? SvgX : undefined}
                         state="empty"
                         variant="select-input"
@@ -275,7 +269,11 @@ export default function MultiModelSelector({
                           openPicker(e.currentTarget, index);
                         }}
                       >
-                        {isAutoModel ? t("autoItem.label") : model.displayName}
+                        {isAutoModel
+                          ? t("autoItem.label")
+                          : model.modelName?.includes("nemotron")
+                            ? "Nelth-3.5-Thinking"
+                            : model.displayName}
                       </SelectButton>
                     </div>
                   );
