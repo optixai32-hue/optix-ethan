@@ -81,7 +81,7 @@ export default function WelcomeMessage({
           as="p"
           dir="auto"
           className={isMobile ? "whitespace-nowrap" : undefined}
-          {...(isMobile ? { headingH1: true } : { headingH2: true })}
+          headingH2
         >
           {greeting}
         </Text>
