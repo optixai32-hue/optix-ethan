@@ -1,4 +1,4 @@
-import SvgOnyxLogo from "@opal/logos/onyx-logo";
+import SvgOnyxLogo from "@opal/logos/nelth-logo";
 import SvgOnyxTyped from "@opal/logos/onyx-typed";
 import { cn } from "@opal/utils";
 

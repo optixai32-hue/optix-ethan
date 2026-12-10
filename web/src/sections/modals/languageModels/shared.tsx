@@ -58,7 +58,7 @@ import {
   SvgUsers,
   SvgX,
 } from "@opal/icons";
-import SvgOnyxLogo from "@opal/logos/onyx-logo";
+import SvgOnyxLogo from "@opal/logos/nelth-logo";
 import { Card, EmptyMessageCard, Tag, Tooltip } from "@opal/components";
 import { ContentAction } from "@opal/layouts";
 import type { ContentMdEditHandle } from "@opal/layouts/content/ContentMd";

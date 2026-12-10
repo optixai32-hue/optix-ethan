@@ -66,7 +66,7 @@ export { default as SvgNotion } from "@opal/logos/notion";
 export { default as SvgNVIDIA } from "@opal/logos/nvidia";
 export { default as SvgOllama } from "@opal/logos/ollama";
 export { default as SvgOneDrive } from "@opal/logos/onedrive";
-export { default as SvgOnyxLogo } from "@opal/logos/onyx-logo";
+export { default as SvgOnyxLogo } from "@opal/logos/nelth-logo";
 export { default as SvgOnyxLogoTyped } from "@opal/logos/onyx-logo-typed";
 export { default as SvgOnyxTyped } from "@opal/logos/onyx-typed";
 export { default as SvgOpenAI } from "@opal/logos/openai";
