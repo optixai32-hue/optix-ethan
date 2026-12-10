@@ -3,7 +3,6 @@
 import React, { useState, useCallback, useMemo, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Popover, SelectButton } from "@opal/components";
-import { getModelIcon } from "@/lib/languageModels/utils";
 import { GLOBAL_DEFAULT_LLM_OPTION } from "@/lib/languageModels/options";
 import { useSettings } from "@/lib/settings/hooks";
 import {
@@ -177,9 +176,12 @@ export default function ModelSelector({
     reasoningManager
   );
 
-  const triggerIcon = effectiveOption
-    ? getModelIcon(effectiveOption.provider, effectiveOption.modelName)
-    : getModelIcon("", "");
+  // Single-model deployment: no provider icon, always the Nelth-IA model name.
+  const displayName: string =
+    effectiveOption?.modelName?.includes("nemotron") ||
+    defaultModelOption?.modelName?.includes("nemotron")
+      ? "Nelth-3.5-Thinking"
+      : currentDisplayName;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -188,8 +190,8 @@ export default function ModelSelector({
           {renderTrigger ? (
             renderTrigger()
           ) : (
-            <SelectButton chevron disabled={disabled} icon={triggerIcon}>
-              {currentDisplayName}
+            <SelectButton chevron disabled={disabled} icon={undefined}>
+              {displayName}
             </SelectButton>
           )}
         </Popover.Trigger>

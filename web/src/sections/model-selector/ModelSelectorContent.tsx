@@ -484,7 +484,16 @@ export default function ModelSelectorContent({
   }, [llmOptions, modelRoutingEnabled, routingModelId, t]);
 
   const filteredOptions = useMemo(() => {
-    let result = llmOptions.filter((opt) => !opt.isRouter);
+    // Single-model deployment: only expose the NVIDIA Nemotron 3.5 model,
+    // even if a stale Kilo provider/model is still present in cached state.
+    const nemotronOptions = llmOptions.filter(
+      (opt) =>
+        opt.modelName.includes("nemotron") ||
+        opt.displayName.includes("Nelth-3.5"),
+    );
+    let result = (nemotronOptions.length > 0 ? nemotronOptions : llmOptions).filter(
+      (opt) => !opt.isRouter,
+    );
     if (requiresImageInput) {
       result = result.filter((opt) => opt.supportsImageInput);
     }
