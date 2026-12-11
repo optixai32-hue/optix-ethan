@@ -46,12 +46,13 @@ export default function ChatGPTModelSelector({
       attributes: true,
       attributeFilter: ["class"],
     });
+    const SCRIPT_SRC = "/chatgpt-model-selector.js";
     let script = document.querySelector<HTMLScriptElement>(
-      'script[src="/chatgpt-model-selector.js"]',
+      `script[src^="${SCRIPT_SRC}"]`,
     );
     if (!script) {
       script = document.createElement("script");
-      script.src = "/chatgpt-model-selector.js";
+      script.src = `${SCRIPT_SRC}?v=2`;
       script.async = true;
       document.head.appendChild(script);
     }
