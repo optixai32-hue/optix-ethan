@@ -46,12 +46,7 @@ import { useQueryController } from "@/providers/QueryControllerProvider";
 import { paidTierGated } from "@/ce";
 import EESearchUI from "@/ee/sections/SearchUI";
 import useMultiModelChat from "@/hooks/useMultiModelChat";
-import {
-  ModelSelectorRoot,
-  ModelSelectorTrigger,
-  ModelSelectorContent,
-  type ModelOption,
-} from "@/components/model-selector";
+import ChatGPTModelSelector from "@/components/ChatGPTModelSelector";
 import { Section } from "@/layouts/general-layouts";
 import { useTranslations } from "next-intl";
 import { useSettings } from "@/lib/settings/hooks";
@@ -64,23 +59,9 @@ interface NRFPageProps {
 
 // Reserve half of the context window for the model's response output
 
-/** Single-model selector — official assistant-ui component, no reasoning efforts. */
+/** Model selector — official zanwei/chatgpt-model-selector Web Component. */
 function NelthModelSelector() {
-  const models: ModelOption[] = [
-    {
-      id: "nvidia/nemotron-3.5-super-vl-120b-a12b",
-      name: "Nelth-3.5-Thinking",
-      description:
-        "The high-performance large language model in the Nelth-3.5 family, supporting text, reasoning and multimodal tasks.",
-    },
-  ];
-  const [value, setValue] = useState(models[0]!.id);
-  return (
-    <ModelSelectorRoot models={models} value={value} onValueChange={setValue}>
-      <ModelSelectorTrigger size="sm" variant="muted" />
-      <ModelSelectorContent align="end" />
-    </ModelSelectorRoot>
-  );
+  return <ChatGPTModelSelector modelName="Nelth-3.5-Thinking" value={1} />;
 }
 
 export default function NRFPage({ isSidePanel = false }: NRFPageProps) {

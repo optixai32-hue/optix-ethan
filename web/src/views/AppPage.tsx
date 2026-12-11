@@ -46,12 +46,7 @@ import { FederatedConnectorDetail } from "@/lib/types";
 import DocumentsSidebar from "@/sections/document-sidebar/DocumentsSidebar";
 import useChatController from "@/hooks/useChatController";
 import useMultiModelChat from "@/hooks/useMultiModelChat";
-import {
-  ModelSelectorRoot,
-  ModelSelectorTrigger,
-  ModelSelectorContent,
-  type ModelOption,
-} from "@/components/model-selector";
+import ChatGPTModelSelector from "@/components/ChatGPTModelSelector";
 import { useActiveAgent } from "@/lib/agents/hooks";
 import useChatSessionController from "@/hooks/useChatSessionController";
 import useDeepResearchToggle from "@/hooks/useDeepResearchToggle";
@@ -138,23 +133,9 @@ export interface ChatPageProps {
   firstMessage?: string;
 }
 
-/** Single-model selector — official assistant-ui component, no reasoning efforts. */
+/** Model selector — official zanwei/chatgpt-model-selector Web Component. */
 function NelthModelSelector() {
-  const models: ModelOption[] = [
-    {
-      id: "nvidia/nemotron-3.5-super-vl-120b-a12b",
-      name: "Nelth-3.5-Thinking",
-      description:
-        "The high-performance large language model in the Nelth-3.5 family, supporting text, reasoning and multimodal tasks.",
-    },
-  ];
-  const [value, setValue] = useState(models[0]!.id);
-  return (
-    <ModelSelectorRoot models={models} value={value} onValueChange={setValue}>
-      <ModelSelectorTrigger size="sm" variant="muted" />
-      <ModelSelectorContent align="end" />
-    </ModelSelectorRoot>
-  );
+  return <ChatGPTModelSelector modelName="Nelth-3.5-Thinking" value={1} />;
 }
 
 export default function AppPage({ firstMessage }: ChatPageProps) {

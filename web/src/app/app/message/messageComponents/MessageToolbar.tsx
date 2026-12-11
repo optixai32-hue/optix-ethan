@@ -21,12 +21,7 @@ import { useIncognitoOptional } from "@/providers/IncognitoProvider";
 import SourceTag from "@/refresh-components/buttons/source-tag/SourceTag";
 import { citationsToSourceInfoArray } from "@/refresh-components/buttons/source-tag/sourceTagUtils";
 import { CopyButton, SelectButton } from "@opal/components";
-import {
-  ModelSelectorRoot,
-  ModelSelectorTrigger,
-  ModelSelectorContent,
-  type ModelOption,
-} from "@/components/model-selector";
+import ChatGPTModelSelector from "@/components/ChatGPTModelSelector";
 import { SvgThumbsDown, SvgThumbsUp } from "@opal/icons";
 import { LlmManager } from "@/lib/hooks";
 import { RegenerationFactory } from "@/app/app/message/messageComponents/AgentMessage";
@@ -134,32 +129,17 @@ export interface MessageToolbarProps {
 /** Regenerate control using the official assistant-ui model selector. */
 function RegenerateModelSelector({
   onRegenerate,
-  tooltip,
+  tooltip: _tooltip,
 }: {
   onRegenerate: (modelName: string) => void;
   tooltip?: string;
 }) {
-  const models: ModelOption[] = [
-    {
-      id: "nvidia/nemotron-3.5-super-vl-120b-a12b",
-      name: "Nelth-3.5-Thinking",
-      description:
-        "The high-performance large language model in the Nelth-3.5 family, supporting text, reasoning and multimodal tasks.",
-    },
-  ];
-  const [value, setValue] = useState(models[0]!.id);
   return (
-    <ModelSelectorRoot
-      models={models}
-      value={value}
-      onValueChange={(v) => {
-        setValue(v);
-        onRegenerate(v);
-      }}
-    >
-      <ModelSelectorTrigger size="sm" variant="muted" title={tooltip} />
-      <ModelSelectorContent align="end" />
-    </ModelSelectorRoot>
+    <ChatGPTModelSelector
+      modelName="Nelth-3.5-Thinking"
+      value={1}
+      onChange={(detail) => onRegenerate(detail.model)}
+    />
   );
 }
 
