@@ -52,7 +52,7 @@ export default function ChatGPTModelSelector({
     );
     if (!script) {
       script = document.createElement("script");
-      script.src = `${SCRIPT_SRC}?v=2`;
+      script.src = `${SCRIPT_SRC}?v=3`;
       script.async = true;
       document.head.appendChild(script);
     }

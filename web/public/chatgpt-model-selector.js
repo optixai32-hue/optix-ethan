@@ -95,18 +95,20 @@ class ChatGPTModelSelector extends HTMLElement {
 
       /* ============ trigger pill — the whole visible component ============ */
       .pill {
-        width: 250px;
+        width: fit-content;
+        min-width: 120px;
         height: 36px;
         border-radius: 999px;
-        background: var(--pill-bg);
+        background: transparent;
         display: flex;
         align-items: center;
         justify-content: center;
         position: relative;
-        padding: 0 34px 0 14px;
+        padding: 0 24px 0 8px;
         transition: background-color 140ms var(--ease-out), scale 140ms var(--ease-out);
       }
-      .pill:hover { background: var(--pill-bg-hover); }
+      .pill:hover { background: transparent; }
+      .pill .bolt { display: none !important; }
       .pill:active { scale: 0.98; }
       .pill:focus-visible {
         outline: 2px solid var(--blue);
@@ -130,7 +132,7 @@ class ChatGPTModelSelector extends HTMLElement {
       .pill .tier.is-ultra { color: var(--ultra-text); }
       .pill .chev {
         position: absolute;
-        right: 13px;
+        right: 6px;
         top: 50%;
         translate: 0 -50%;
         color: var(--ink-2);
@@ -401,9 +403,6 @@ class ChatGPTModelSelector extends HTMLElement {
     </style>
 
     <button class="pill" aria-haspopup="dialog" aria-expanded="false">
-      <svg class="bolt" width="13" height="13" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-        <path d="M11.983 1.907a.75.75 0 0 0-1.292-.657l-8.5 9.5A.75.75 0 0 0 2.75 12h6.572l-1.305 6.093a.75.75 0 0 0 1.292.657l8.5-9.5A.75.75 0 0 0 17.25 8h-6.572l1.305-6.093Z"/>
-      </svg>
       <span class="label"><span class="model-name">GPT-5.4</span><span class="tier">Medium</span></span>
       <svg class="chev" width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
         <path d="M2.5 4.25 6 7.75l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
