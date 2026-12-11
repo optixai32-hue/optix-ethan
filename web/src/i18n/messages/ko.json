@@ -13322,6 +13322,7 @@
       }
     },
     "modelSelector": {
+      "heading": "모델",
       "adminLimitedSetting": {
         "tooltip": "관리자가 이 모델의 추론 수준을 더 낮게 제한했습니다."
       },

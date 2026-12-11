@@ -13322,6 +13322,7 @@
       }
     },
     "modelSelector": {
+      "heading": "モデル",
       "adminLimitedSetting": {
         "tooltip": "管理者により、このモデルの推論レベルは低く制限されています。"
       },

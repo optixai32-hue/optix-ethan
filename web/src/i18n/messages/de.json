@@ -13322,6 +13322,7 @@
       }
     },
     "modelSelector": {
+      "heading": "Modell",
       "adminLimitedSetting": {
         "tooltip": "Ihr Administrator beschränkt dieses Modell auf eine niedrigere Reasoning-Stufe."
       },

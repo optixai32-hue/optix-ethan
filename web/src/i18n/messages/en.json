@@ -13324,6 +13324,7 @@
       }
     },
     "modelSelector": {
+      "heading": "Model",
       "adminLimitedSetting": {
         "tooltip": "Your admin limits this model to a lower reasoning level."
       },

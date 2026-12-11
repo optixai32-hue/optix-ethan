@@ -13322,6 +13322,7 @@
       }
     },
     "modelSelector": {
+      "heading": "النموذج",
       "adminLimitedSetting": {
         "tooltip": "يقصر المسؤول هذا النموذج على مستوى استدلال أدنى."
       },

@@ -70,12 +70,14 @@ function NelthModelSelector() {
     {
       id: "nvidia/nemotron-3.5-super-vl-120b-a12b",
       name: "Nelth-3.5-Thinking",
+      description:
+        "The high-performance large language model in the Nelth-3.5 family, supporting text, reasoning and multimodal tasks.",
     },
   ];
   const [value, setValue] = useState(models[0]!.id);
   return (
     <ModelSelectorRoot models={models} value={value} onValueChange={setValue}>
-      <ModelSelectorTrigger size="sm" variant="ghost" />
+      <ModelSelectorTrigger size="sm" variant="muted" />
       <ModelSelectorContent align="end" />
     </ModelSelectorRoot>
   );

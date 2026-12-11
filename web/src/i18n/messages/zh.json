@@ -13322,6 +13322,7 @@
       }
     },
     "modelSelector": {
+      "heading": "模型",
       "adminLimitedSetting": {
         "tooltip": "管理员将此模型限制为较低的推理级别。"
       },

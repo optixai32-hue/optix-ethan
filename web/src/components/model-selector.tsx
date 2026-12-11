@@ -1,6 +1,7 @@
 "use client";
 
 import { type ComponentPropsWithoutRef, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { cva, type VariantProps } from "class-variance-authority";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import { cn } from "@opal/utils";
@@ -198,6 +199,27 @@ function ModelSelectorValue({
   );
 }
 
+/** "Modèle" label shown above the model list (matches the reference design). */
+function ModelSelectorHeader() {
+  // Lazy import of next-intl is not possible in a client component; use the hook inline.
+  const label = useModelSelectorHeading();
+  return (
+    <div
+      data-slot="model-selector-header"
+      className="text-oklch(0.556 0 0) px-3 pt-3 pb-1 text-xs dark:text-oklch(0.708 0 0)"
+    >
+      {label}
+    </div>
+  );
+}
+
+/** Resolve the localized "Model" heading without a hard-coded string. */
+function useModelSelectorHeading(): string {
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  const t = useTranslations("chat.modelSelector");
+  return t("heading");
+}
+
 export type ModelSelectorContentProps = Omit<
   ComponentPropsWithoutRef<typeof PopoverContent>,
   "side"
@@ -262,7 +284,7 @@ function ModelSelectorContent({
         {unfiltered && <ModelSelectorFocusAnchor />}
         {children ?? (
           <>
-            {searchable && <ModelSelectorSearch />}
+            <ModelSelectorHeader />
             <ModelSelectorList />
             <ModelSelectorEffort />
           </>
