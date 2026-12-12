@@ -142,7 +142,7 @@ export function SignInButton({ authorizeUrl: _authorizeUrl }: SignInButtonProps)
     if (isVerifying) return;
     setIsVerifying(true);
     try {
-      const { signInWithGoogleFirebase, authenticateWithFirebase, firebaseErrorMessage } =
+      const { signInWithGoogleFirebase, authenticateWithFirebase } =
         await import("@/lib/firebase/client");
       const idToken = await signInWithGoogleFirebase();
       const ok = await authenticateWithFirebase(idToken);
@@ -152,8 +152,8 @@ export function SignInButton({ authorizeUrl: _authorizeUrl }: SignInButtonProps)
       }
       window.location.href = "/app";
     } catch (exc) {
-      const { firebaseErrorMessage } = await import("@/lib/firebase/client");
-      toast.error(firebaseErrorMessage(exc));
+      const { firebaseErrorMessageAsync } = await import("@/lib/firebase/client");
+      toast.error(await firebaseErrorMessageAsync(exc));
     } finally {
       setIsVerifying(false);
     }
@@ -192,8 +192,8 @@ export function GitHubSignInButton() {
       }
       window.location.href = "/app";
     } catch (exc) {
-      const { firebaseErrorMessage } = await import("@/lib/firebase/client");
-      toast.error(firebaseErrorMessage(exc));
+      const { firebaseErrorMessageAsync } = await import("@/lib/firebase/client");
+      toast.error(await firebaseErrorMessageAsync(exc));
     } finally {
       setIsVerifying(false);
     }

@@ -7,12 +7,17 @@ import {
   getAuth,
   GoogleAuthProvider,
   GithubAuthProvider,
+  linkWithCredential,
   signInWithPopup,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  fetchSignInMethodsForEmail,
   signOut,
   type Auth,
+  type AuthCredential,
+  type AuthProvider,
   type User,
+  type AuthError,
 } from "firebase/auth";
 
 const firebaseConfig = {
@@ -42,20 +47,74 @@ function getFirebaseAuth(): Auth {
   return auth;
 }
 
+type AccountExistsError = AuthError & {
+  email?: string;
+  credential?: AuthCredential | null;
+};
+
+function popupProviderForMethod(method: string): AuthProvider | null {
+  if (method === "google.com") return new GoogleAuthProvider();
+  if (method === "github.com") return new GithubAuthProvider();
+  return null;
+}
+
+/**
+ * Sign in with a popup provider, resolving
+ * `auth/account-exists-with-different-credential` automatically:
+ * if the email already belongs to another OAuth provider, sign in with
+ * that provider, then link the pending credential to that account.
+ * A password-owned email cannot be resolved by popup — the original
+ * error is rethrown so the UI can direct the user to the email form.
+ */
+async function signInWithPopupResolvingConflict(
+  provider: AuthProvider,
+): Promise<string> {
+  const auth = getFirebaseAuth();
+  try {
+    const credential = await signInWithPopup(auth, provider);
+    return credential.user.getIdToken();
+  } catch (exc) {
+    const err = exc as AccountExistsError;
+    if (
+      err?.code !== "auth/account-exists-with-different-credential" ||
+      !err.email ||
+      !err.credential
+    ) {
+      throw exc;
+    }
+    const pendingCredential = err.credential;
+    const methods = await fetchSignInMethodsForEmail(auth, err.email);
+    const existingMethod = methods.find(
+      (m) => m !== pendingCredential.providerId && popupProviderForMethod(m),
+    );
+    if (!existingMethod) throw exc;
+    const existingProvider = popupProviderForMethod(existingMethod)!;
+    const existing = await signInWithPopup(auth, existingProvider);
+    try {
+      await linkWithCredential(existing.user, pendingCredential);
+    } catch (linkExc) {
+      const linkCode = (linkExc as AuthError)?.code;
+      // Already linked / credential in use by this same account: signing
+      // in with the existing provider is enough to proceed.
+      if (
+        linkCode !== "auth/provider-already-linked" &&
+        linkCode !== "auth/credential-already-in-use"
+      ) {
+        throw linkExc;
+      }
+    }
+    return existing.user.getIdToken(true);
+  }
+}
+
 /** Sign in with Google via Firebase and return the ID token. */
 export async function signInWithGoogleFirebase(): Promise<string> {
-  const auth = getFirebaseAuth();
-  const provider = new GoogleAuthProvider();
-  const credential = await signInWithPopup(auth, provider);
-  return credential.user.getIdToken();
+  return signInWithPopupResolvingConflict(new GoogleAuthProvider());
 }
 
 /** Sign in with GitHub via Firebase and return the ID token. */
 export async function signInWithGitHubFirebase(): Promise<string> {
-  const auth = getFirebaseAuth();
-  const provider = new GithubAuthProvider();
-  const credential = await signInWithPopup(auth, provider);
-  return credential.user.getIdToken();
+  return signInWithPopupResolvingConflict(new GithubAuthProvider());
 }
 
 /** Sign in with email/password via Firebase and return the ID token. */
@@ -104,11 +163,45 @@ export function firebaseErrorMessage(exc: unknown): string {
       "Ajoutez nelth-ai.vercel.app dans Firebase Console → Authentication → Settings → Authorized domains.",
     ].join(" ");
   }
+  if (code === "account-exists-with-different-credential") {
+    return "Un compte existe déjà avec cet email via un autre fournisseur (Google, GitHub ou email/mot de passe). Connectez-vous avec ce fournisseur, puis liez le nouveau dans les paramètres du compte.";
+  }
   if (code === "popup-closed-by-user") return "Connexion annulée.";
   if (code === "unauthorized-domain") {
     return "Domaine non autorisé : ajoutez-le dans Firebase Console → Authentication → Authorized domains.";
   }
   return raw || "Firebase authentication failed";
+}
+
+/** If a sign-in failed because the email belongs to another provider, resolve
+ *  which provider owns it so we can tell the user exactly what to use. */
+export async function resolveExistingProvider(
+  exc: unknown,
+): Promise<string | null> {
+  const err = exc as AccountExistsError;
+  if (err?.code !== "auth/account-exists-with-different-credential") return null;
+  const email = err.email;
+  if (!email) return null;
+  try {
+    const methods = await fetchSignInMethodsForEmail(getFirebaseAuth(), email);
+    const method = methods[0] ?? "";
+    if (method.includes("google")) return "Google";
+    if (method.includes("github")) return "GitHub";
+    if (method.includes("password")) return "email/mot de passe";
+    return method || null;
+  } catch {
+    return null;
+  }
+}
+
+/** Build the best user-facing message for a Firebase sign-in error, resolving
+ *  account-exists-with-different-credential to the actual provider. */
+export async function firebaseErrorMessageAsync(exc: unknown): Promise<string> {
+  const provider = await resolveExistingProvider(exc);
+  if (provider) {
+    return `Un compte existe déjà avec cet email via ${provider}. Connectez-vous d’abord avec ${provider}.`;
+  }
+  return firebaseErrorMessage(exc);
 }
 
 export async function signOutFirebase(): Promise<void> {
