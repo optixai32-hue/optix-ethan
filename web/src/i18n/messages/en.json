@@ -11883,6 +11883,9 @@
       },
       "google": {
         "label": "Continue with Google"
+      },
+      "github": {
+        "label": "Continue with GitHub"
       }
     },
     "signup": {

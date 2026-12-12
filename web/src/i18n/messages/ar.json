@@ -11883,7 +11883,8 @@
       },
       "google": {
         "label": "المتابعة باستخدام Google"
-      }
+      },
+      "github": { "label": "المتابعة باستخدام GitHub" }
     },
     "signup": {
       "cloudSignupHeading": {

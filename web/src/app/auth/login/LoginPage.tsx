@@ -4,7 +4,11 @@ import { AuthTypeMetadata } from "@/lib/auth/types";
 import LoginText from "@/app/auth/login/LoginText";
 import CloudSSOSignIn from "@/app/auth/login/CloudSSOSignIn";
 import ProviderSignInButton from "@/app/auth/login/ProviderSignInButton";
-import { SignInButton, EmailPasswordForm } from "@/lib/auth/components";
+import {
+  SignInButton,
+  GitHubSignInButton,
+  EmailPasswordForm,
+} from "@/lib/auth/components";
 import { shouldAutoStartSso } from "@/lib/auth/utils";
 import { NEXT_PUBLIC_FORGOT_PASSWORD_ENABLED } from "@/lib/constants";
 import { useSendAuthRequiredMessage } from "@/lib/extension/hooks";
@@ -59,6 +63,7 @@ export default function LoginPage({
           {authUrl && authTypeMetadata && (
             <SignInButton authorizeUrl={authUrl} />
           )}
+          <GitHubSignInButton />
           <CloudSSOSignIn nextUrl={effectiveNextUrl} />
           <AuthLayouts.OrSeparator title={orDivider} />
           {/* Password sign-in is never hidden on cloud: it is the only route
@@ -79,6 +84,10 @@ export default function LoginPage({
       {authTypeMetadata?.multiTenant === false && (
         <div className="flex flex-col w-full gap-6">
           <LoginText />
+          <div className="flex flex-col w-full gap-4">
+            <SignInButton authorizeUrl={authUrl ?? ""} />
+            <GitHubSignInButton />
+          </div>
           {ssoProviders.length > 0 && (
             <>
               <div className="flex flex-col w-full gap-4">

@@ -6,6 +6,7 @@ import { initializeApp, getApps, type FirebaseApp } from "firebase/app";
 import {
   getAuth,
   GoogleAuthProvider,
+  GithubAuthProvider,
   signInWithPopup,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
@@ -45,6 +46,14 @@ function getFirebaseAuth(): Auth {
 export async function signInWithGoogleFirebase(): Promise<string> {
   const auth = getFirebaseAuth();
   const provider = new GoogleAuthProvider();
+  const credential = await signInWithPopup(auth, provider);
+  return credential.user.getIdToken();
+}
+
+/** Sign in with GitHub via Firebase and return the ID token. */
+export async function signInWithGitHubFirebase(): Promise<string> {
+  const auth = getFirebaseAuth();
+  const provider = new GithubAuthProvider();
   const credential = await signInWithPopup(auth, provider);
   return credential.user.getIdToken();
 }

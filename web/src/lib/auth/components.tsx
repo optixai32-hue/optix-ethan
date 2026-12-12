@@ -9,7 +9,7 @@ import { Modal } from "@opal/components";
 import { Button, Text } from "@opal/components";
 import { SvgLogOut, SvgCheckCircle, SvgXCircle } from "@opal/icons";
 import { SessionEndReason } from "@/lib/auth/types";
-import { SvgGoogle } from "@opal/logos";
+import { SvgGoogle, SvgGitHub } from "@opal/logos";
 import { Formik } from "formik";
 import * as Yup from "yup";
 import Link from "next/link";
@@ -167,6 +167,45 @@ export function SignInButton({ authorizeUrl: _authorizeUrl }: SignInButtonProps)
       disabled={isVerifying}
     >
       {t("signIn.google.label")}
+    </Button>
+  );
+}
+
+/** Sign in with GitHub via Firebase (official GitHub logo). */
+export function GitHubSignInButton() {
+  const t = useTranslations("auth");
+  const [isVerifying, setIsVerifying] = useState(false);
+
+  async function handleClick(e: React.MouseEvent) {
+    e.preventDefault();
+    if (isVerifying) return;
+    setIsVerifying(true);
+    try {
+      const { signInWithGitHubFirebase, authenticateWithFirebase } =
+        await import("@/lib/firebase/client");
+      const idToken = await signInWithGitHubFirebase();
+      const ok = await authenticateWithFirebase(idToken);
+      if (!ok) {
+        toast.error("Firebase authentication failed");
+        return;
+      }
+      window.location.href = "/app";
+    } catch (exc) {
+      toast.error(exc instanceof Error ? exc.message : String(exc));
+    } finally {
+      setIsVerifying(false);
+    }
+  }
+
+  return (
+    <Button
+      prominence="secondary"
+      width="full"
+      icon={SvgGitHub}
+      onClick={handleClick}
+      disabled={isVerifying}
+    >
+      {t("signIn.github.label")}
     </Button>
   );
 }

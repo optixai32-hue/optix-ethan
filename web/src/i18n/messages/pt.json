@@ -11883,7 +11883,8 @@
       },
       "google": {
         "label": "Continuar com o Google"
-      }
+      },
+      "github": { "label": "Continuar com GitHub" }
     },
     "signup": {
       "cloudSignupHeading": {

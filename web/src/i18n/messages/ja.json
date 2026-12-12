@@ -11883,7 +11883,8 @@
       },
       "google": {
         "label": "Google で続行"
-      }
+      },
+      "github": { "label": "GitHubで続ける" }
     },
     "signup": {
       "cloudSignupHeading": {
