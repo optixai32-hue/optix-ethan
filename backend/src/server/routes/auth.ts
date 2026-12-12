@@ -27,6 +27,7 @@ import { createApiKey, listApiKeys, deleteApiKey } from "../../auth/api_keys";
 import { createUser, getUserByEmail, ensureDefaultAdmin } from "../../auth/users";
 import { createSession, deleteSession, extendSession, getSessionUser } from "../../auth/sessions";
 import { verifyPassword } from "../../auth/password";
+import { verifyFirebaseIdToken, firebaseConfigured } from "../../auth/firebase";
 import { getAuth, requireAuth } from "../../auth/middleware";
 import type { User } from "../../types/domain";
 
@@ -185,6 +186,33 @@ authRoutes.post("/login", async (c) => {
   logger.info("user logged in", { user_id: user.id });
   // fastapi-users CookieTransport returns None -> body "null"
   return c.json(null);
+});
+
+// POST /auth/firebase — verify a Firebase ID token and establish a local session.
+authRoutes.post("/firebase", async (c) => {
+  const body = await parseBody(c, z.object({ idToken: z.string().min(1) }));
+  if (!firebaseConfigured()) {
+    throw new AuthError(503, "FIREBASE_NOT_CONFIGURED");
+  }
+  const identity = await verifyFirebaseIdToken(body.idToken);
+  if (!identity) {
+    throw new AuthError(400, "FIREBASE_INVALID_TOKEN");
+  }
+  const email = identity.email?.toLowerCase();
+  if (!email) {
+    throw new AuthError(400, "FIREBASE_NO_EMAIL");
+  }
+  // Find or create the local user mapped to this Firebase identity.
+  let user = await getUserByEmail(email);
+  if (!user) {
+    // Random local password — this account authenticates only through Firebase.
+    user = await createUser(email, `${Date.now()}-${Math.random()}`, { isActive: true });
+    logger.info("firebase user provisioned", { uid: identity.uid, email });
+  }
+  const session = await createSession(user.id);
+  setSessionCookie(c, session.id);
+  logger.info("firebase user logged in", { uid: identity.uid, user_id: user.id });
+  return c.json(publicUser(user));
 });
 
 // GET /auth/me — fastapi_users /users/me equivalent

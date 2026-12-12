@@ -98,6 +98,15 @@ export const SESSION_COOKIE_NAME = "fastapiusersauth";
 export const SESSION_EXPIRY_HOURS = Number(process.env.ONYX_SESSION_EXPIRY_HOURS ?? 24 * 14);
 export const DEFAULT_ADMIN_EMAIL = process.env.ONYX_ADMIN_EMAIL ?? "admin@onyx-ts.local";
 export const DEFAULT_ADMIN_PASSWORD = process.env.ONYX_ADMIN_PASSWORD ?? "admin";
+/** Firebase identity config (present on the Vercel deployment). */
+export const FIREBASE_PROJECT_ID =
+  process.env.FIREBASE_PROJECT_ID?.trim() ||
+  process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim() ||
+  "";
+export const FIREBASE_API_KEY =
+  process.env.FIREBASE_API_KEY?.trim() ||
+  process.env.NEXT_PUBLIC_FIREBASE_API_KEY?.trim() ||
+  "";
 
 /**
  * Port of the effective security/auth configuration served by

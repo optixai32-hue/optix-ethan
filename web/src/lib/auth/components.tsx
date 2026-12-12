@@ -11,7 +11,6 @@ import { SvgLogOut, SvgCheckCircle, SvgXCircle } from "@opal/icons";
 import { SessionEndReason, type FastApiUsersErrorBody } from "@/lib/auth/types";
 import { SvgGoogle } from "@opal/logos";
 import { useCaptcha } from "@/lib/hooks/useCaptcha";
-import { verifyCaptchaForOAuth } from "@/lib/auth/svc";
 import { basicLogin, basicSignup } from "@/lib/users/svc";
 import { Formik } from "formik";
 import * as Yup from "yup";
@@ -137,46 +136,37 @@ interface SignInButtonProps {
   authorizeUrl: string;
 }
 
-export function SignInButton({ authorizeUrl }: SignInButtonProps) {
+export function SignInButton({ authorizeUrl: _authorizeUrl }: SignInButtonProps) {
   const t = useTranslations("auth");
-  const { getCaptchaToken, isCaptchaEnabled } = useCaptcha();
   const [isVerifying, setIsVerifying] = useState(false);
 
   async function handleClick(e: React.MouseEvent) {
     e.preventDefault();
     if (isVerifying) return;
     setIsVerifying(true);
-    // Stays true on the success branch so the button remains disabled until
-    // the browser actually begins unloading for the OAuth redirect — prevents
-    // a double-click window between `window.location.href = ...` and unload.
-    let navigating = false;
     try {
-      const token = await getCaptchaToken("oauth");
-      if (!token) {
-        toast.error(t("signIn.captchaTokenError.toast"));
+      const { signInWithGoogleFirebase, authenticateWithFirebase } =
+        await import("@/lib/firebase/client");
+      const idToken = await signInWithGoogleFirebase();
+      const ok = await authenticateWithFirebase(idToken);
+      if (!ok) {
+        toast.error("Firebase authentication failed");
         return;
       }
-      await verifyCaptchaForOAuth(token);
-      navigating = true;
-      window.location.href = authorizeUrl;
+      window.location.href = "/app";
     } catch (exc) {
       toast.error(exc instanceof Error ? exc.message : String(exc));
     } finally {
-      if (!navigating) setIsVerifying(false);
+      setIsVerifying(false);
     }
   }
-
-  // The Google OAuth callback is gated by CaptchaCookieMiddleware on the
-  // backend, so the click is intercepted whenever reCAPTCHA is enabled.
-  const intercepted = isCaptchaEnabled;
 
   return (
     <Button
       prominence="secondary"
       width="full"
       icon={SvgGoogle}
-      href={intercepted ? undefined : authorizeUrl}
-      onClick={intercepted ? handleClick : undefined}
+      onClick={handleClick}
       disabled={isVerifying}
     >
       {t("signIn.google.label")}
