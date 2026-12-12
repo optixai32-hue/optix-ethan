@@ -8,13 +8,10 @@ import { getExtensionContext } from "@/lib/extension/utils";
 import { Modal } from "@opal/components";
 import { Button, Text } from "@opal/components";
 import { SvgLogOut, SvgCheckCircle, SvgXCircle } from "@opal/icons";
-import { SessionEndReason, type FastApiUsersErrorBody } from "@/lib/auth/types";
+import { SessionEndReason } from "@/lib/auth/types";
 import { SvgGoogle } from "@opal/logos";
-import { useCaptcha } from "@/lib/hooks/useCaptcha";
-import { basicLogin, basicSignup } from "@/lib/users/svc";
 import { Formik } from "formik";
 import * as Yup from "yup";
-import { requestEmailVerification } from "@/lib/auth/svc";
 import Link from "next/link";
 import { useUser } from "@/providers/UserProvider";
 import { LOGIN_PATH, loginPath } from "@/lib/auth/paths";
@@ -271,8 +268,8 @@ export interface EmailPasswordFormProps {
 }
 
 export function EmailPasswordForm({
-  shouldVerify,
-  referralSource,
+  shouldVerify: _shouldVerify,
+  referralSource: _referralSource,
   nextUrl,
   defaultEmail,
   label,
@@ -283,7 +280,6 @@ export function EmailPasswordForm({
   const isJoin = label === "join";
 
   const { user, authTypeMetadata } = useUser();
-  const { getCaptchaToken } = useCaptcha();
 
   const validationSchema = useMemo(() => {
     let passwordSchema = Yup.string();
@@ -343,76 +339,38 @@ export function EmailPasswordForm({
 
   async function handleSubmit(values: FormValues) {
     const email = values.email.toLowerCase();
+    try {
+      const {
+        signInWithEmailFirebase,
+        signUpWithEmailFirebase,
+        authenticateWithFirebase,
+      } = await import("@/lib/firebase/client");
 
-    if (isSignup) {
-      const captchaToken = await getCaptchaToken("signup");
-      const response = await basicSignup(
-        email,
-        values.password,
-        referralSource,
-        captchaToken
-      );
+      // Firebase owns email/password identity — sign up or sign in there,
+      // then exchange the ID token for a local Nelth-IA session.
+      const idToken = isSignup
+        ? await signUpWithEmailFirebase(email, values.password)
+        : await signInWithEmailFirebase(email, values.password);
 
-      if (!response.ok) {
-        const errorBody: FastApiUsersErrorBody = await response
-          .json()
-          .catch(() => ({}));
-        const errorDetail = errorBody.detail;
-        let errorMsg = tCommon("errors.unknown.message");
-        if (response.status === 429) {
-          errorMsg = t("emailPasswordForm.tooManyRequests.error");
-        } else if (errorDetail === "REGISTER_USER_ALREADY_EXISTS") {
-          errorMsg = t("emailPasswordForm.accountExists.error");
-        } else if (typeof errorDetail === "string" && errorDetail) {
-          errorMsg = errorDetail;
-        }
-        toast.error(errorMsg);
+      const ok = await authenticateWithFirebase(idToken);
+      if (!ok) {
+        toast.error(tCommon("errors.unknown.message"));
         return;
       }
-
-      // On verification-required deployments the server blocks login until the
-      // email is confirmed, so we must NOT call basicLogin first — it would
-      // fail and leave the user stranded even though the account was created.
-      if (shouldVerify) {
-        try {
-          await requestEmailVerification(email);
-        } catch (e) {
-          // Best-effort: the account already exists, so redirect regardless.
-          console.warn("requestEmailVerification failed:", e);
-        }
-        window.location.href = "/auth/waiting-on-verification";
-        return;
-      }
-    }
-
-    const loginCaptchaToken = await getCaptchaToken("login");
-    const loginResponse = await basicLogin(
-      email,
-      values.password,
-      loginCaptchaToken
-    );
-
-    if (loginResponse.ok) {
       const validatedNextUrl = validateInternalRedirect(nextUrl);
       window.location.href =
-        validatedNextUrl ??
-        `/app${isSignup && !isJoin ? "?new_team=true" : ""}`;
-    } else {
-      const errorBody: FastApiUsersErrorBody = await loginResponse
-        .json()
-        .catch(() => ({}));
-      const errorDetail = errorBody.detail;
+        validatedNextUrl ?? `/app${isSignup && !isJoin ? "?new_team=true" : ""}`;
+    } catch (exc) {
+      const raw = exc instanceof Error ? exc.message : String(exc);
       let errorMsg = tCommon("errors.unknown.message");
-      if (loginResponse.status === 429) {
-        errorMsg = t("emailPasswordForm.tooManyRequests.error");
-      } else if (errorDetail === "LOGIN_BAD_CREDENTIALS") {
+      if (/email-already-in-use/i.test(raw)) {
+        errorMsg = t("emailPasswordForm.accountExists.error");
+      } else if (/wrong-password|invalid-credential|user-not-found/i.test(raw)) {
         errorMsg = t("emailPasswordForm.invalidCredentials.error");
-      } else if (errorDetail === "NO_WEB_LOGIN_AND_HAS_NO_PASSWORD") {
-        errorMsg = t("emailPasswordForm.noPassword.error");
-      } else if (errorDetail === "PASSWORD_LOGIN_DISABLED") {
-        errorMsg = t("emailPasswordForm.passwordLoginDisabled.error");
-      } else if (typeof errorDetail === "string") {
-        errorMsg = errorDetail;
+      } else if (/too-many-requests/i.test(raw)) {
+        errorMsg = t("emailPasswordForm.tooManyRequests.error");
+      } else if (raw) {
+        errorMsg = raw;
       }
       toast.error(errorMsg);
     }
