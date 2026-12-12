@@ -52,6 +52,34 @@ type AccountExistsError = AuthError & {
   credential?: AuthCredential | null;
 };
 
+/** Email carried by an account-exists error (top-level or in the token response). */
+function errorEmail(err: AccountExistsError): string | undefined {
+  if (err.email) return err.email;
+  const tokenResponse = (err.customData as unknown as
+    | Record<string, unknown>
+    | undefined)?._tokenResponse as { email?: string } | undefined;
+  return tokenResponse?.email;
+}
+
+/**
+ * Pending credential from an account-exists error. The modular SDK does
+ * NOT expose `error.credential` — the credential lives in
+ * `error.customData._tokenResponse` and must be extracted with the
+ * attempted provider's `credentialFromError()`.
+ */
+function pendingCredentialFromError(
+  provider: AuthProvider,
+  err: AccountExistsError,
+): AuthCredential | null {
+  if (provider.providerId === "github.com") {
+    return GithubAuthProvider.credentialFromError(err);
+  }
+  if (provider.providerId === "google.com") {
+    return GoogleAuthProvider.credentialFromError(err);
+  }
+  return err.credential ?? null;
+}
+
 function popupProviderForMethod(method: string): AuthProvider | null {
   if (method === "google.com") return new GoogleAuthProvider();
   if (method === "github.com") return new GithubAuthProvider();
@@ -75,20 +103,21 @@ async function signInWithPopupResolvingConflict(
     return credential.user.getIdToken();
   } catch (exc) {
     const err = exc as AccountExistsError;
-    if (
-      err?.code !== "auth/account-exists-with-different-credential" ||
-      !err.credential
-    ) {
+    if (err?.code !== "auth/account-exists-with-different-credential") {
       throw exc;
     }
-    const pendingCredential = err.credential;
+    const pendingCredential = pendingCredentialFromError(provider, err);
+    if (!pendingCredential) {
+      throw exc;
+    }
+    const conflictEmail = errorEmail(err);
     // With email-enumeration protection enabled, Firebase returns no
     // sign-in methods at all. In that case fall back to the other OAuth
     // provider (the only popup alternative to the one just attempted).
     let methods: string[] = [];
-    if (err.email) {
+    if (conflictEmail) {
       try {
-        methods = await fetchSignInMethodsForEmail(auth, err.email);
+        methods = await fetchSignInMethodsForEmail(auth, conflictEmail);
       } catch {
         methods = [];
       }
@@ -125,9 +154,9 @@ async function signInWithPopupResolvingConflict(
       throw secondExc;
     }
     if (
-      err.email &&
+      conflictEmail &&
       existing.user.email &&
-      existing.user.email.toLowerCase() !== err.email.toLowerCase()
+      existing.user.email.toLowerCase() !== conflictEmail.toLowerCase()
     ) {
       await signOut(auth).catch(() => undefined);
       throw exc;
@@ -208,6 +237,9 @@ export function firebaseErrorMessage(exc: unknown): string {
   if (code === "account-exists-with-different-credential") {
     return "Un compte existe déjà avec cet email via un autre fournisseur. Connectez-vous avec le fournisseur d'origine de ce compte (Google, GitHub ou email/mot de passe).";
   }
+  if (code === "popup-blocked") {
+    return "Popup bloquée par le navigateur : autorisez les popups pour ce site, puis réessayez.";
+  }
   if (code === "popup-closed-by-user") return "Connexion annulée.";
   if (code === "unauthorized-domain") {
     return "Domaine non autorisé : ajoutez-le dans Firebase Console → Authentication → Authorized domains.";
@@ -222,7 +254,7 @@ export async function resolveExistingProvider(
 ): Promise<string | null> {
   const err = exc as AccountExistsError;
   if (err?.code !== "auth/account-exists-with-different-credential") return null;
-  const email = err.email;
+  const email = errorEmail(err);
   if (!email) return null;
   try {
     const methods = await fetchSignInMethodsForEmail(getFirebaseAuth(), email);
