@@ -78,7 +78,8 @@ export async function signUpWithEmailFirebase(
   return credential.user.getIdToken();
 }
 
-/** Exchange a Firebase ID token for a local Nelth-IA session (cookie). */
+/** Exchange a Firebase ID token for a local Nelth-IA session (cookie).
+ *  Throws the server's error detail so the UI can show the real cause. */
 export async function authenticateWithFirebase(idToken: string): Promise<boolean> {
   const res = await fetch("/api/auth/firebase", {
     method: "POST",
@@ -86,7 +87,10 @@ export async function authenticateWithFirebase(idToken: string): Promise<boolean
     body: JSON.stringify({ idToken }),
     credentials: "include",
   });
-  return res.ok;
+  if (res.ok) return true;
+  const body = await res.json().catch(() => ({}));
+  const detail = body?.detail ?? body?.message ?? `HTTP ${res.status}`;
+  throw new Error(`Firebase authentication failed: ${detail}`);
 }
 
 /** Human-readable message for Firebase auth errors, including the common

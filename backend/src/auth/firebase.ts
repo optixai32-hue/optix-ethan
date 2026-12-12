@@ -12,43 +12,41 @@ export interface FirebaseIdentity {
   emailVerified?: boolean;
 }
 
-/** Verify a Firebase ID token via Google's tokeninfo endpoint. */
+/** Verify a Firebase ID token via Firebase Identity Toolkit (accounts:lookup).
+ *  The `oauth2.googleapis.com/tokeninfo` endpoint is for Google OAuth tokens,
+ *  not Firebase ID tokens — using it rejects every valid Firebase sign-in. */
 export async function verifyFirebaseIdToken(
   idToken: string,
 ): Promise<FirebaseIdentity | null> {
-  if (!idToken) return null;
+  if (!idToken || !FIREBASE_API_KEY) return null;
   try {
-    // tokeninfo validates the signature, expiry and issuer with Google.
+    // Firebase Identity Toolkit validates the ID token signature + expiry.
     const res = await fetch(
-      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`,
-      { signal: AbortSignal.timeout(10_000) },
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(FIREBASE_API_KEY)}`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ idToken }),
+        signal: AbortSignal.timeout(10_000),
+      },
     );
     if (!res.ok) return null;
-    const info = (await res.json()) as {
-      sub?: string;
-      user_id?: string;
-      email?: string;
-      name?: string;
-      email_verified?: string | boolean;
-      aud?: string;
-      azp?: string;
-      exp?: string;
+    const data = (await res.json()) as {
+      users?: Array<{
+        localId?: string;
+        email?: string;
+        displayName?: string;
+        emailVerified?: boolean;
+      }>;
     };
-    const uid = info.sub ?? info.user_id;
+    const user = data.users?.[0];
+    const uid = user?.localId;
     if (!uid) return null;
-    // Audience must be our Firebase project (or API key fallback).
-    if (FIREBASE_PROJECT_ID && info.aud && info.aud !== FIREBASE_PROJECT_ID) {
-      return null;
-    }
-    if (info.exp && Number(info.exp) < Math.floor(Date.now() / 1000)) {
-      return null;
-    }
     return {
       uid,
-      email: info.email,
-      name: info.name,
-      emailVerified:
-        info.email_verified === true || info.email_verified === "true",
+      email: user.email,
+      name: user.displayName,
+      emailVerified: user.emailVerified === true,
     };
   } catch {
     return null;
