@@ -77,19 +77,61 @@ async function signInWithPopupResolvingConflict(
     const err = exc as AccountExistsError;
     if (
       err?.code !== "auth/account-exists-with-different-credential" ||
-      !err.email ||
       !err.credential
     ) {
       throw exc;
     }
     const pendingCredential = err.credential;
-    const methods = await fetchSignInMethodsForEmail(auth, err.email);
-    const existingMethod = methods.find(
+    // With email-enumeration protection enabled, Firebase returns no
+    // sign-in methods at all. In that case fall back to the other OAuth
+    // provider (the only popup alternative to the one just attempted).
+    let methods: string[] = [];
+    if (err.email) {
+      try {
+        methods = await fetchSignInMethodsForEmail(auth, err.email);
+      } catch {
+        methods = [];
+      }
+    }
+    const knownMethod = methods.find(
       (m) => m !== pendingCredential.providerId && popupProviderForMethod(m),
     );
+    const otherOAuthMethod =
+      pendingCredential.providerId === "google.com"
+        ? "github.com"
+        : pendingCredential.providerId === "github.com"
+          ? "google.com"
+          : null;
+    const usedInferredFallback = !knownMethod && methods.length === 0;
+    const existingMethod =
+      knownMethod ?? (usedInferredFallback ? otherOAuthMethod : null);
     if (!existingMethod) throw exc;
     const existingProvider = popupProviderForMethod(existingMethod)!;
-    const existing = await signInWithPopup(auth, existingProvider);
+    let existing: Awaited<ReturnType<typeof signInWithPopup>>;
+    try {
+      existing = await signInWithPopup(auth, existingProvider);
+    } catch (secondExc) {
+      const secondCode = (secondExc as AuthError)?.code;
+      if (
+        usedInferredFallback &&
+        secondCode === "auth/account-exists-with-different-credential"
+      ) {
+        // Neither OAuth provider owns this email — it must be a
+        // password account, which no popup can unlock.
+        throw new Error(
+          "Un compte existe déjà avec cet email via email/mot de passe. Connectez-vous avec le formulaire email/mot de passe ci-dessous.",
+        );
+      }
+      throw secondExc;
+    }
+    if (
+      err.email &&
+      existing.user.email &&
+      existing.user.email.toLowerCase() !== err.email.toLowerCase()
+    ) {
+      await signOut(auth).catch(() => undefined);
+      throw exc;
+    }
     try {
       await linkWithCredential(existing.user, pendingCredential);
     } catch (linkExc) {
@@ -164,7 +206,7 @@ export function firebaseErrorMessage(exc: unknown): string {
     ].join(" ");
   }
   if (code === "account-exists-with-different-credential") {
-    return "Un compte existe déjà avec cet email via un autre fournisseur (Google, GitHub ou email/mot de passe). Connectez-vous avec ce fournisseur, puis liez le nouveau dans les paramètres du compte.";
+    return "Un compte existe déjà avec cet email via un autre fournisseur. Connectez-vous avec le fournisseur d'origine de ce compte (Google, GitHub ou email/mot de passe).";
   }
   if (code === "popup-closed-by-user") return "Connexion annulée.";
   if (code === "unauthorized-domain") {
