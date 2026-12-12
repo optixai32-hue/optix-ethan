@@ -89,6 +89,24 @@ export async function authenticateWithFirebase(idToken: string): Promise<boolean
   return res.ok;
 }
 
+/** Human-readable message for Firebase auth errors, including the common
+ *  invalid-continue-uri case (domain not authorized in Firebase Console). */
+export function firebaseErrorMessage(exc: unknown): string {
+  const raw = exc instanceof Error ? exc.message : String(exc);
+  const code = raw.match(/auth\/([a-z-]+)/i)?.[1] ?? "";
+  if (code === "invalid-continue-uri" || /invalid-continue-uri/i.test(raw)) {
+    return [
+      "Ce domaine n'est pas autorisé dans Firebase.",
+      "Ajoutez nelth-ai.vercel.app dans Firebase Console → Authentication → Settings → Authorized domains.",
+    ].join(" ");
+  }
+  if (code === "popup-closed-by-user") return "Connexion annulée.";
+  if (code === "unauthorized-domain") {
+    return "Domaine non autorisé : ajoutez-le dans Firebase Console → Authentication → Authorized domains.";
+  }
+  return raw || "Firebase authentication failed";
+}
+
 export async function signOutFirebase(): Promise<void> {
   const auth = getFirebaseAuth();
   await signOut(auth);
