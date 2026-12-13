@@ -221,7 +221,7 @@ export function GeneratedImageActions({
         <button
           type="button"
           onClick={() => setEditing(true)}
-          className="rounded-full border border-white/40 bg-white/35 px-4 py-2 text-sm font-semibold text-[#1f2937] shadow-md backdrop-blur-md transition-colors hover:bg-white/50"
+          className="rounded-full border border-white/25 bg-white/25 px-4 py-2 text-sm font-semibold text-[#1f2937] shadow-sm backdrop-blur-sm transition-colors hover:bg-white/40"
         >
           {t("edit")}
         </button>
@@ -229,7 +229,7 @@ export function GeneratedImageActions({
           type="button"
           onClick={() => setMenuOpen((open) => !open)}
           aria-label={t("more")}
-          className="flex size-10 items-center justify-center rounded-full border border-white/40 bg-white/20 text-[#1f2937] shadow-md backdrop-blur-md transition-colors hover:bg-white/35"
+          className="flex size-10 items-center justify-center rounded-full border border-white/25 bg-white/15 text-[#1f2937] shadow-sm backdrop-blur-sm transition-colors hover:bg-white/30"
         >
           <SvgMoreHorizontal size={20} />
         </button>
