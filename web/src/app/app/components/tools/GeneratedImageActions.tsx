@@ -1,28 +1,15 @@
 "use client";
 
-/** Overlay actions for a generated image: a "Modifier / ⋯" pill on the
- * card, a Télécharger/Copier/Partager menu, and a full-screen editor with
- * a blurred copy of the generated image as backdrop.
+/** Overlay actions for a generated image: a glass "Modifier / ⋯" pill,
+ * a Télécharger/Copier/Partager menu, and the full Nano Banana 3 editor.
  */
 
 import React, { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { useTranslations } from "next-intl";
-import {
-  SvgArrowLeft,
-  SvgArrowUp,
-  SvgCopy,
-  SvgDownload,
-  SvgImage,
-  SvgLink,
-  SvgMoreHorizontal,
-  SvgPenSmall,
-  SvgRefreshCw,
-  SvgShare,
-  SvgSparkle,
-  SvgX,
-} from "@opal/icons";
+import { SvgCopy, SvgDownload, SvgMoreHorizontal, SvgShare } from "@opal/icons";
+import { NanoBananaImageEditor } from "@/app/app/components/NanoBananaImageEditor";
 
 export interface GeneratedImageActionsProps {
   src: string;
@@ -37,8 +24,10 @@ export function GeneratedImageActions({
 }: GeneratedImageActionsProps) {
   const t = useTranslations("chat.imageActions");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [editing, setEditing] = useState(false);
-  const [editText, setEditText] = useState("");
+  const [editorTarget, setEditorTarget] = useState<{
+    src: string;
+    prompt: string;
+  } | null>(null);
   const [mounted, setMounted] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -52,15 +41,6 @@ export function GeneratedImageActions({
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
   }, [menuOpen]);
-
-  useEffect(() => {
-    if (!editing) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setEditing(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [editing]);
 
   function handleDownload() {
     setMenuOpen(false);
@@ -84,128 +64,29 @@ export function GeneratedImageActions({
 
   async function handleShare() {
     setMenuOpen(false);
-    const shareData = { title: alt, url: src };
     try {
-      if (navigator.share) await navigator.share(shareData);
+      if (navigator.share) await navigator.share({ title: alt, url: src });
       else await navigator.clipboard.writeText(src);
     } catch {
-      // User cancelled the native share sheet — nothing to do.
+      // Native share sheet cancelled — nothing to do.
     }
-  }
-
-  function submitEdit() {
-    const value = editText.trim();
-    if (!value) return;
-    window.dispatchEvent(new CustomEvent<string>("nelth:image-edit", { detail: value }));
-    setEditText("");
-    setEditing(false);
   }
 
   const editor = (
     <AnimatePresence>
-      {editing && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.25 }}
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden"
-          onClick={() => setEditing(false)}
-          role="dialog"
-          aria-modal="true"
-          aria-label={t("edit")}
-        >
-          {/* Blurred copy of the generated image as the backdrop */}
-          <div
-            aria-hidden
-            className="absolute inset-0 scale-125 bg-cover bg-center blur-3xl"
-            style={{ backgroundImage: `url("${src}")` }}
-          />
-          <div aria-hidden className="absolute inset-0 bg-black/65" />
-
-          <button
-            type="button"
-            onClick={() => setEditing(false)}
-            aria-label={t("close")}
-            className="absolute left-4 top-4 z-10 flex size-9 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-md hover:bg-black/60"
-          >
-            <SvgArrowLeft size={18} />
-          </button>
-
-          <div className="absolute right-4 top-4 z-10 flex items-center gap-2">
-            <button
-              type="button"
-              aria-label={t("undo")}
-              onClick={() => setEditText("")}
-              className="flex size-9 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-md hover:bg-black/60"
-            >
-              <SvgRefreshCw size={16} />
-            </button>
-            <button
-              type="button"
-              aria-label={t("redo")}
-              className="flex size-9 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-md hover:bg-black/60"
-            >
-              <SvgRefreshCw size={16} className="scale-x-[-1]" />
-            </button>
-            <button
-              type="button"
-              aria-label={t("more")}
-              onClick={handleShare}
-              className="flex size-9 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-md hover:bg-black/60"
-            >
-              <SvgMoreHorizontal size={18} />
-            </button>
-          </div>
-
-          <div className="absolute left-4 top-1/2 z-10 flex -translate-y-1/2 flex-col gap-3">
-            {[SvgSparkle, SvgPenSmall, SvgLink, SvgImage].map((Icon, i) => (
-              <button
-                key={i}
-                type="button"
-                className="flex size-10 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-md hover:bg-black/60"
-              >
-                <Icon size={18} />
-              </button>
-            ))}
-          </div>
-
-          <motion.img
-            key={src}
-            src={src}
-            alt={alt}
-            onClick={(e) => e.stopPropagation()}
-            initial={{ opacity: 0, scale: 0.94 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.96 }}
-            transition={{ duration: 0.3 }}
-            className="relative z-10 max-h-[78vh] max-w-[70vw] rounded-lg bg-white object-contain shadow-2xl"
-          />
-
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="absolute bottom-8 left-1/2 z-10 flex w-[min(92vw,520px)] -translate-x-1/2 items-center gap-2 rounded-full bg-white/15 px-4 py-2 backdrop-blur-xl"
-          >
-            <input
-              value={editText}
-              onChange={(e) => setEditText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") submitEdit();
-              }}
-              placeholder={t("editPlaceholder")}
-              aria-label={t("editPlaceholder")}
-              className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-white/60"
-            />
-            <button
-              type="button"
-              onClick={submitEdit}
-              aria-label={t("send")}
-              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/20 text-white hover:bg-white/30"
-            >
-              <SvgArrowUp size={16} />
-            </button>
-          </div>
-        </motion.div>
+      {editorTarget && (
+        <NanoBananaImageEditor
+          initialSrc={editorTarget.src}
+          initialPrompt={editorTarget.prompt}
+          mockMode
+          onClose={() => setEditorTarget(null)}
+          onSaveToChat={(_editedSrc, editSummary) => {
+            window.dispatchEvent(
+              new CustomEvent<string>("nelth:image-edit", { detail: editSummary }),
+            );
+            setEditorTarget(null);
+          }}
+        />
       )}
     </AnimatePresence>
   );
@@ -220,7 +101,7 @@ export function GeneratedImageActions({
       >
         <button
           type="button"
-          onClick={() => setEditing(true)}
+          onClick={() => setEditorTarget({ src, prompt: alt })}
           className="rounded-full border border-white/25 bg-white/25 px-4 py-2 text-sm font-semibold text-[#1f2937] shadow-sm backdrop-blur-sm transition-colors hover:bg-white/40"
         >
           {t("edit")}

@@ -386,6 +386,37 @@
   50% { transform: translate3d(0, -8px, 0) scale(1.045); opacity: 1; }
 }
 
+@keyframes nb-edit-scanline {
+  0% { top: -6%; opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { top: 102%; opacity: 0; }
+}
+
+@keyframes nb-edit-halftone {
+  0%, 100% { opacity: 0.48; transform: scale(1); }
+  50% { opacity: 0.88; transform: scale(1.03); }
+}
+
+@keyframes nb-edit-skeleton {
+  0% { transform: translate3d(-100%, 0, 0); }
+  100% { transform: translate3d(100%, 0, 0); }
+}
+
+@keyframes nb-edit-erase-aura {
+  0%, 100% { opacity: 0.55; filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.8)); }
+  50% { opacity: 0.95; filter: drop-shadow(0 0 18px rgba(255, 255, 255, 0.95)); }
+}
+
+.nb-edit-scanline { animation: nb-edit-scanline 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite; will-change: transform, opacity; }
+.nb-edit-halftone { animation: nb-edit-halftone 1.5s ease-in-out infinite; will-change: transform, opacity; }
+.nb-edit-skeleton-sweep { animation: nb-edit-skeleton 1.3s ease-in-out infinite; will-change: transform; }
+.nb-edit-erase-aura { animation: nb-edit-erase-aura 1.1s ease-in-out infinite; will-change: opacity, filter; }
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-edit-scanline, .nb-edit-halftone, .nb-edit-skeleton-sweep, .nb-edit-erase-aura { animation: none !important; }
+}
+
 @keyframes nb-fall {
   0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 1; }
   55% { transform: translate3d(10px, calc(var(--nb-fall-dist) * 0.55), 0) rotate(calc(var(--nb-rot) * 0.6)); }
