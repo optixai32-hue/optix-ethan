@@ -376,8 +376,8 @@ export function ImageGeneration({
             ) : null}
           </AnimatePresence>
 
-          {status !== "error" ? (
-            <span className="absolute bottom-2 right-2 z-10 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-600 tabular-nums shadow-sm dark:bg-blue-950/70 dark:text-blue-300">
+          {active ? (
+            <span className="absolute bottom-2 right-2 z-10 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-black tabular-nums shadow-sm">
               {progress} %
             </span>
           ) : null}
