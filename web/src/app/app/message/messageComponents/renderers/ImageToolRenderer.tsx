@@ -13,6 +13,7 @@ import {
   RenderType,
 } from "@/app/app/message/messageComponents/types";
 import { ImageGeneration } from "@/components/agents/image-generation";
+import { GeneratedImageActions } from "@/app/app/components/tools/GeneratedImageActions";
 
 function constructCurrentImageState(packets: ImageGenerationToolPacket[]) {
   const imageStart = packets.find(
@@ -64,6 +65,11 @@ export const ImageToolRenderer: MessageRenderer<
   }, [isComplete, images.length, onComplete]);
 
   const generatingLabel = t("imageTool.generatingStatus.text");
+  const imageSrc =
+    firstImage?.url ||
+    (firstImage?.file_id
+      ? `/api/chat/file/${encodeURIComponent(firstImage.file_id)}`
+      : "");
   const phase = packets
     .filter((packet) => packet.obj.type === PacketType.IMAGE_GENERATION_HEARTBEAT)
     .map((packet) => (packet.obj as { phase?: string }).phase ?? "")
@@ -104,15 +110,12 @@ export const ImageToolRenderer: MessageRenderer<
             showStatus={false}
           >
             {firstImage ? (
-              <img
-                src={
-                  firstImage.url ||
-                  (firstImage.file_id
-                    ? `/api/chat/file/${encodeURIComponent(firstImage.file_id)}`
-                    : undefined)
-                }
+              <GeneratedImageActions
+                src={imageSrc}
                 alt={firstImage.revised_prompt || generatingLabel}
-              />
+              >
+                <img src={imageSrc} alt={firstImage.revised_prompt || generatingLabel} />
+              </GeneratedImageActions>
             ) : null}
           </ImageGeneration>
         ),

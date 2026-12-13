@@ -12046,6 +12046,18 @@
     }
   },
   "chat": {
+    "imageActions": {
+      "edit": "편집",
+      "more": "더 보기",
+      "download": "다운로드",
+      "copy": "복사",
+      "share": "공유",
+      "editPlaceholder": "수정 내용을 설명하세요",
+      "send": "보내기",
+      "close": "닫기",
+      "undo": "실행 취소",
+      "redo": "다시 실행"
+    },
     "mcpConnections": {
       "trigger": {
         "label": "도구에 인증 정보가 필요합니다 ({count})",

@@ -12046,6 +12046,18 @@
     }
   },
   "chat": {
+    "imageActions": {
+      "edit": "Editar",
+      "more": "Más opciones",
+      "download": "Descargar",
+      "copy": "Copiar",
+      "share": "Compartir",
+      "editPlaceholder": "Describe tu modificación",
+      "send": "Enviar",
+      "close": "Cerrar",
+      "undo": "Deshacer",
+      "redo": "Rehacer"
+    },
     "mcpConnections": {
       "trigger": {
         "label": "Las herramientas necesitan credenciales ({count})",

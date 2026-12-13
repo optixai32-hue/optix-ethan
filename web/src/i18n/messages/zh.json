@@ -12046,6 +12046,18 @@
     }
   },
   "chat": {
+    "imageActions": {
+      "edit": "编辑",
+      "more": "更多选项",
+      "download": "下载",
+      "copy": "复制",
+      "share": "分享",
+      "editPlaceholder": "描述您的修改",
+      "send": "发送",
+      "close": "关闭",
+      "undo": "撤销",
+      "redo": "重做"
+    },
     "mcpConnections": {
       "trigger": {
         "label": "工具需要凭据（{count}）",

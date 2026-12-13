@@ -12046,6 +12046,18 @@
     }
   },
   "chat": {
+    "imageActions": {
+      "edit": "تعديل",
+      "more": "المزيد من الخيارات",
+      "download": "تنزيل",
+      "copy": "نسخ",
+      "share": "مشاركة",
+      "editPlaceholder": "صفّ تعديلك",
+      "send": "إرسال",
+      "close": "إغلاق",
+      "undo": "تراجع",
+      "redo": "إعادة"
+    },
     "mcpConnections": {
       "trigger": {
         "label": "تحتاج الأدوات إلى بيانات اعتماد ({count})",

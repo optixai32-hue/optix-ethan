@@ -12046,6 +12046,18 @@
     }
   },
   "chat": {
+    "imageActions": {
+      "edit": "編集",
+      "more": "その他のオプション",
+      "download": "ダウンロード",
+      "copy": "コピー",
+      "share": "共有",
+      "editPlaceholder": "変更内容を説明してください",
+      "send": "送信",
+      "close": "閉じる",
+      "undo": "元に戻す",
+      "redo": "やり直し"
+    },
     "mcpConnections": {
       "trigger": {
         "label": "ツールに認証情報が必要です（{count}）",

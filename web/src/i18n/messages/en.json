@@ -12048,6 +12048,18 @@
     }
   },
   "chat": {
+    "imageActions": {
+      "edit": "Edit",
+      "more": "More options",
+      "download": "Download",
+      "copy": "Copy",
+      "share": "Share",
+      "editPlaceholder": "Describe your edit",
+      "send": "Send",
+      "close": "Close",
+      "undo": "Undo",
+      "redo": "Redo"
+    },
     "mcpConnections": {
       "trigger": {
         "label": "Tools need credentials ({count})",
