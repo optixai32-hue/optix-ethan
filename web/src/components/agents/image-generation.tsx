@@ -169,10 +169,12 @@ function DitherField({
 
       // The dither cluster makes a continuous lap around the card,
       // instead of following the cursor inside it.
-      // Slower lap so the movement stays visible all around the card.
+      // Figure-eight (Lissajous 1:2) lap: the cluster still circles the
+      // card but crosses the centre twice per cycle instead of staying
+      // on the edges.
       const angle = reduce ? 0 : time / 1800;
       pointer.targetX = width / 2 + Math.cos(angle) * width * 0.42;
-      pointer.targetY = height / 2 + Math.sin(angle) * height * 0.42;
+      pointer.targetY = height / 2 + Math.sin(angle * 2) * height * 0.42;
 
       const follow = reduce ? 1 : 0.08;
       pointer.x += (pointer.targetX - pointer.x) * follow;
