@@ -6,7 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef } from "react";
 import { IconSwap } from "@/components/agents/icon-swap";
-import { EASE_IN_OUT, EASE_OUT, SPRING_PRESS } from "@/lib/ease";
+import { EASE_OUT, SPRING_PRESS } from "@/lib/ease";
 import { useHoverCapable } from "@/lib/hooks/use-hover-capable";
 import { useMessages } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -102,22 +102,17 @@ function DitherMark({
     return <CircleAlert aria-hidden="true" className="size-3.5" />;
   }
 
+  // Static mark: no spinner during queued / generating / refining.
   return (
-    <motion.span
+    <span
       aria-hidden="true"
-      animate={reduce ? undefined : { rotate: 360 }}
-      transition={{
-        duration: 1.3,
-        ease: EASE_IN_OUT,
-        repeat: Number.POSITIVE_INFINITY,
-      }}
       className="grid size-3.5 grid-cols-2 place-items-center gap-0.5"
     >
       <span className="size-1 rounded-[1px] bg-current" />
       <span className="size-1 rounded-[1px] bg-current opacity-55" />
       <span className="size-1 rounded-[1px] bg-current opacity-55" />
       <span className="size-1 rounded-[1px] bg-current" />
-    </motion.span>
+    </span>
   );
 }
 
@@ -172,14 +167,13 @@ function DitherField({
     const draw = (time: number) => {
       context.clearRect(0, 0, width, height);
 
-      if (!pointer.inside) {
-        pointer.targetX =
-          width / 2 + (reduce ? 0 : Math.sin(time / 900) * width * 0.12);
-        pointer.targetY =
-          height / 2 + (reduce ? 0 : Math.cos(time / 1100) * height * 0.1);
-      }
+      // The dither cluster makes a continuous lap around the card,
+      // instead of following the cursor inside it.
+      const angle = reduce ? 0 : time / 700;
+      pointer.targetX = width / 2 + Math.cos(angle) * width * 0.44;
+      pointer.targetY = height / 2 + Math.sin(angle) * height * 0.44;
 
-      const follow = reduce ? 1 : pointer.inside ? 0.28 : 0.09;
+      const follow = reduce ? 1 : 0.18;
       pointer.x += (pointer.targetX - pointer.x) * follow;
       pointer.y += (pointer.targetY - pointer.y) * follow;
 
@@ -363,11 +357,6 @@ export function ImageGeneration({
             ) : null}
           </AnimatePresence>
 
-          {resolution ? (
-            <span className="absolute top-2 right-2 z-10 rounded-full bg-oklch(1 0 0)/75 px-2 py-0.5 font-mono text-[11px] tabular-nums text-oklch(0.556 0 0) dark:bg-oklch(0.145 0 0)/75 dark:text-oklch(0.708 0 0)">
-              {resolution}
-            </span>
-          ) : null}
         </div>
 
         {showStatus || prompt ? (

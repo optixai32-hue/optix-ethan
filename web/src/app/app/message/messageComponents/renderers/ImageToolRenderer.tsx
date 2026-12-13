@@ -105,13 +105,6 @@ export const ImageToolRenderer: MessageRenderer<
             className="max-w-xs sm:max-w-sm"
             status={errorText && !firstImage ? "error" : firstImage ? "complete" : phase === "image" ? "refining" : "generating"}
             prompt={firstImage?.revised_prompt}
-            resolution={
-              firstImage?.shape === "portrait"
-                ? "1024 × 1792"
-                : firstImage?.shape === "landscape"
-                  ? "1792 × 1024"
-                  : "1024 × 1024"
-            }
             aspectRatio={
               firstImage?.shape === "portrait"
                 ? "9 / 16"

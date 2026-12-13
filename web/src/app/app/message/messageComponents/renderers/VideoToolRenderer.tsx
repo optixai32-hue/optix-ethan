@@ -209,7 +209,6 @@ export const VideoToolRenderer: MessageRenderer<
           <ImageGeneration
             status={effectiveError && !video ? "error" : video ? "complete" : "generating"}
             prompt={video?.title}
-            resolution={ratio === "9:16" ? "720 × 1280" : ratio === "1:1" ? "1024 × 1024" : "1280 × 720"}
             aspectRatio={ratio === "9:16" ? "9 / 16" : ratio === "1:1" ? "1 / 1" : "16 / 9"}
             size="fluid"
             statusText={status}
