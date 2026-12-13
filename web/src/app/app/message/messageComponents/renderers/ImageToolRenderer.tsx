@@ -63,22 +63,12 @@ export const ImageToolRenderer: MessageRenderer<
     if (isComplete || images.length > 0) onComplete();
   }, [isComplete, images.length, onComplete]);
 
-  const doneLabel = t("imageTool.generatedStatus.text", { count: images.length });
   const generatingLabel = t("imageTool.generatingStatus.text");
   const phase = packets
     .filter((packet) => packet.obj.type === PacketType.IMAGE_GENERATION_HEARTBEAT)
     .map((packet) => (packet.obj as { phase?: string }).phase ?? "")
     .filter(Boolean)
     .at(-1);
-  const liveLabel =
-    phase === "sending"
-      ? "Sending"
-      : phase === "generating"
-        ? "Generating"
-        : phase === "image"
-          ? "Finalizing"
-          : generatingLabel;
-
   if (renderType === RenderType.FULL && hasStart) {
     if (errorText && !firstImage) {
       return children([
@@ -97,14 +87,13 @@ export const ImageToolRenderer: MessageRenderer<
     return children([
       {
         icon: SvgImage,
-        status: firstImage ? doneLabel : generatingLabel,
+        status: firstImage ? "" : generatingLabel,
         supportsCollapsible: false,
         content: (
           <ImageGeneration
             size="fluid"
             className="max-w-xs sm:max-w-sm"
             status={errorText && !firstImage ? "error" : firstImage ? "complete" : phase === "image" ? "refining" : "generating"}
-            prompt={firstImage?.revised_prompt}
             aspectRatio={
               firstImage?.shape === "portrait"
                 ? "9 / 16"
@@ -112,8 +101,7 @@ export const ImageToolRenderer: MessageRenderer<
                   ? "16 / 9"
                   : "1 / 1"
             }
-            statusText={firstImage ? doneLabel : liveLabel}
-            onRetry={undefined}
+            showStatus={false}
           >
             {firstImage ? (
               <img
@@ -135,7 +123,7 @@ export const ImageToolRenderer: MessageRenderer<
   return children([
     {
       icon: SvgImage,
-      status: firstImage ? doneLabel : generatingLabel,
+      status: firstImage ? "" : generatingLabel,
       supportsCollapsible: false,
       content: <div />,
     },

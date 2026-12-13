@@ -169,15 +169,16 @@ function DitherField({
 
       // The dither cluster makes a continuous lap around the card,
       // instead of following the cursor inside it.
-      const angle = reduce ? 0 : time / 700;
-      pointer.targetX = width / 2 + Math.cos(angle) * width * 0.44;
-      pointer.targetY = height / 2 + Math.sin(angle) * height * 0.44;
+      // Slower lap so the movement stays visible all around the card.
+      const angle = reduce ? 0 : time / 1800;
+      pointer.targetX = width / 2 + Math.cos(angle) * width * 0.42;
+      pointer.targetY = height / 2 + Math.sin(angle) * height * 0.42;
 
-      const follow = reduce ? 1 : 0.18;
+      const follow = reduce ? 1 : 0.08;
       pointer.x += (pointer.targetX - pointer.x) * follow;
       pointer.y += (pointer.targetY - pointer.y) * follow;
 
-      const radius = Math.min(width, height) * 0.38;
+      const radius = Math.min(width, height) * 0.55;
       const columns = Math.ceil(width / DOT_GAP) + 1;
       const rows = Math.ceil(height / DOT_GAP) + 1;
       const offsetX = (width - (columns - 1) * DOT_GAP) / 2;
@@ -191,7 +192,7 @@ function DitherField({
           // wave, so the whole grid keeps moving on each animation frame.
           const wave = reduce
             ? 0
-            : Math.sin(time / 700 + column * 0.28 + row * 0.22);
+            : Math.sin(time / 1400 + column * 0.28 + row * 0.22);
           const anchorX = offsetX + column * DOT_GAP + wave * 1.4;
           const anchorY = offsetY + row * DOT_GAP - wave * 1.2;
           const deltaX = anchorX - pointer.x;
