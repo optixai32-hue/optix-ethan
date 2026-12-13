@@ -82,7 +82,9 @@ export function GeneratedImageActions({
           onClose={() => setEditorTarget(null)}
           onSaveToChat={(_editedSrc, editSummary) => {
             window.dispatchEvent(
-              new CustomEvent<string>("nelth:image-edit", { detail: editSummary }),
+              new CustomEvent<string>("nelth:image-edit", {
+                detail: `Modifie l'image générée précédemment : ${editSummary}`,
+              }),
             );
             setEditorTarget(null);
           }}
@@ -101,14 +103,20 @@ export function GeneratedImageActions({
       >
         <button
           type="button"
-          onClick={() => setEditorTarget({ src, prompt: alt })}
+          onClick={(e) => {
+            e.stopPropagation();
+            setEditorTarget({ src, prompt: alt });
+          }}
           className="rounded-full border border-white/25 bg-white/25 px-4 py-2 text-sm font-semibold text-[#1f2937] shadow-sm backdrop-blur-sm transition-colors hover:bg-white/40"
         >
           {t("edit")}
         </button>
         <button
           type="button"
-          onClick={() => setMenuOpen((open) => !open)}
+          onClick={(e) => {
+            e.stopPropagation();
+            setMenuOpen((open) => !open);
+          }}
           aria-label={t("more")}
           className="flex size-10 items-center justify-center rounded-full border border-white/25 bg-white/15 text-[#1f2937] shadow-sm backdrop-blur-sm transition-colors hover:bg-white/30"
         >

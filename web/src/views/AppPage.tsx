@@ -338,16 +338,6 @@ export default function AppPage({ firstMessage }: ChatPageProps) {
 
   const chatInputBarRef = useRef<AppInputBarHandle>(null);
 
-  // The generated-image "Modifier" editor sends its prompt back here.
-  useEffect(() => {
-    const onImageEdit = (event: Event) => {
-      const prompt = (event as CustomEvent<string>).detail;
-      if (prompt) chatInputBarRef.current?.setMessage(prompt);
-    };
-    window.addEventListener("nelth:image-edit", onImageEdit);
-    return () => window.removeEventListener("nelth:image-edit", onImageEdit);
-  }, []);
-
   // An unresolved agent reads as plain chat, so a named-agent layout never
   // flashes for an agent that is not there yet.
   const isPlainChat = !activeAgent || isAssistant(activeAgent);
@@ -544,6 +534,22 @@ export default function AppPage({ firstMessage }: ChatPageProps) {
     resetInputBar,
     restoreInputBar,
   });
+
+  // The generated-image "Modifier" editor submits its instruction as a
+  // real chat turn, so the existing generate_image flow edits the image.
+  useEffect(() => {
+    const onImageEdit = (event: Event) => {
+      const prompt = (event as CustomEvent<string>).detail;
+      if (!prompt) return;
+      void onSubmit({
+        message: prompt,
+        currentMessageFiles: [],
+        deepResearch: false,
+      });
+    };
+    window.addEventListener("nelth:image-edit", onImageEdit);
+    return () => window.removeEventListener("nelth:image-edit", onImageEdit);
+  }, [onSubmit]);
 
   const { onMessageSelection, sessionFetchError } = useChatSessionController({
     existingChatSessionId: currentChatSessionId,
