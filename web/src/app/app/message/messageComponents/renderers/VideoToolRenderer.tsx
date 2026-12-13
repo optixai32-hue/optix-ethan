@@ -216,6 +216,8 @@ export const VideoToolRenderer: MessageRenderer<
                 : undefined
             }
             imageAlt={video?.title ?? "AI generated video"}
+            prompt={video?.title}
+            resolution="1280 × 720"
             label={status}
             doneLabel="Generated"
             ratio={ratio}

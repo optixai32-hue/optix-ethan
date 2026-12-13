@@ -6,6 +6,7 @@
  * re-render can no longer wipe the card or bring the shimmer text back.
  */
 import { useEffect, useRef, useState, type RefObject } from "react";
+import ImageGeneration from "@/components/ui/image-generation";
 
 const IMAGE_CSS = [
   ".nelth-imgc{position:relative;width:min(100%,384px);aspect-ratio:1/1;border-radius:1rem;",
@@ -16,7 +17,6 @@ const IMAGE_CSS = [
   ".nelth-imgc-grid{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;",
   "transition:opacity 1s cubic-bezier(.22,1,.36,1),transform 1s cubic-bezier(.22,1,.36,1),",
   "filter 1s cubic-bezier(.22,1,.36,1)}",
-  ".nelth-imgc-grid canvas{width:100%;height:100%;display:block}",
   ".nelth-imgc.nelth-imgc-done .nelth-imgc-grid{opacity:0;transform:scale(1.08);",
   "filter:blur(14px);pointer-events:none}",
   ".nelth-imgc-photo{position:absolute;inset:0;opacity:0;filter:blur(20px);",
@@ -86,6 +86,10 @@ export interface AiImageCardProps {
   ratio?: string | null;
   video?: boolean;
   className?: string;
+  /** Prompt shown by the generating placeholder. */
+  prompt?: string;
+  /** Resolution badge shown by the generating placeholder. */
+  resolution?: string;
 }
 
 function ensureStyles(): void {
@@ -103,67 +107,6 @@ function ensureStyles(): void {
   }
 }
 
-/** Shimmering pixel grid: 4px squares, 2px gap, one sine phase/speed per cell. */
-function startGrid(canvas: HTMLCanvasElement): () => void {
-  const ctx = canvas.getContext("2d", { alpha: true });
-  if (!ctx) return () => undefined;
-  let raf = 0;
-  let width = 0;
-  let height = 0;
-  const size = 4;
-  const gap = 2;
-  const step = size + gap;
-  let cols = 0;
-  let rows = 0;
-  let offsets: number[][] = [];
-  let speeds: number[][] = [];
-
-  const resize = () => {
-    const parent = canvas.parentElement;
-    if (!parent) return;
-    width = parent.clientWidth;
-    height = parent.clientHeight;
-    canvas.width = width;
-    canvas.height = height;
-    cols = Math.ceil(width / step);
-    rows = Math.ceil(height / step);
-    offsets = Array.from({ length: cols }, () =>
-      Array.from({ length: rows }, () => Math.random() * Math.PI * 2),
-    );
-    speeds = Array.from({ length: cols }, () =>
-      Array.from({ length: rows }, () => 0.35 + Math.random() * 0.95),
-    );
-  };
-  window.addEventListener("resize", resize);
-  resize();
-
-  const draw = () => {
-    ctx.clearRect(0, 0, width, height);
-    const time = Date.now() * 0.001;
-    const isDark = document.documentElement.classList.contains("dark");
-    const r = isDark ? 129 : 110;
-    const g = isDark ? 129 : 110;
-    const b = isDark ? 137 : 120;
-    for (let i = 0; i < cols; i++) {
-      for (let j = 0; j < rows; j++) {
-        const wave = Math.sin(time * (speeds[i]?.[j] ?? 0.5) + (offsets[i]?.[j] ?? 0));
-        let opacity = 0.02;
-        if (wave > 0.9) opacity = 0.1 + (wave - 0.9) * 3;
-        else if (wave > 0.7) opacity = 0.05 + (wave - 0.7) * 0.5;
-        ctx.fillStyle = `rgba(${r},${g},${b},${opacity})`;
-        ctx.fillRect(i * step, j * step, size, size);
-      }
-    }
-    raf = requestAnimationFrame(draw);
-  };
-  draw();
-
-  return () => {
-    window.removeEventListener("resize", resize);
-    cancelAnimationFrame(raf);
-  };
-}
-
 export default function AiImageCard({
   imageDone,
   imageSrc,
@@ -174,8 +117,9 @@ export default function AiImageCard({
   ratio = null,
   video = false,
   className,
+  prompt,
+  resolution,
 }: AiImageCardProps) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
   const mediaRef = useRef<HTMLImageElement | HTMLVideoElement>(null);
   const [seconds, setSeconds] = useState(0);
   const [activeSrc, setActiveSrc] = useState<string | undefined>(imageSrc);
@@ -206,12 +150,6 @@ export default function AiImageCard({
     }, 250);
     return () => window.clearInterval(id);
   }, [imageDone]);
-
-  // Pixel grid stays active until the media itself is decoded and ready to reveal.
-  useEffect(() => {
-    if (done || !canvasRef.current) return;
-    return startGrid(canvasRef.current);
-  }, [done]);
 
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -285,7 +223,11 @@ export default function AiImageCard({
   return (
     <div className={classes} style={{ width, aspectRatio }} role="img" aria-label={label}>
       <div className={`${prefix}-grid`}>
-        <canvas ref={canvasRef} aria-hidden />
+        <ImageGeneration
+          prompt={prompt ?? imageAlt}
+          resolution={resolution ?? (video ? "1280 × 720" : "1024 × 1024")}
+          label={video ? "Generating video" : "Generating image"}
+        />
       </div>
       <div className={`${prefix}-photo`}>
         {activeSrc ? (

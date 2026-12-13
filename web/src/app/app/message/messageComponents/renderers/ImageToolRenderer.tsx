@@ -109,6 +109,14 @@ export const ImageToolRenderer: MessageRenderer<
                 : undefined
             }
             imageAlt={firstImage?.revised_prompt || generatingLabel}
+            prompt={firstImage?.revised_prompt}
+            resolution={
+              firstImage?.shape === "portrait"
+                ? "1024 × 1792"
+                : firstImage?.shape === "landscape"
+                  ? "1792 × 1024"
+                  : "1024 × 1024"
+            }
             label={liveLabel}
             doneLabel={doneLabel}
             ratio={

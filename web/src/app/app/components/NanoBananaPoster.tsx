@@ -13,7 +13,6 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import {
   AnimatePresence,
   MotionConfig,
@@ -24,7 +23,6 @@ import {
   useTransform,
 } from "motion/react";
 import { useTranslations } from "next-intl";
-import { SvgSparkle, SvgX, SvgZoomIn } from "@opal/icons";
 import useScreenSize from "@/hooks/useScreenSize";
 import {
   BaobabSvg,
@@ -283,34 +281,20 @@ interface ZoomableNanoCardProps {
 
 /**
  * Photo card with PC hover zoom (scale + lift + mouse-tracking 3D tilt +
- * inner image zoom + "@tag" wand badge) and click/tap fluid zoom to a
- * large modal (shared layoutId), blurred backdrop, Escape/outside
- * click to close, and a "try this prompt" action.
+ * inner image zoom). Click/tap inserts the card's prompt directly.
  */
 function ZoomableNanoCard({ card, widthPx, onUsePrompt }: ZoomableNanoCardProps) {
   const t = useTranslations("chat.welcome.poster");
   const reducedMotion = Boolean(useReducedMotion());
-  const [isZoomed, setIsZoomed] = useState(false);
   const [isTouchDevice, setIsTouchDevice] = useState(false);
-  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
     const mq = window.matchMedia("(hover: none), (pointer: coarse)");
     const update = () => setIsTouchDevice(mq.matches);
     update();
     mq.addEventListener("change", update);
     return () => mq.removeEventListener("change", update);
   }, []);
-
-  useEffect(() => {
-    if (!isZoomed) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsZoomed(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isZoomed]);
 
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
@@ -331,83 +315,9 @@ function ZoomableNanoCard({ card, widthPx, onUsePrompt }: ZoomableNanoCardProps)
     mouseY.set(0);
   };
 
-  const modal = (
-    <AnimatePresence>
-      {isZoomed && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: reducedMotion ? 0.05 : 0.22 }}
-          onClick={() => setIsZoomed(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-md"
-          style={{ background: "rgba(2, 6, 23, 0.55)" }}
-          role="dialog"
-          aria-modal="true"
-          aria-label={card.title}
-        >
-          <motion.div
-            layoutId={`nb-card-${card.id}`}
-            onClick={(e) => e.stopPropagation()}
-            transition={{ type: "spring", stiffness: 260, damping: 26 }}
-            className="relative w-full max-w-[420px] overflow-hidden rounded-[28px] border border-white/80 bg-white shadow-[0_30px_80px_rgba(15,23,42,0.35)]"
-          >
-            <button
-              type="button"
-              onClick={() => setIsZoomed(false)}
-              aria-label={t("closeZoom")}
-              className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full text-white backdrop-blur-sm transition-colors focus-visible:outline-2 focus-visible:outline-white"
-              style={{ background: "rgba(2, 6, 23, 0.65)" }}
-            >
-              <SvgX size={16} />
-            </button>
-            <div
-              className={`w-full overflow-hidden ${card.aspectClass}`}
-              style={{ background: card.fallbackBg }}
-            >
-              <img
-                src={card.imageSrc}
-                alt=""
-                draggable={false}
-                className="h-full w-full object-cover"
-              />
-            </div>
-            <div className="flex flex-col gap-3 p-4">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-[15px] font-semibold text-slate-900">
-                  {card.title}
-                </h3>
-                <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-medium text-blue-700">
-                  {card.tag}
-                </span>
-              </div>
-              <p className="text-[13px] leading-relaxed text-slate-600">
-                {card.prompt}
-              </p>
-              {onUsePrompt && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onUsePrompt(card.prompt);
-                    setIsZoomed(false);
-                  }}
-                  className="mt-1 inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-slate-900 px-4 text-[13px] font-medium text-white transition-colors hover:bg-blue-600 focus-visible:outline-2 focus-visible:outline-blue-600"
-                >
-                  <SvgSparkle size={14} />
-                  <span>{t("tryPrompt")}</span>
-                </button>
-              )}
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
-
   return (
     <>
       <motion.div
-        layoutId={`nb-card-${card.id}`}
         style={{
           rotateX: isTouchDevice || reducedMotion ? 0 : rotateX,
           rotateY: isTouchDevice || reducedMotion ? 0 : rotateY,
@@ -433,11 +343,11 @@ function ZoomableNanoCard({ card, widthPx, onUsePrompt }: ZoomableNanoCardProps)
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            setIsZoomed(true);
+            onUsePrompt?.(card.prompt);
           }}
           onMouseMove={handleMouseMove}
           onMouseLeave={handleMouseLeave}
-          aria-label={t("zoomCard", { title: card.title })}
+          aria-label={t("tryPrompt")}
           style={{ width: `${widthPx}px`, background: card.fallbackBg }}
           className={`group relative block overflow-hidden rounded-[20px] border border-white/80 ${card.aspectClass} shadow-[0_14px_34px_rgba(15,23,42,0.16)] transition-shadow duration-200 hover:shadow-[0_24px_48px_rgba(37,99,235,0.28)] focus-visible:outline-2 focus-visible:outline-blue-600`}
         >
@@ -448,25 +358,8 @@ function ZoomableNanoCard({ card, widthPx, onUsePrompt }: ZoomableNanoCardProps)
             referrerPolicy="no-referrer"
             className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-110"
           />
-          <div className="pointer-events-none absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full text-white opacity-85 backdrop-blur-sm transition-all duration-200 group-hover:scale-110 group-hover:opacity-100 sm:opacity-0"
-            style={{ background: "rgba(2, 6, 23, 0.55)" }}
-          >
-            <SvgZoomIn size={14} />
-          </div>
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between px-3 pb-2.5 pt-6 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-            style={{
-              background:
-                "linear-gradient(to top, rgba(2,6,23,0.8), rgba(2,6,23,0.35) 55%, transparent)",
-            }}
-          >
-            <span className="truncate text-[11px] font-medium text-white">
-              {card.tag}
-            </span>
-            <SvgSparkle size={12} className="shrink-0 text-white" />
-          </div>
         </button>
       </motion.div>
-      {mounted && createPortal(modal, document.body)}
     </>
   );
 }
