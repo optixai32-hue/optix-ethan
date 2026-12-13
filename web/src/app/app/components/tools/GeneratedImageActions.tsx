@@ -78,7 +78,7 @@ export function GeneratedImageActions({
         <NanoBananaImageEditor
           initialSrc={editorTarget.src}
           initialPrompt={editorTarget.prompt}
-          mockMode
+          mockMode={false}
           onClose={() => setEditorTarget(null)}
           onSaveToChat={(_editedSrc, editSummary) => {
             window.dispatchEvent(

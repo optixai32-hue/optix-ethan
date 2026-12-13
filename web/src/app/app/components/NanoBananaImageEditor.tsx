@@ -699,12 +699,34 @@ export function NanoBananaImageEditor({
                 ))}
               </div>
             )}
-            <form onSubmit={(e) => { e.preventDefault(); void handleSubmitDescribe(); }} className="flex h-12 w-full items-center gap-2 rounded-full border border-white/18 bg-white/[0.11] px-2 shadow-xl backdrop-blur-xl">
-              <button type="button" onClick={() => setShowDescribeIdeas((s) => !s)} aria-label="Idées de modification" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/14 text-white/90 transition-colors hover:bg-white/24">
+            <form
+              onSubmit={(e) => { e.preventDefault(); void handleSubmitDescribe(); }}
+              className="grid h-12 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 overflow-hidden rounded-full border border-white/18 bg-white/[0.11] px-2 shadow-xl backdrop-blur-xl"
+            >
+              <button
+                type="button"
+                onClick={() => setShowDescribeIdeas((s) => !s)}
+                aria-label="Idées de modification"
+                className="flex size-8 items-center justify-center rounded-full bg-white/14 text-white/90 transition-colors hover:bg-white/24"
+              >
                 <Plus className="h-4 w-4" />
               </button>
-              <input type="text" data-testid="editor-describe-input" value={describeInput} onChange={(e) => setDescribeInput(e.target.value)} disabled={isBusy} placeholder={processingKind === "describe" ? "Modification..." : "Décrivez votre modification"} className="min-w-0 flex-1 bg-transparent px-1 text-left text-[13px] text-white placeholder:text-white/75 focus:outline-none" />
-              <button type="submit" disabled={!describeInput.trim() && processingKind !== "describe"} aria-label={processingKind === "describe" ? "Modification en cours" : "Appliquer la modification"} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-slate-900 transition-opacity hover:bg-white/90 disabled:bg-white/16 disabled:text-white/55">
+              <input
+                type="text"
+                data-testid="editor-describe-input"
+                value={describeInput}
+                onChange={(e) => setDescribeInput(e.target.value)}
+                disabled={isBusy}
+                placeholder={processingKind === "describe" ? "Modification..." : "Décrivez votre modification"}
+                aria-label="Décrivez votre modification"
+                className="h-8 w-full min-w-0 truncate bg-transparent px-1 text-left text-[13px] text-white placeholder:text-white/75 focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={!describeInput.trim() && processingKind !== "describe"}
+                aria-label={processingKind === "describe" ? "Modification en cours" : "Appliquer la modification"}
+                className="flex size-8 items-center justify-center rounded-full bg-white text-slate-900 transition-opacity hover:bg-white/90 disabled:bg-white/16 disabled:text-white/55"
+              >
                 {processingKind === "describe" ? <Square className="h-3 w-3 fill-current" /> : <ArrowUp className="h-4 w-4" />}
               </button>
             </form>
