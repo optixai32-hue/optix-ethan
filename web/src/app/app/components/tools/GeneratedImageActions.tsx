@@ -216,12 +216,12 @@ export function GeneratedImageActions({
 
       <div
         ref={menuRef}
-        className="absolute right-2 top-2 z-20 flex items-center rounded-full bg-white/92 p-0.5 shadow-md backdrop-blur-sm"
+        className="absolute right-2 top-2 z-20 flex items-center gap-2"
       >
         <button
           type="button"
           onClick={() => setEditing(true)}
-          className="rounded-full px-3 py-1 text-xs font-medium text-slate-800 hover:bg-slate-100"
+          className="rounded-full border border-white/40 bg-white/35 px-4 py-2 text-sm font-semibold text-[#1f2937] shadow-md backdrop-blur-md transition-colors hover:bg-white/50"
         >
           {t("edit")}
         </button>
@@ -229,9 +229,9 @@ export function GeneratedImageActions({
           type="button"
           onClick={() => setMenuOpen((open) => !open)}
           aria-label={t("more")}
-          className="flex size-7 items-center justify-center rounded-full text-slate-800 hover:bg-slate-100"
+          className="flex size-10 items-center justify-center rounded-full border border-white/40 bg-white/20 text-[#1f2937] shadow-md backdrop-blur-md transition-colors hover:bg-white/35"
         >
-          <SvgMoreHorizontal size={16} />
+          <SvgMoreHorizontal size={20} />
         </button>
 
         <AnimatePresence>
@@ -241,7 +241,7 @@ export function GeneratedImageActions({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.15 }}
-              className="absolute right-0 top-full mt-1 w-40 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-xl"
+              className="absolute right-0 top-full mt-2 w-40 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-xl"
             >
               <button
                 type="button"
