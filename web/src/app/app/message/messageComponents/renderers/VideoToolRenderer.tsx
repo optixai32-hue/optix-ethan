@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import AiImageCard from "../../../components/tools/AiImageCard";
+import { ImageGeneration } from "@/components/agents/image-generation";
 import { SvgImage } from "@opal/icons";
 import {
   PacketType,
@@ -206,22 +206,31 @@ export const VideoToolRenderer: MessageRenderer<
         status,
         supportsCollapsible: false,
         content: (
-          <AiImageCard
-            video
-            imageDone={!!video}
-            imageSrc={video?.url}
-            fallbackSrc={
-              video?.file_id
-                ? `/api/chat/file/${encodeURIComponent(video.file_id)}`
-                : undefined
-            }
-            imageAlt={video?.title ?? "AI generated video"}
+          <ImageGeneration
+            status={effectiveError && !video ? "error" : video ? "complete" : "generating"}
             prompt={video?.title}
-            resolution="1280 × 720"
-            label={status}
-            doneLabel="Generated"
-            ratio={ratio}
-          />
+            resolution={ratio === "9:16" ? "720 × 1280" : ratio === "1:1" ? "1024 × 1024" : "1280 × 720"}
+            aspectRatio={ratio === "9:16" ? "9 / 16" : ratio === "1:1" ? "1 / 1" : "16 / 9"}
+            size="fluid"
+            statusText={status}
+          >
+            {video ? (
+              <video
+                src={
+                  video.url ||
+                  (video.file_id
+                    ? `/api/chat/file/${encodeURIComponent(video.file_id)}`
+                    : undefined)
+                }
+                aria-label={video.title ?? "AI generated video"}
+                controls
+                loop
+                muted
+                playsInline
+                autoPlay
+              />
+            ) : null}
+          </ImageGeneration>
         ),
       },
     ]);

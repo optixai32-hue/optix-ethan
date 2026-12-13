@@ -12,7 +12,7 @@ import {
   MessageRenderer,
   RenderType,
 } from "@/app/app/message/messageComponents/types";
-import AiImageCard from "../../../components/tools/AiImageCard";
+import { ImageGeneration } from "@/components/agents/image-generation";
 
 function constructCurrentImageState(packets: ImageGenerationToolPacket[]) {
   const imageStart = packets.find(
@@ -100,15 +100,8 @@ export const ImageToolRenderer: MessageRenderer<
         status: firstImage ? doneLabel : generatingLabel,
         supportsCollapsible: false,
         content: (
-          <AiImageCard
-            imageDone={!!firstImage}
-            imageSrc={firstImage?.url}
-            fallbackSrc={
-              firstImage?.file_id
-                ? `/api/chat/file/${encodeURIComponent(firstImage.file_id)}`
-                : undefined
-            }
-            imageAlt={firstImage?.revised_prompt || generatingLabel}
+          <ImageGeneration
+            status={errorText && !firstImage ? "error" : firstImage ? "complete" : phase === "image" ? "refining" : "generating"}
             prompt={firstImage?.revised_prompt}
             resolution={
               firstImage?.shape === "portrait"
@@ -117,18 +110,28 @@ export const ImageToolRenderer: MessageRenderer<
                   ? "1792 × 1024"
                   : "1024 × 1024"
             }
-            label={liveLabel}
-            doneLabel={doneLabel}
-            ratio={
+            aspectRatio={
               firstImage?.shape === "portrait"
-                ? "9:16"
+                ? "9 / 16"
                 : firstImage?.shape === "landscape"
-                  ? "16:9"
-                  : firstImage?.shape === "square"
-                    ? "1:1"
-                    : null
+                  ? "16 / 9"
+                  : "1 / 1"
             }
-          />
+            statusText={firstImage ? doneLabel : liveLabel}
+            onRetry={undefined}
+          >
+            {firstImage ? (
+              <img
+                src={
+                  firstImage.url ||
+                  (firstImage.file_id
+                    ? `/api/chat/file/${encodeURIComponent(firstImage.file_id)}`
+                    : undefined)
+                }
+                alt={firstImage.revised_prompt || generatingLabel}
+              />
+            ) : null}
+          </ImageGeneration>
         ),
       },
     ]);

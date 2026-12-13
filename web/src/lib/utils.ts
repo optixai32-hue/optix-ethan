@@ -313,3 +313,11 @@ export function formatTokens(
 ): string {
   return value.toLocaleString(locale);
 }
+
+
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
