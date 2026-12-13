@@ -3,15 +3,16 @@
 /**
  * Background poster for the home (new-session) view, adapted from the
  * Gemini "Nano Banana 3" welcome screen: soft blue radial glow, floating
- * tilted photo cards and 3D banana/fruit props drifting around the
- * central greeting + composer (which stay untouched above it).
- * Clicking anywhere on the empty hero area rains whole bananas that
+ * tilted photo cards and Malagasy props (baobab, ravinala, flamboyant,
+ * litchi, vanille, maki) drifting around the central greeting +
+ * composer (which stay untouched above it).
+ * Clicking anywhere on the empty hero area rains Malagasy props that
  * pile up at the bottom, like in the reference video.
  * Shown only while the home view is empty (see AppPage), on desktop
  * and mobile (smaller, repositioned, fewer props on small screens).
  */
 
-import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   AnimatePresence,
@@ -25,10 +26,15 @@ import {
 import { useTranslations } from "next-intl";
 import { SvgSparkle, SvgX, SvgZoomIn } from "@opal/icons";
 import useScreenSize from "@/hooks/useScreenSize";
+import {
+  BaobabSvg,
+  FloatingPropIllustration,
+  type FloatingPropKind,
+} from "@/app/app/components/NanoBananaArtwork";
 
 type FloatVariant = "a" | "b" | "c" | "parade" | "parade-rev";
 type DepthLayer = "far" | "mid" | "near";
-type PropKind = "bunch" | "whole-banana" | "peeled-banana" | "slice" | "citrus" | "eraser" | "cursor";
+type PropKind = FloatingPropKind;
 
 interface CardSpec {
   id: string;
@@ -214,19 +220,19 @@ const CARDS: CardSpec[] = [
 
 const PROPS: PropSpec[] = [
   { id: "prop-cursor", kind: "cursor", xPercent: 24.5, yPercent: 25, sizePx: 34, baseRotateDeg: -8, entryOffset: { x: 180, y: 90, scale: 0.2, rotate: 20 }, floatVariant: "a", durationSec: 9, delaySec: -1, depth: "near", mobileVisible: false },
-  { id: "prop-left-bunch", kind: "bunch", xPercent: 10.5, yPercent: 68.5, sizePx: 126, baseRotateDeg: -8, entryOffset: { x: 340, y: -160, scale: 0.3, rotate: 24 }, floatVariant: "b", durationSec: 12.5, delaySec: -1.8, depth: "near", mobileVisible: true, promptHint: "A cheerful bunch of ripe bananas floating in a bright studio scene" },
-  { id: "prop-right-eraser", kind: "eraser", xPercent: 75.2, yPercent: 52, sizePx: 74, baseRotateDeg: -22, entryOffset: { x: -240, y: -60, scale: 0.25, rotate: 30 }, floatVariant: "a", durationSec: 11, delaySec: -3.5, depth: "mid", mobileVisible: false, promptHint: "A colorful studio eraser with pink and blue layers on a clean backdrop" },
-  { id: "prop-right-banana", kind: "whole-banana", xPercent: 77.5, yPercent: 76, sizePx: 148, baseRotateDeg: -16, entryOffset: { x: -280, y: -220, scale: 0.28, rotate: -26 }, floatVariant: "parade-rev", durationSec: 14.5, delaySec: -2.2, depth: "near", mobileVisible: true, promptHint: "A single glossy banana with soft studio reflections and playful shadows" },
-  { id: "parade-slice-far-1", kind: "slice", xPercent: 12, yPercent: 84, sizePx: 44, baseRotateDeg: 18, entryOffset: { x: 260, y: -250, scale: 0.15, rotate: -40 }, floatVariant: "parade", durationSec: 13, delaySec: -4.1, depth: "far", mobileVisible: false },
-  { id: "parade-peeled-1", kind: "peeled-banana", xPercent: 19, yPercent: 78, sizePx: 92, baseRotateDeg: -18, entryOffset: { x: 210, y: -230, scale: 0.2, rotate: 22 }, floatVariant: "c", durationSec: 15.5, delaySec: -6.4, depth: "mid", mobileVisible: true, promptHint: "A freshly peeled banana with its peel curling open, minimal studio shot" },
-  { id: "parade-slice-2", kind: "slice", xPercent: 31, yPercent: 86, sizePx: 54, baseRotateDeg: -24, entryOffset: { x: 110, y: -260, scale: 0.2, rotate: 45 }, floatVariant: "parade-rev", durationSec: 12.2, delaySec: -1.4, depth: "mid", mobileVisible: true },
-  { id: "parade-whole-center-left", kind: "whole-banana", xPercent: 41, yPercent: 82, sizePx: 96, baseRotateDeg: 14, flipX: true, entryOffset: { x: 40, y: -240, scale: 0.22, rotate: -25 }, floatVariant: "parade", durationSec: 16.5, delaySec: -7.8, depth: "far", mobileVisible: false },
-  { id: "parade-citrus-mid", kind: "citrus", xPercent: 52, yPercent: 85, sizePx: 58, baseRotateDeg: 12, entryOffset: { x: -20, y: -250, scale: 0.18, rotate: 35 }, floatVariant: "b", durationSec: 13.8, delaySec: -3.1, depth: "mid", mobileVisible: true },
-  { id: "parade-slice-3", kind: "slice", xPercent: 61, yPercent: 81, sizePx: 48, baseRotateDeg: 28, entryOffset: { x: -90, y: -230, scale: 0.18, rotate: -30 }, floatVariant: "parade-rev", durationSec: 11.8, delaySec: -5.5, depth: "far", mobileVisible: false },
-  { id: "parade-peeled-2", kind: "peeled-banana", xPercent: 68, yPercent: 86, sizePx: 88, baseRotateDeg: 20, flipX: true, entryOffset: { x: -160, y: -240, scale: 0.22, rotate: -20 }, floatVariant: "parade", durationSec: 14.2, delaySec: -8.3, depth: "mid", mobileVisible: false },
-  { id: "parade-whole-far-left", kind: "whole-banana", xPercent: 2.5, yPercent: 83, sizePx: 110, baseRotateDeg: 28, entryOffset: { x: 380, y: -240, scale: 0.22, rotate: -32 }, floatVariant: "c", durationSec: 15, delaySec: -2.9, depth: "mid", mobileVisible: false },
-  { id: "parade-citrus-right", kind: "citrus", xPercent: 90, yPercent: 72, sizePx: 66, baseRotateDeg: -15, entryOffset: { x: -340, y: -160, scale: 0.2, rotate: 30 }, floatVariant: "a", durationSec: 13.2, delaySec: -4.7, depth: "mid", mobileVisible: true },
-  { id: "parade-bunch-right", kind: "bunch", xPercent: 87, yPercent: 84, sizePx: 116, baseRotateDeg: 14, flipX: true, entryOffset: { x: -350, y: -250, scale: 0.25, rotate: -22 }, floatVariant: "parade-rev", durationSec: 15.8, delaySec: -6.9, depth: "near", mobileVisible: false },
+  { id: "prop-left-baobab", kind: "baobab", xPercent: 10.2, yPercent: 68, sizePx: 132, baseRotateDeg: -6, entryOffset: { x: 340, y: -160, scale: 0.3, rotate: 20 }, floatVariant: "b", durationSec: 12.5, delaySec: -1.8, depth: "near", mobileVisible: true, promptHint: "Create a golden hour Allée des Baobabs landscape in Madagascar with @bloom" },
+  { id: "prop-right-eraser", kind: "eraser", xPercent: 75.2, yPercent: 52, sizePx: 74, baseRotateDeg: -22, entryOffset: { x: -240, y: -60, scale: 0.25, rotate: 30 }, floatVariant: "a", durationSec: 11, delaySec: -3.5, depth: "mid", mobileVisible: false, promptHint: "Retouch and cleanly erase distractions with @depthmap" },
+  { id: "prop-right-ravinala", kind: "ravinala", xPercent: 77.5, yPercent: 74, sizePx: 142, baseRotateDeg: 8, entryOffset: { x: -280, y: -220, scale: 0.28, rotate: -22 }, floatVariant: "parade-rev", durationSec: 14.5, delaySec: -2.2, depth: "near", mobileVisible: true, promptHint: "Generate a lush Madagascar Ravinala Traveller's Palm botanical study with @bloom" },
+  { id: "parade-litchi-far-1", kind: "litchi", xPercent: 12, yPercent: 84, sizePx: 54, baseRotateDeg: 14, entryOffset: { x: 260, y: -250, scale: 0.15, rotate: -35 }, floatVariant: "parade", durationSec: 13, delaySec: -4.1, depth: "far", mobileVisible: false },
+  { id: "parade-maki-1", kind: "maki", xPercent: 19, yPercent: 77, sizePx: 98, baseRotateDeg: -10, entryOffset: { x: 210, y: -230, scale: 0.2, rotate: 20 }, floatVariant: "c", durationSec: 15.5, delaySec: -6.4, depth: "mid", mobileVisible: true, promptHint: "Sculpt a playful Madagascar Maki Catta lemur character with @arttoy" },
+  { id: "parade-vanille-2", kind: "vanille", xPercent: 31, yPercent: 85, sizePx: 68, baseRotateDeg: -16, entryOffset: { x: 110, y: -260, scale: 0.2, rotate: 36 }, floatVariant: "parade-rev", durationSec: 12.2, delaySec: -1.4, depth: "mid", mobileVisible: true },
+  { id: "parade-flamboyant-center-left", kind: "flamboyant", xPercent: 41, yPercent: 80, sizePx: 108, baseRotateDeg: 8, flipX: true, entryOffset: { x: 40, y: -240, scale: 0.22, rotate: -22 }, floatVariant: "parade", durationSec: 16.5, delaySec: -7.8, depth: "far", mobileVisible: false },
+  { id: "parade-litchi-mid", kind: "litchi", xPercent: 52, yPercent: 85, sizePx: 64, baseRotateDeg: 10, entryOffset: { x: -20, y: -250, scale: 0.18, rotate: 32 }, floatVariant: "b", durationSec: 13.8, delaySec: -3.1, depth: "mid", mobileVisible: true, promptHint: "Studio macro still life of fresh Madagascar crimson litchis with @bloom" },
+  { id: "parade-vanille-3", kind: "vanille", xPercent: 61, yPercent: 81, sizePx: 58, baseRotateDeg: 22, entryOffset: { x: -90, y: -230, scale: 0.18, rotate: -28 }, floatVariant: "parade-rev", durationSec: 11.8, delaySec: -5.5, depth: "far", mobileVisible: false },
+  { id: "parade-ravinala-2", kind: "ravinala", xPercent: 68, yPercent: 83, sizePx: 96, baseRotateDeg: 14, flipX: true, entryOffset: { x: -160, y: -240, scale: 0.22, rotate: -18 }, floatVariant: "parade", durationSec: 14.2, delaySec: -8.3, depth: "mid", mobileVisible: false },
+  { id: "parade-flamboyant-far-left", kind: "flamboyant", xPercent: 2.5, yPercent: 81, sizePx: 112, baseRotateDeg: 16, entryOffset: { x: 380, y: -240, scale: 0.22, rotate: -26 }, floatVariant: "c", durationSec: 15, delaySec: -2.9, depth: "mid", mobileVisible: false },
+  { id: "parade-litchi-right", kind: "litchi", xPercent: 90, yPercent: 72, sizePx: 66, baseRotateDeg: -12, entryOffset: { x: -340, y: -160, scale: 0.2, rotate: 26 }, floatVariant: "a", durationSec: 13.2, delaySec: -4.7, depth: "mid", mobileVisible: false },
+  { id: "parade-baobab-right", kind: "baobab", xPercent: 87, yPercent: 82, sizePx: 118, baseRotateDeg: 10, flipX: true, entryOffset: { x: -350, y: -250, scale: 0.25, rotate: -18 }, floatVariant: "parade-rev", durationSec: 15.8, delaySec: -6.9, depth: "near", mobileVisible: false },
 ];
 
 function getFloatClass(variant: FloatVariant) {
@@ -239,162 +245,11 @@ function getFloatClass(variant: FloatVariant) {
   }
 }
 
-function BananaBunchSvg() {
-  const uid = useId().replace(/:/g, "");
-  return (
-    <svg viewBox="0 0 180 150" fill="none" className="w-full h-full" aria-hidden="true">
-      <defs>
-        <linearGradient id={`b1-${uid}`} x1="25" y1="30" x2="145" y2="125" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FFF066" />
-          <stop offset="48%" stopColor="#FFD426" />
-          <stop offset="100%" stopColor="#E69D00" />
-        </linearGradient>
-        <linearGradient id={`b2-${uid}`} x1="40" y1="20" x2="155" y2="115" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FFE952" />
-          <stop offset="55%" stopColor="#FFC719" />
-          <stop offset="100%" stopColor="#D68C00" />
-        </linearGradient>
-        <linearGradient id={`b3-${uid}`} x1="65" y1="15" x2="165" y2="105" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FFF47A" />
-          <stop offset="55%" stopColor="#FFD82E" />
-          <stop offset="100%" stopColor="#DF9500" />
-        </linearGradient>
-        <linearGradient id={`stem-${uid}`} x1="120" y1="12" x2="148" y2="42" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#7C5E26" />
-          <stop offset="55%" stopColor="#A68B38" />
-          <stop offset="100%" stopColor="#C9AE42" />
-        </linearGradient>
-      </defs>
-      <ellipse cx="92" cy="134" rx="68" ry="10" fill="rgba(15, 23, 42, 0.12)" />
-      <path d="M126 19 C152 44, 150 96, 86 106 C58 110, 32 100, 24 88 C36 93, 64 92, 92 78 C118 65, 126 39, 120 20 Z" fill={`url(#b3-${uid})`} />
-      <path d="M119 24 C140 58, 128 116, 54 121 C32 122, 16 112, 12 101 C28 106, 56 103, 84 87 C110 71, 118 44, 114 24 Z" fill={`url(#b2-${uid})`} />
-      <path d="M113 30 C134 74, 110 130, 40 131 C22 131, 12 121, 12 113 C30 118, 60 112, 86 93 C109 76, 114 50, 108 30 Z" fill={`url(#b1-${uid})`} />
-      <path d="M107 48 C105 80, 79 110, 34 121" stroke="rgba(255,255,255,0.72)" strokeWidth="4.2" strokeLinecap="round" />
-      <path d="M122 39 C125 68, 105 97, 65 107" stroke="rgba(255,255,255,0.52)" strokeWidth="3.2" strokeLinecap="round" />
-      <path d="M135 34 C140 58, 124 84, 92 94" stroke="rgba(255,255,255,0.42)" strokeWidth="2.6" strokeLinecap="round" />
-      <path d="M105 30 C108 15, 120 9, 134 13 C139 20, 137 31, 129 36 C120 33, 112 31, 105 30 Z" fill={`url(#stem-${uid})`} />
-      <circle cx="13" cy="115" r="3.4" fill="#4A3516" />
-      <circle cx="13" cy="103" r="3" fill="#4A3516" />
-      <circle cx="25" cy="90" r="2.7" fill="#4A3516" />
-    </svg>
-  );
-}
+const RAIN_KINDS: FloatingPropKind[] = ["litchi", "vanille", "maki", "flamboyant"];
 
-function WholeBananaSvg() {
-  const uid = useId().replace(/:/g, "");
-  return (
-    <svg viewBox="0 0 160 120" fill="none" className="w-full h-full" aria-hidden="true">
-      <defs>
-        <linearGradient id={`wb-${uid}`} x1="15" y1="20" x2="140" y2="105" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FFF16E" />
-          <stop offset="45%" stopColor="#FFD21F" />
-          <stop offset="100%" stopColor="#DE9200" />
-        </linearGradient>
-      </defs>
-      <ellipse cx="82" cy="105" rx="52" ry="7" fill="rgba(15, 23, 42, 0.1)" />
-      <path d="M132 18 C142 32, 136 68, 102 88 C68 108, 28 98, 14 78 C11 73, 15 67, 22 69 C45 77, 74 75, 96 58 C114 44, 120 26, 118 16 C122 13, 128 14, 132 18 Z" fill={`url(#wb-${uid})`} />
-      <path d="M119 30 C112 52, 84 79, 34 79" stroke="rgba(255,255,255,0.72)" strokeWidth="4.2" strokeLinecap="round" />
-      <path d="M118 17 C118 10, 125 7, 131 11 L133 19 C128 19, 122 18, 118 17 Z" fill="#8E7227" />
-      <ellipse cx="16" cy="73" rx="3.4" ry="2.6" transform="rotate(-24 16 73)" fill="#4D3715" />
-    </svg>
-  );
-}
-
-function PeeledBananaSvg() {
-  const uid = useId().replace(/:/g, "");
-  return (
-    <svg viewBox="0 0 130 140" fill="none" className="w-full h-full" aria-hidden="true">
-      <defs>
-        <linearGradient id={`fl-${uid}`} x1="50" y1="12" x2="80" y2="85" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FFFBEB" />
-          <stop offset="60%" stopColor="#FBE9A8" />
-          <stop offset="100%" stopColor="#EAD07A" />
-        </linearGradient>
-        <linearGradient id={`pl-${uid}`} x1="20" y1="55" x2="105" y2="125" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FFE84D" />
-          <stop offset="55%" stopColor="#FFC414" />
-          <stop offset="100%" stopColor="#DA8D00" />
-        </linearGradient>
-      </defs>
-      <ellipse cx="66" cy="128" rx="40" ry="7" fill="rgba(15, 23, 42, 0.1)" />
-      <path d="M57 16 C64 11, 74 14, 76 23 L79 72 L52 72 L53 24 C53 20, 55 17, 57 16 Z" fill={`url(#fl-${uid})`} />
-      <path d="M51 64 C47 45, 55 34, 65 34 C76 34, 83 46, 80 64 Z" fill="#FFF2B8" />
-      <path d="M52 63 C35 61, 18 76, 17 95 C26 91, 38 86, 52 84 Z" fill={`url(#pl-${uid})`} />
-      <path d="M80 63 C98 60, 114 76, 114 96 C103 91, 92 86, 80 84 Z" fill={`url(#pl-${uid})`} />
-      <path d="M51 62 L81 62 C82 88, 76 112, 66 122 C56 112, 50 88, 51 62 Z" fill={`url(#pl-${uid})`} />
-      <path d="M54 64 C56 88, 61 103, 66 110 C71 103, 76 88, 78 64 C71 76, 61 76, 54 64 Z" fill="#FFE033" />
-      <rect x="61" y="119" width="10" height="8" rx="3" fill="#7D6221" />
-    </svg>
-  );
-}
-
-function BananaSliceSvg() {
-  const uid = useId().replace(/:/g, "");
-  return (
-    <svg viewBox="0 0 90 90" fill="none" className="w-full h-full" aria-hidden="true">
-      <defs>
-        <radialGradient id={`sl-${uid}`} cx="42%" cy="38%" r="60%">
-          <stop offset="0%" stopColor="#FFFDF2" />
-          <stop offset="68%" stopColor="#F9E9AC" />
-          <stop offset="100%" stopColor="#E6C66A" />
-        </radialGradient>
-      </defs>
-      <ellipse cx="45" cy="51" rx="33" ry="27" fill="#E6B21A" />
-      <ellipse cx="45" cy="48" rx="33" ry="27" fill="#F8D23A" />
-      <ellipse cx="45" cy="45" rx="29" ry="23" fill={`url(#sl-${uid})`} />
-      <path d="M45 36 C46 41, 45 45, 45 45 M45 45 C50 47, 53 50, 53 50 M45 45 C40 47, 37 50, 37 50" stroke="rgba(180, 138, 52, 0.45)" strokeWidth="2.4" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function CitrusSliceSvg() {
-  return (
-    <svg viewBox="0 0 100 100" fill="none" className="w-full h-full" aria-hidden="true">
-      <circle cx="50" cy="52" r="40" fill="#EA580C" />
-      <circle cx="50" cy="49" r="40" fill="#FB923C" />
-      <circle cx="50" cy="49" r="35" fill="#FFF7ED" />
-      {[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => (
-        <path key={angle} d="M50 49 L44 19 A31 31 0 0 1 56 19 Z" fill="#FB923C" opacity="0.92" transform={`rotate(${angle} 50 49)`} />
-      ))}
-      <circle cx="50" cy="49" r="5.5" fill="#FFF7ED" />
-    </svg>
-  );
-}
-
-function StudioEraserSvg() {
-  return (
-    <svg viewBox="0 0 110 90" fill="none" className="w-full h-full" aria-hidden="true">
-      <ellipse cx="55" cy="76" rx="38" ry="8" fill="rgba(15, 23, 42, 0.1)" />
-      <path d="M18 46 L52 24 L82 40 L48 62 Z" fill="#60A5FA" />
-      <path d="M18 46 L48 62 L48 74 L18 58 Z" fill="#2563EB" />
-      <path d="M52 24 L74 10 L104 26 L82 40 Z" fill="#FDA4AF" />
-      <path d="M48 62 L82 40 L104 26 L104 38 L48 74 Z" fill="#FB7185" />
-    </svg>
-  );
-}
-
-function CursorArrowSvg() {
-  return (
-    <svg viewBox="0 0 40 44" fill="none" className="w-full h-full" aria-hidden="true">
-      <path d="M8 5 L32 21 L20 24 L26 36 L20 39 L14 27 L6 33 Z" fill="#FFFFFF" stroke="#1E2939" strokeWidth="2.8" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function PropArtwork({ kind }: { kind: PropKind }) {
-  switch (kind) {
-    case "bunch": return <BananaBunchSvg />;
-    case "whole-banana": return <WholeBananaSvg />;
-    case "peeled-banana": return <PeeledBananaSvg />;
-    case "slice": return <BananaSliceSvg />;
-    case "citrus": return <CitrusSliceSvg />;
-    case "eraser": return <StudioEraserSvg />;
-    case "cursor": return <CursorArrowSvg />;
-  }
-}
-
-interface FallingBanana {
+interface FallingProp {
   id: number;
+  kind: FloatingPropKind;
   x: number;
   size: number;
   rotation: number;
@@ -404,12 +259,13 @@ interface FallingBanana {
 }
 
 const MAX_BANANAS = 80;
-let nextBananaId = 0;
+let nextFallingId = 0;
 
-function randomFallingBanana(x: number, delay = 0): FallingBanana {
-  nextBananaId += 1;
+function randomFallingProp(x: number, delay = 0): FallingProp {
+  nextFallingId += 1;
   return {
-    id: nextBananaId,
+    id: nextFallingId,
+    kind: RAIN_KINDS[Math.floor(Math.random() * RAIN_KINDS.length)] ?? "litchi",
     x,
     size: 36 + Math.round(Math.random() * 34),
     rotation: Math.round(Math.random() * 70) - 35,
@@ -624,12 +480,23 @@ export function NanoBananaPoster({ onUsePrompt }: NanoBananaPosterProps) {
   const reducedMotion = Boolean(useReducedMotion());
   const { isMobile } = useScreenSize();
   const containerRef = useRef<HTMLDivElement>(null);
-  const [fallBananas, setFallBananas] = useState<FallingBanana[]>([]);
+  const [fallProps, setFallProps] = useState<FallingProp[]>([]);
+  const [showIntroBadge, setShowIntroBadge] = useState(!reducedMotion);
   const [isLowPower] = useState(
     () =>
       typeof window !== "undefined" &&
       (navigator.hardwareConcurrency ?? 8) <= 4,
   );
+
+  useEffect(() => {
+    if (reducedMotion) {
+      setShowIntroBadge(false);
+      return;
+    }
+    setShowIntroBadge(true);
+    const timer = window.setTimeout(() => setShowIntroBadge(false), 950);
+    return () => window.clearTimeout(timer);
+  }, [reducedMotion]);
 
   // First display: rain a small starter bunch into the bottom corners.
   useEffect(() => {
@@ -642,7 +509,7 @@ export function NanoBananaPoster({ onUsePrompt }: NanoBananaPosterProps) {
     }
     const timers = [24, 66, 108].map((x, i) =>
       window.setTimeout(() => {
-        setFallBananas((prev) => [...prev, randomFallingBanana(x, i * 160)]);
+        setFallProps((prev) => [...prev, randomFallingProp(x, i * 160)]);
       }, 350 + i * 260),
     );
     return () => timers.forEach((t) => window.clearTimeout(t));
@@ -657,9 +524,9 @@ export function NanoBananaPoster({ onUsePrompt }: NanoBananaPosterProps) {
       `${rect.height + 60}px`,
     );
     const clickX = e.clientX - rect.left;
-    setFallBananas((prev) => {
+    setFallProps((prev) => {
       const spawned = Array.from({ length: 4 }, (_, i) =>
-        randomFallingBanana(
+        randomFallingProp(
           clickX + (i - 1.5) * 46 + (Math.random() * 24 - 12),
         ),
       );
@@ -695,6 +562,27 @@ export function NanoBananaPoster({ onUsePrompt }: NanoBananaPosterProps) {
             }}
           />
         </div>
+
+        {/* Intro badge: NEW pill + baobab pop on first display */}
+        <AnimatePresence>
+          {showIntroBadge && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.4, y: 24, x: "-50%" }}
+              animate={{ opacity: 1, scale: 1, y: -14, x: "-50%" }}
+              exit={{ opacity: 0, scale: 1.35, y: -36, x: "-50%" }}
+              transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
+              style={{ left: "50%", top: "13%" }}
+              className="pointer-events-none absolute z-30 flex flex-col items-center"
+            >
+              <span className="mb-1 rounded-full bg-blue-600 px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-white shadow-md">
+                NEW
+              </span>
+              <div className="h-24 w-28 drop-shadow-xl">
+                <BaobabSvg />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Floating cards (clickable: hover tilt + zoom) */}
         <div className="absolute inset-0 mx-auto max-w-[1440px]">
@@ -752,23 +640,26 @@ export function NanoBananaPoster({ onUsePrompt }: NanoBananaPosterProps) {
           })}
         </div>
 
-        {/* 3D banana / fruit / studio props (some clickable prompts) */}
+        {/* Malagasy props (some clickable prompts) */}
         <div className="pointer-events-none absolute inset-0 mx-auto max-w-[1440px]">
           {visibleProps.map((prop, index) => {
             const size = isMobile ? Math.round(prop.sizePx * 0.62) : prop.sizePx;
+            // Mobile: 5 distinct horizontal lanes, no overlap.
             const left = isMobile
-              ? prop.xPercent < 25
-                ? 6
-                : prop.xPercent < 50
-                  ? 29
-                  : prop.xPercent < 70
-                    ? 52
-                    : 74
+              ? prop.xPercent < 15
+                ? 4
+                : prop.xPercent < 28
+                  ? 25
+                  : prop.xPercent < 45
+                    ? 43
+                    : prop.xPercent < 65
+                      ? 58
+                      : 75
               : prop.xPercent;
             const top = isMobile
-              ? prop.kind === "citrus" && prop.xPercent > 80
-                ? 83
-                : Math.max(82, prop.yPercent)
+              ? prop.kind === "ravinala" || prop.kind === "baobab"
+                ? 81
+                : 84
               : prop.yPercent;
             const depthFilter =
               prop.depth === "far"
@@ -839,7 +730,7 @@ export function NanoBananaPoster({ onUsePrompt }: NanoBananaPosterProps) {
                       }}
                       className={`${depthFilter} block cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-blue-600`}
                     >
-                      <PropArtwork kind={prop.kind} />
+                      <FloatingPropIllustration kind={prop.kind} />
                     </button>
                   ) : (
                     <div
@@ -850,7 +741,7 @@ export function NanoBananaPoster({ onUsePrompt }: NanoBananaPosterProps) {
                       }}
                       className={depthFilter}
                     >
-                      <PropArtwork kind={prop.kind} />
+                      <FloatingPropIllustration kind={prop.kind} />
                     </div>
                   )}
                 </div>
@@ -859,25 +750,25 @@ export function NanoBananaPoster({ onUsePrompt }: NanoBananaPosterProps) {
           })}
         </div>
 
-        {/* Click-to-rain bananas (whole-banana SVG), piling at the bottom */}
-        {fallBananas.map((banana) => (
+        {/* Click-to-rain Malagasy props, piling at the bottom */}
+        {fallProps.map((fallProp) => (
           <div
-            key={banana.id}
+            key={fallProp.id}
             className="nb-anim-fall pointer-events-none absolute select-none"
             style={
               {
-                left: banana.x,
+                left: fallProp.x,
                 top: -80,
-                width: banana.size,
-                height: banana.size * 0.75,
-                "--nb-rot": `${banana.rotation}deg`,
-                "--nb-fall-dist": `calc(var(--nb-fall-base) - ${banana.pile + banana.size * 0.75}px)`,
-                "--nb-fall-dur": `${banana.duration}ms`,
-                animationDelay: `${banana.delay}ms`,
+                width: fallProp.size,
+                height: fallProp.size,
+                "--nb-rot": `${fallProp.rotation}deg`,
+                "--nb-fall-dist": `calc(var(--nb-fall-base) - ${fallProp.pile + fallProp.size}px)`,
+                "--nb-fall-dur": `${fallProp.duration}ms`,
+                animationDelay: `${fallProp.delay}ms`,
               } as React.CSSProperties
             }
           >
-            <WholeBananaSvg />
+            <FloatingPropIllustration kind={fallProp.kind} />
           </div>
         ))}
       </div>
