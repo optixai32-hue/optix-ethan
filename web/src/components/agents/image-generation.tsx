@@ -4,7 +4,7 @@
 import { Check, CircleAlert, RotateCcw } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { CSSProperties, ReactNode } from "react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { IconSwap } from "@/components/agents/icon-swap";
 import { EASE_OUT, SPRING_PRESS } from "@/lib/ease";
 import { useHoverCapable } from "@/lib/hooks/use-hover-capable";
@@ -289,6 +289,22 @@ export function ImageGeneration({
 }: ImageGenerationProps) {
   const reduce = useReducedMotion() ?? false;
   const t = useMessages("imageGeneration", imageGenerationMessages, labels);
+  const [progress, setProgress] = useState(0);
+
+  // 0 → 100 % while the card is generating. The counter keeps advancing
+  // across phase changes (queued → generating → refining) and lands on
+  // 100 as soon as the media is complete.
+  useEffect(() => {
+    if (status === "complete") {
+      setProgress(100);
+      return;
+    }
+    if (status === "error") return;
+    const timer = window.setInterval(() => {
+      setProgress((value) => Math.min(96, value + 1));
+    }, 400);
+    return () => window.clearInterval(timer);
+  }, [status]);
   const active =
     status === "queued" || status === "generating" || status === "refining";
   const mediaState = MEDIA_STATE[status];
@@ -360,6 +376,11 @@ export function ImageGeneration({
             ) : null}
           </AnimatePresence>
 
+          {status !== "error" ? (
+            <span className="absolute bottom-2 right-2 z-10 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-600 tabular-nums shadow-sm dark:bg-blue-950/70 dark:text-blue-300">
+              {progress} %
+            </span>
+          ) : null}
         </div>
 
         {showStatus || prompt ? (
