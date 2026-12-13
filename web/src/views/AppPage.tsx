@@ -97,7 +97,7 @@ import useScreenSize from "@/hooks/useScreenSize";
 import { useSidebarState } from "@opal/layouts";
 import { useQueryController } from "@/providers/QueryControllerProvider";
 import WelcomeMessage from "@/app/app/components/WelcomeMessage";
-import { HomeDecor } from "@/app/app/components/HomeDecor";
+import { NanoBananaPoster } from "@/app/app/components/NanoBananaPoster";
 import ChatUI, { FULL_WIDTH_TRANSITION } from "@/sections/chat/ChatUI";
 import { useFullWidthChat } from "@/providers/FullWidthChatProvider";
 import { paidTierGated } from "@/ce";
@@ -914,6 +914,8 @@ export default function AppPage({ firstMessage }: ChatPageProps) {
               className="h-full w-full flex flex-col items-center outline-hidden relative"
               {...getRootProps({ tabIndex: -1 })}
             >
+              {/* Nano Banana poster backdrop (empty home view only) */}
+              {isWelcomeFocus && !onboardingVisible && <NanoBananaPoster />}
               {/* Main content grid — 3 rows, animated */}
               <div
                 className="flex-1 w-full grid min-h-0 transition-[grid-template-rows] duration-150 ease-in-out"
@@ -922,11 +924,7 @@ export default function AppPage({ firstMessage }: ChatPageProps) {
                 {/* ── Top row: ChatUI / WelcomeMessage / ProjectUI ── */}
                 {/* No horizontal padding: the scroll container reaches the edge so
                     its scrollbar sits flush; non-chat siblings add their own px. */}
-                <div className="row-start-1 min-h-0 overflow-hidden flex flex-col items-center relative">
-                  {/* Home hero decor (floating cards + banana rain on click) */}
-                  {isWelcomeFocus && !onboardingVisible && !isMobile && (
-                    <HomeDecor />
-                  )}
+                <div className="row-start-1 min-h-0 overflow-hidden flex flex-col items-center">
                   {/* ChatUI */}
                   <Fade
                     show={
@@ -1049,7 +1047,7 @@ export default function AppPage({ firstMessage }: ChatPageProps) {
                 {/* ── Middle-center: AppInputBar ── */}
                 <div
                   className={cn(
-                    "row-start-2 flex flex-col items-center px-2 sm:px-4",
+                    "row-start-2 flex flex-col items-center px-2 sm:px-4 relative z-10",
                     onboardingVisible && "min-h-0",
                     sessionFetchError && "hidden"
                   )}
