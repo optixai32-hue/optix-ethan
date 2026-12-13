@@ -13650,6 +13650,11 @@
         "helpText": "何かお手伝いできることはありますか？",
         "startText": "始めましょう。"
       },
+      "poster": {
+        "tryPrompt": "このプロンプトを試す",
+        "closeZoom": "ズームを閉じる",
+        "zoomCard": "{title}を拡大"
+      },
       "incognito": {
         "title": "シークレットモードです"
       },

@@ -13652,6 +13652,11 @@
         "helpText": "Comment puis-je vous aider ?",
         "startText": "Commençons."
       },
+      "poster": {
+        "tryPrompt": "Essayer ce prompt",
+        "closeZoom": "Fermer le zoom",
+        "zoomCard": "Zoomer sur {title}"
+      },
       "incognito": {
         "title": "Vous êtes en navigation privée"
       },

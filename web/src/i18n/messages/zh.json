@@ -13650,6 +13650,11 @@
         "helpText": "有什么可以帮您？",
         "startText": "开始吧。"
       },
+      "poster": {
+        "tryPrompt": "试用此提示词",
+        "closeZoom": "关闭缩放",
+        "zoomCard": "放大 {title}"
+      },
       "incognito": {
         "title": "您处于无痕模式"
       },

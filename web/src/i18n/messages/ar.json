@@ -13650,6 +13650,11 @@
         "helpText": "كيف يمكنني المساعدة؟",
         "startText": "لنبدأ."
       },
+      "poster": {
+        "tryPrompt": "جرّب هذا الموجّه",
+        "closeZoom": "إغلاق التكبير",
+        "zoomCard": "تكبير {title}"
+      },
       "incognito": {
         "title": "أنت في وضع التخفي"
       },

@@ -12,7 +12,18 @@
  */
 
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { MotionConfig, motion, useReducedMotion } from "motion/react";
+import { createPortal } from "react-dom";
+import {
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useSpring,
+  useTransform,
+} from "motion/react";
+import { useTranslations } from "next-intl";
+import { SvgSparkle, SvgX, SvgZoomIn } from "@opal/icons";
 import useScreenSize from "@/hooks/useScreenSize";
 
 type FloatVariant = "a" | "b" | "c" | "parade" | "parade-rev";
@@ -21,6 +32,9 @@ type PropKind = "bunch" | "whole-banana" | "peeled-banana" | "slice" | "citrus" 
 
 interface CardSpec {
   id: string;
+  title: string;
+  tag: string;
+  prompt: string;
   imageSrc: string;
   fallbackBg: string;
   side: "left" | "right";
@@ -51,11 +65,16 @@ interface PropSpec {
   delaySec: number;
   depth: DepthLayer;
   mobileVisible: boolean;
+  /** When set, the prop is clickable and inserts this prompt. */
+  promptHint?: string;
 }
 
 const CARDS: CardSpec[] = [
   {
     id: "card-tulips",
+    title: "Botanical Rim Light",
+    tag: "@bloom",
+    prompt: "Fine art studio still life of glowing orange parrot tulips with dramatic rim lighting",
     imageSrc: "/home-cards/tulips.png",
     fallbackBg: "linear-gradient(160deg, #451a03, #7c2d12 55%, #0c0a09)",
     side: "left",
@@ -73,6 +92,9 @@ const CARDS: CardSpec[] = [
   },
   {
     id: "card-courtyard",
+    title: "Sunlit Terrace",
+    tag: "@depthmap",
+    prompt: "Sunlit Mediterranean garden cafe terrace with dappled golden light and olive trees",
     imageSrc: "/home-cards/interior.png",
     fallbackBg: "linear-gradient(160deg, #065f46, #92400e 60%, #1c1917)",
     side: "left",
@@ -90,6 +112,9 @@ const CARDS: CardSpec[] = [
   },
   {
     id: "card-friends",
+    title: "Golden Hour Group",
+    tag: "@bloom",
+    prompt: "Warm golden hour portrait of smiling friends with soft sky bokeh",
     imageSrc: "/home-cards/friends.png",
     fallbackBg: "linear-gradient(160deg, #fde68a, #bae6fd 60%, #d6d3d1)",
     side: "left",
@@ -107,6 +132,9 @@ const CARDS: CardSpec[] = [
   },
   {
     id: "card-puppy",
+    title: "Studio Puppy",
+    tag: "@arttoy",
+    prompt: "Joyful studio portrait of a fluffy cream puppy against soft pastel blue sky",
     imageSrc: "/home-cards/dog.png",
     fallbackBg: "linear-gradient(160deg, #e0f2fe, #fef3c7 60%, #bae6fd)",
     side: "left",
@@ -124,6 +152,9 @@ const CARDS: CardSpec[] = [
   },
   {
     id: "card-monochrome",
+    title: "Arch Geometry",
+    tag: "@depthmap",
+    prompt: "High-contrast black and white architectural study of repeating concrete arches",
     imageSrc: "/home-cards/bwfaces.png",
     fallbackBg: "linear-gradient(160deg, #18181b, #3f3f46 60%, #d4d4d8)",
     side: "right",
@@ -141,6 +172,9 @@ const CARDS: CardSpec[] = [
   },
   {
     id: "card-prism",
+    title: "Prism Aura",
+    tag: "@backlit",
+    prompt: "Artistic silhouette portrait backlit by vibrant amber and cobalt prism light rays",
     imageSrc: "/home-cards/silhouette.png",
     fallbackBg: "linear-gradient(160deg, #1e1b4b, #ea580c 55%, #1d4ed8)",
     side: "right",
@@ -158,6 +192,9 @@ const CARDS: CardSpec[] = [
   },
   {
     id: "card-opart",
+    title: "Spectral Layers",
+    tag: "@arttoy",
+    prompt: "Playful layered spectral gradient curves with tactile 3D paper depth",
     imageSrc: "/home-cards/abstract.png",
     fallbackBg: "linear-gradient(160deg, #fb7185, #fbbf24 55%, #38bdf8)",
     side: "right",
@@ -177,11 +214,11 @@ const CARDS: CardSpec[] = [
 
 const PROPS: PropSpec[] = [
   { id: "prop-cursor", kind: "cursor", xPercent: 24.5, yPercent: 25, sizePx: 34, baseRotateDeg: -8, entryOffset: { x: 180, y: 90, scale: 0.2, rotate: 20 }, floatVariant: "a", durationSec: 9, delaySec: -1, depth: "near", mobileVisible: false },
-  { id: "prop-left-bunch", kind: "bunch", xPercent: 10.5, yPercent: 68.5, sizePx: 126, baseRotateDeg: -8, entryOffset: { x: 340, y: -160, scale: 0.3, rotate: 24 }, floatVariant: "b", durationSec: 12.5, delaySec: -1.8, depth: "near", mobileVisible: true },
-  { id: "prop-right-eraser", kind: "eraser", xPercent: 75.2, yPercent: 52, sizePx: 74, baseRotateDeg: -22, entryOffset: { x: -240, y: -60, scale: 0.25, rotate: 30 }, floatVariant: "a", durationSec: 11, delaySec: -3.5, depth: "mid", mobileVisible: false },
-  { id: "prop-right-banana", kind: "whole-banana", xPercent: 77.5, yPercent: 76, sizePx: 148, baseRotateDeg: -16, entryOffset: { x: -280, y: -220, scale: 0.28, rotate: -26 }, floatVariant: "parade-rev", durationSec: 14.5, delaySec: -2.2, depth: "near", mobileVisible: true },
+  { id: "prop-left-bunch", kind: "bunch", xPercent: 10.5, yPercent: 68.5, sizePx: 126, baseRotateDeg: -8, entryOffset: { x: 340, y: -160, scale: 0.3, rotate: 24 }, floatVariant: "b", durationSec: 12.5, delaySec: -1.8, depth: "near", mobileVisible: true, promptHint: "A cheerful bunch of ripe bananas floating in a bright studio scene" },
+  { id: "prop-right-eraser", kind: "eraser", xPercent: 75.2, yPercent: 52, sizePx: 74, baseRotateDeg: -22, entryOffset: { x: -240, y: -60, scale: 0.25, rotate: 30 }, floatVariant: "a", durationSec: 11, delaySec: -3.5, depth: "mid", mobileVisible: false, promptHint: "A colorful studio eraser with pink and blue layers on a clean backdrop" },
+  { id: "prop-right-banana", kind: "whole-banana", xPercent: 77.5, yPercent: 76, sizePx: 148, baseRotateDeg: -16, entryOffset: { x: -280, y: -220, scale: 0.28, rotate: -26 }, floatVariant: "parade-rev", durationSec: 14.5, delaySec: -2.2, depth: "near", mobileVisible: true, promptHint: "A single glossy banana with soft studio reflections and playful shadows" },
   { id: "parade-slice-far-1", kind: "slice", xPercent: 12, yPercent: 84, sizePx: 44, baseRotateDeg: 18, entryOffset: { x: 260, y: -250, scale: 0.15, rotate: -40 }, floatVariant: "parade", durationSec: 13, delaySec: -4.1, depth: "far", mobileVisible: false },
-  { id: "parade-peeled-1", kind: "peeled-banana", xPercent: 19, yPercent: 78, sizePx: 92, baseRotateDeg: -18, entryOffset: { x: 210, y: -230, scale: 0.2, rotate: 22 }, floatVariant: "c", durationSec: 15.5, delaySec: -6.4, depth: "mid", mobileVisible: true },
+  { id: "parade-peeled-1", kind: "peeled-banana", xPercent: 19, yPercent: 78, sizePx: 92, baseRotateDeg: -18, entryOffset: { x: 210, y: -230, scale: 0.2, rotate: 22 }, floatVariant: "c", durationSec: 15.5, delaySec: -6.4, depth: "mid", mobileVisible: true, promptHint: "A freshly peeled banana with its peel curling open, minimal studio shot" },
   { id: "parade-slice-2", kind: "slice", xPercent: 31, yPercent: 86, sizePx: 54, baseRotateDeg: -24, entryOffset: { x: 110, y: -260, scale: 0.2, rotate: 45 }, floatVariant: "parade-rev", durationSec: 12.2, delaySec: -1.4, depth: "mid", mobileVisible: true },
   { id: "parade-whole-center-left", kind: "whole-banana", xPercent: 41, yPercent: 82, sizePx: 96, baseRotateDeg: 14, flipX: true, entryOffset: { x: 40, y: -240, scale: 0.22, rotate: -25 }, floatVariant: "parade", durationSec: 16.5, delaySec: -7.8, depth: "far", mobileVisible: false },
   { id: "parade-citrus-mid", kind: "citrus", xPercent: 52, yPercent: 85, sizePx: 58, baseRotateDeg: 12, entryOffset: { x: -20, y: -250, scale: 0.18, rotate: 35 }, floatVariant: "b", durationSec: 13.8, delaySec: -3.1, depth: "mid", mobileVisible: true },
@@ -382,7 +419,208 @@ function randomFallingBanana(x: number, delay = 0): FallingBanana {
   };
 }
 
-export function NanoBananaPoster() {
+interface ZoomableNanoCardProps {
+  card: CardSpec;
+  widthPx: number;
+  onUsePrompt?: (prompt: string) => void;
+}
+
+/**
+ * Photo card with PC hover zoom (scale + lift + mouse-tracking 3D tilt +
+ * inner image zoom + "@tag" wand badge) and click/tap fluid zoom to a
+ * large modal (shared layoutId), blurred backdrop, Escape/outside
+ * click to close, and a "try this prompt" action.
+ */
+function ZoomableNanoCard({ card, widthPx, onUsePrompt }: ZoomableNanoCardProps) {
+  const t = useTranslations("chat.welcome.poster");
+  const reducedMotion = Boolean(useReducedMotion());
+  const [isZoomed, setIsZoomed] = useState(false);
+  const [isTouchDevice, setIsTouchDevice] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    const mq = window.matchMedia("(hover: none), (pointer: coarse)");
+    const update = () => setIsTouchDevice(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    if (!isZoomed) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsZoomed(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isZoomed]);
+
+  const mouseX = useMotionValue(0);
+  const mouseY = useMotionValue(0);
+  const smoothX = useSpring(mouseX, { stiffness: 220, damping: 20 });
+  const smoothY = useSpring(mouseY, { stiffness: 220, damping: 20 });
+  const rotateY = useTransform(smoothX, [-0.5, 0.5], [-8, 8]);
+  const rotateX = useTransform(smoothY, [-0.5, 0.5], [8, -8]);
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (isTouchDevice || reducedMotion) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    mouseX.set((e.clientX - rect.left) / rect.width - 0.5);
+    mouseY.set((e.clientY - rect.top) / rect.height - 0.5);
+  };
+
+  const handleMouseLeave = () => {
+    mouseX.set(0);
+    mouseY.set(0);
+  };
+
+  const modal = (
+    <AnimatePresence>
+      {isZoomed && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: reducedMotion ? 0.05 : 0.22 }}
+          onClick={() => setIsZoomed(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-md"
+          style={{ background: "rgba(2, 6, 23, 0.55)" }}
+          role="dialog"
+          aria-modal="true"
+          aria-label={card.title}
+        >
+          <motion.div
+            layoutId={`nb-card-${card.id}`}
+            onClick={(e) => e.stopPropagation()}
+            transition={{ type: "spring", stiffness: 260, damping: 26 }}
+            className="relative w-full max-w-[420px] overflow-hidden rounded-[28px] border border-white/80 bg-white shadow-[0_30px_80px_rgba(15,23,42,0.35)]"
+          >
+            <button
+              type="button"
+              onClick={() => setIsZoomed(false)}
+              aria-label={t("closeZoom")}
+              className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full text-white backdrop-blur-sm transition-colors focus-visible:outline-2 focus-visible:outline-white"
+              style={{ background: "rgba(2, 6, 23, 0.65)" }}
+            >
+              <SvgX size={16} />
+            </button>
+            <div
+              className={`w-full overflow-hidden ${card.aspectClass}`}
+              style={{ background: card.fallbackBg }}
+            >
+              <img
+                src={card.imageSrc}
+                alt=""
+                draggable={false}
+                className="h-full w-full object-cover"
+              />
+            </div>
+            <div className="flex flex-col gap-3 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-[15px] font-semibold text-slate-900">
+                  {card.title}
+                </h3>
+                <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-medium text-blue-700">
+                  {card.tag}
+                </span>
+              </div>
+              <p className="text-[13px] leading-relaxed text-slate-600">
+                {card.prompt}
+              </p>
+              {onUsePrompt && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onUsePrompt(card.prompt);
+                    setIsZoomed(false);
+                  }}
+                  className="mt-1 inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-slate-900 px-4 text-[13px] font-medium text-white transition-colors hover:bg-blue-600 focus-visible:outline-2 focus-visible:outline-blue-600"
+                >
+                  <SvgSparkle size={14} />
+                  <span>{t("tryPrompt")}</span>
+                </button>
+              )}
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+
+  return (
+    <>
+      <motion.div
+        layoutId={`nb-card-${card.id}`}
+        style={{
+          rotateX: isTouchDevice || reducedMotion ? 0 : rotateX,
+          rotateY: isTouchDevice || reducedMotion ? 0 : rotateY,
+        }}
+        whileHover={
+          reducedMotion || isTouchDevice
+            ? undefined
+            : {
+                scale: 1.1,
+                y: -10,
+                zIndex: 40,
+                transition: { type: "spring", stiffness: 320, damping: 22 },
+              }
+        }
+        whileTap={
+          reducedMotion
+            ? undefined
+            : { scale: 0.96, transition: { duration: 0.12 } }
+        }
+        className="relative will-change-transform"
+      >
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setIsZoomed(true);
+          }}
+          onMouseMove={handleMouseMove}
+          onMouseLeave={handleMouseLeave}
+          aria-label={t("zoomCard", { title: card.title })}
+          style={{ width: `${widthPx}px`, background: card.fallbackBg }}
+          className={`group relative block overflow-hidden rounded-[20px] border border-white/80 ${card.aspectClass} shadow-[0_14px_34px_rgba(15,23,42,0.16)] transition-shadow duration-200 hover:shadow-[0_24px_48px_rgba(37,99,235,0.28)] focus-visible:outline-2 focus-visible:outline-blue-600`}
+        >
+          <img
+            src={card.imageSrc}
+            alt=""
+            draggable={false}
+            referrerPolicy="no-referrer"
+            className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-110"
+          />
+          <div className="pointer-events-none absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full text-white opacity-85 backdrop-blur-sm transition-all duration-200 group-hover:scale-110 group-hover:opacity-100 sm:opacity-0"
+            style={{ background: "rgba(2, 6, 23, 0.55)" }}
+          >
+            <SvgZoomIn size={14} />
+          </div>
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between px-3 pb-2.5 pt-6 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+            style={{
+              background:
+                "linear-gradient(to top, rgba(2,6,23,0.8), rgba(2,6,23,0.35) 55%, transparent)",
+            }}
+          >
+            <span className="truncate text-[11px] font-medium text-white">
+              {card.tag}
+            </span>
+            <SvgSparkle size={12} className="shrink-0 text-white" />
+          </div>
+        </button>
+      </motion.div>
+      {mounted && createPortal(modal, document.body)}
+    </>
+  );
+}
+
+interface NanoBananaPosterProps {
+  onUsePrompt?: (prompt: string) => void;
+}
+
+export function NanoBananaPoster({ onUsePrompt }: NanoBananaPosterProps) {
+  const t = useTranslations("chat.welcome.poster");
   const reducedMotion = Boolean(useReducedMotion());
   const { isMobile } = useScreenSize();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -443,7 +681,6 @@ export function NanoBananaPoster() {
     <MotionConfig reducedMotion="user">
       <div
         ref={containerRef}
-        aria-hidden
         onClick={handleClick}
         className="absolute inset-0 z-0 overflow-hidden"
         style={{ "--nb-fall-base": "100vh" } as React.CSSProperties}
@@ -459,8 +696,8 @@ export function NanoBananaPoster() {
           />
         </div>
 
-        {/* Floating cards & 3D bananas / fruit / studio props */}
-        <div className="pointer-events-none absolute inset-0 mx-auto max-w-[1440px]">
+        {/* Floating cards (clickable: hover tilt + zoom) */}
+        <div className="absolute inset-0 mx-auto max-w-[1440px]">
           {visibleCards.map((card, index) => {
             const width = isMobile ? Math.round(card.widthPx * 0.62) : card.widthPx;
             const left = isMobile
@@ -473,7 +710,7 @@ export function NanoBananaPoster() {
             return (
               <motion.div
                 key={card.id}
-                style={{ left: `${left}%`, top: `${top}%`, zIndex: card.depth === "near" ? 20 : 12 }}
+                style={{ left: `${left}%`, top: `${top}%`, zIndex: card.depth === "near" ? 20 : 12, perspective: 900 }}
                 initial={
                   reducedMotion
                     ? { opacity: 1, scale: 1 }
@@ -504,23 +741,19 @@ export function NanoBananaPoster() {
                     } as React.CSSProperties
                   }
                 >
-                  <div
-                    style={{ width: `${width}px`, background: card.fallbackBg }}
-                    className={`overflow-hidden rounded-[20px] border border-white/80 ${card.aspectClass} shadow-[0_14px_34px_rgba(15,23,42,0.16)]`}
-                  >
-                    <img
-                      src={card.imageSrc}
-                      alt=""
-                      draggable={false}
-                      referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
+                  <ZoomableNanoCard
+                    card={card}
+                    widthPx={width}
+                    onUsePrompt={onUsePrompt}
+                  />
                 </div>
               </motion.div>
             );
           })}
+        </div>
 
+        {/* 3D banana / fruit / studio props (some clickable prompts) */}
+        <div className="pointer-events-none absolute inset-0 mx-auto max-w-[1440px]">
           {visibleProps.map((prop, index) => {
             const size = isMobile ? Math.round(prop.sizePx * 0.62) : prop.sizePx;
             const left = isMobile
@@ -537,6 +770,12 @@ export function NanoBananaPoster() {
                 ? 83
                 : Math.max(82, prop.yPercent)
               : prop.yPercent;
+            const depthFilter =
+              prop.depth === "far"
+                ? "opacity-90 drop-shadow-[0_6px_12px_rgba(15,23,42,0.1)]"
+                : prop.depth === "mid"
+                  ? "drop-shadow-[0_12px_20px_rgba(15,23,42,0.14)]"
+                  : "drop-shadow-[0_18px_28px_rgba(15,23,42,0.18)]";
 
             return (
               <motion.div
@@ -561,7 +800,20 @@ export function NanoBananaPoster() {
                   mass: 0.95,
                   delay: reducedMotion ? 0 : 0.24 + index * 0.035,
                 }}
-                className="absolute"
+                whileHover={
+                  reducedMotion || prop.kind === "cursor"
+                    ? undefined
+                    : {
+                        scale: 1.12,
+                        y: -6,
+                        transition: { duration: 0.18, ease: [0.16, 1, 0.3, 1] },
+                      }
+                }
+                className={
+                  prop.promptHint
+                    ? "pointer-events-auto absolute"
+                    : "pointer-events-none absolute"
+                }
               >
                 <div
                   className={prop.kind === "cursor" ? "nb-anim-cursor" : getFloatClass(prop.floatVariant)}
@@ -572,16 +824,35 @@ export function NanoBananaPoster() {
                     } as React.CSSProperties
                   }
                 >
-                  <div
-                    style={{
-                      width: `${size}px`,
-                      height: `${size}px`,
-                      transform: prop.flipX ? "scaleX(-1)" : undefined,
-                    }}
-                    className="drop-shadow-[0_14px_24px_rgba(15,23,42,0.16)]"
-                  >
-                    <PropArtwork kind={prop.kind} />
-                  </div>
+                  {prop.promptHint ? (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onUsePrompt?.(prop.promptHint!);
+                      }}
+                      aria-label={`${t("tryPrompt")}: ${prop.promptHint}`}
+                      style={{
+                        width: `${size}px`,
+                        height: `${size}px`,
+                        transform: prop.flipX ? "scaleX(-1)" : undefined,
+                      }}
+                      className={`${depthFilter} block cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-blue-600`}
+                    >
+                      <PropArtwork kind={prop.kind} />
+                    </button>
+                  ) : (
+                    <div
+                      style={{
+                        width: `${size}px`,
+                        height: `${size}px`,
+                        transform: prop.flipX ? "scaleX(-1)" : undefined,
+                      }}
+                      className={depthFilter}
+                    >
+                      <PropArtwork kind={prop.kind} />
+                    </div>
+                  )}
                 </div>
               </motion.div>
             );

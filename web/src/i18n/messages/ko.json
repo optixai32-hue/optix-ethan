@@ -13650,6 +13650,11 @@
         "helpText": "무엇을 도와드릴까요?",
         "startText": "시작해 볼까요."
       },
+      "poster": {
+        "tryPrompt": "이 프롬프트 시도하기",
+        "closeZoom": "확대 닫기",
+        "zoomCard": "{title} 확대"
+      },
       "incognito": {
         "title": "시크릿 모드입니다"
       },

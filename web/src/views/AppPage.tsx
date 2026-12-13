@@ -915,7 +915,13 @@ export default function AppPage({ firstMessage }: ChatPageProps) {
               {...getRootProps({ tabIndex: -1 })}
             >
               {/* Nano Banana poster backdrop (empty home view only) */}
-              {isWelcomeFocus && !onboardingVisible && <NanoBananaPoster />}
+              {isWelcomeFocus && !onboardingVisible && (
+                <NanoBananaPoster
+                  onUsePrompt={(prompt) =>
+                    chatInputBarRef.current?.setMessage(prompt)
+                  }
+                />
+              )}
               {/* Main content grid — 3 rows, animated */}
               <div
                 className="flex-1 w-full grid min-h-0 transition-[grid-template-rows] duration-150 ease-in-out"

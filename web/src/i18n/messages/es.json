@@ -13650,6 +13650,11 @@
         "helpText": "¿En qué puedo ayudarte?",
         "startText": "Comencemos."
       },
+      "poster": {
+        "tryPrompt": "Probar este prompt",
+        "closeZoom": "Cerrar zoom",
+        "zoomCard": "Ampliar {title}"
+      },
       "incognito": {
         "title": "Estás en modo incógnito"
       },
