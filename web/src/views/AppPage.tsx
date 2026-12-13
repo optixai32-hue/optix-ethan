@@ -97,6 +97,7 @@ import useScreenSize from "@/hooks/useScreenSize";
 import { useSidebarState } from "@opal/layouts";
 import { useQueryController } from "@/providers/QueryControllerProvider";
 import WelcomeMessage from "@/app/app/components/WelcomeMessage";
+import { HomeDecor } from "@/app/app/components/HomeDecor";
 import ChatUI, { FULL_WIDTH_TRANSITION } from "@/sections/chat/ChatUI";
 import { useFullWidthChat } from "@/providers/FullWidthChatProvider";
 import { paidTierGated } from "@/ce";
@@ -921,7 +922,11 @@ export default function AppPage({ firstMessage }: ChatPageProps) {
                 {/* ── Top row: ChatUI / WelcomeMessage / ProjectUI ── */}
                 {/* No horizontal padding: the scroll container reaches the edge so
                     its scrollbar sits flush; non-chat siblings add their own px. */}
-                <div className="row-start-1 min-h-0 overflow-hidden flex flex-col items-center">
+                <div className="row-start-1 min-h-0 overflow-hidden flex flex-col items-center relative">
+                  {/* Home hero decor (floating cards + banana rain on click) */}
+                  {isWelcomeFocus && !onboardingVisible && !isMobile && (
+                    <HomeDecor />
+                  )}
                   {/* ChatUI */}
                   <Fade
                     show={
@@ -1014,7 +1019,7 @@ export default function AppPage({ firstMessage }: ChatPageProps) {
                   <Fade
                     show={isWelcomeFocus}
                     className={cn(
-                      "w-full flex-1 flex flex-col items-center px-2 sm:px-4",
+                      "w-full flex-1 flex flex-col items-center px-2 sm:px-4 relative z-10",
                       isMobile ? "justify-center" : "justify-end"
                     )}
                   >
