@@ -107,7 +107,7 @@ function DitherMark({
       aria-hidden="true"
       animate={reduce ? undefined : { rotate: 360 }}
       transition={{
-        duration: 2.4,
+        duration: 1.3,
         ease: EASE_IN_OUT,
         repeat: Number.POSITIVE_INFINITY,
       }}
@@ -174,12 +174,12 @@ function DitherField({
 
       if (!pointer.inside) {
         pointer.targetX =
-          width / 2 + (reduce ? 0 : Math.sin(time / 1700) * width * 0.12);
+          width / 2 + (reduce ? 0 : Math.sin(time / 900) * width * 0.12);
         pointer.targetY =
-          height / 2 + (reduce ? 0 : Math.cos(time / 2100) * height * 0.1);
+          height / 2 + (reduce ? 0 : Math.cos(time / 1100) * height * 0.1);
       }
 
-      const follow = reduce ? 1 : pointer.inside ? 0.16 : 0.045;
+      const follow = reduce ? 1 : pointer.inside ? 0.28 : 0.09;
       pointer.x += (pointer.targetX - pointer.x) * follow;
       pointer.y += (pointer.targetY - pointer.y) * follow;
 
@@ -193,8 +193,13 @@ function DitherField({
 
       for (let row = 0; row < rows; row += 1) {
         for (let column = 0; column < columns; column += 1) {
-          const anchorX = offsetX + column * DOT_GAP;
-          const anchorY = offsetY + row * DOT_GAP;
+          // Every dot (not only those near the pointer) follows a travelling
+          // wave, so the whole grid keeps moving on each animation frame.
+          const wave = reduce
+            ? 0
+            : Math.sin(time / 700 + column * 0.28 + row * 0.22);
+          const anchorX = offsetX + column * DOT_GAP + wave * 1.4;
+          const anchorY = offsetY + row * DOT_GAP - wave * 1.2;
           const deltaX = anchorX - pointer.x;
           const deltaY = anchorY - pointer.y;
           const distance = Math.hypot(deltaX, deltaY);
@@ -205,9 +210,12 @@ function DitherField({
           const directionY = distance > 0 ? deltaY / distance : 0;
           const x = anchorX + directionX * displacement;
           const y = anchorY + directionY * displacement;
-          const dotRadius = 0.65 + influence * 0.85;
+          const dotRadius = 0.65 + influence * 0.85 + wave * 0.08;
 
-          context.globalAlpha = 0.17 + influence * 0.72;
+          context.globalAlpha = Math.max(
+            0,
+            Math.min(1, 0.17 + influence * 0.72 + wave * 0.06),
+          );
           context.beginPath();
           context.arc(x, y, dotRadius, 0, TWO_PI);
           context.fill();
