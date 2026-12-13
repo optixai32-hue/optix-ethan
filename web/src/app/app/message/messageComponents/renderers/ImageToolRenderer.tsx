@@ -101,6 +101,8 @@ export const ImageToolRenderer: MessageRenderer<
         supportsCollapsible: false,
         content: (
           <ImageGeneration
+            size="fluid"
+            className="max-w-xs sm:max-w-sm"
             status={errorText && !firstImage ? "error" : firstImage ? "complete" : phase === "image" ? "refining" : "generating"}
             prompt={firstImage?.revised_prompt}
             resolution={
