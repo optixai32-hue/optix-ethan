@@ -6,7 +6,7 @@
  * re-render can no longer wipe the card or bring the shimmer text back.
  */
 import { useEffect, useRef, useState, type RefObject } from "react";
-import ImageGeneration from "@/components/ui/image-generation";
+import ImageGeneration from "@/components/image-generation";
 
 const IMAGE_CSS = [
   ".nelth-imgc{position:relative;width:min(100%,384px);aspect-ratio:1/1;border-radius:1rem;",
@@ -226,7 +226,6 @@ export default function AiImageCard({
         <ImageGeneration
           prompt={prompt ?? imageAlt}
           resolution={resolution ?? (video ? "1280 × 720" : "1024 × 1024")}
-          label={video ? "Generating video" : "Generating image"}
         />
       </div>
       <div className={`${prefix}-photo`}>
