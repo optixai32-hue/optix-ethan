@@ -14824,6 +14824,9 @@
       }
     },
     "inputBar": {
+      "imagenButton": {
+        "label": "Imagen"
+      },
       "entryInfo": {
         "connected": "Connected",
         "connectionRequired": "Connection required"

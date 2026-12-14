@@ -12,6 +12,8 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { Button } from "@opal/components";
+import { SvgImage } from "@opal/icons";
 import useSWR from "swr";
 import BaseInputBar, {
   type BaseInputBarHandle,
@@ -310,6 +312,14 @@ const CraftInputBar = memo(
             disabled={disabled}
             tooltip={t("plusMenu.tooltip")}
           />
+          <Button
+            prominence="tertiary"
+            icon={SvgImage}
+            tooltip={t("imagenButton.label")}
+            onClick={() => router.push("/craft/v1/imagen")}
+          >
+            {t("imagenButton.label")}
+          </Button>
           {interruptible && <InterruptHint interrupting={isInterrupting} />}
         </>
       );
