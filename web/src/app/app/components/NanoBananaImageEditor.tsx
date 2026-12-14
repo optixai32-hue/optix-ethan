@@ -568,7 +568,7 @@ export function NanoBananaImageEditor({
           <button type="button" onClick={() => setHistory((h) => redoEditHistory(h))} disabled={!canRedoHistory(history) || isBusy} aria-label="Rétablir la modification" className="flex h-9 w-9 items-center justify-center rounded-full text-white/85 transition-colors hover:bg-white/10 disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-white">
             <Redo2 className="h-[18px] w-[18px]" />
           </button>
-          <button type="button" onClick={handleDownload} aria-label="Télécharger l'image" className="flex h-9 w-9 items-center justify-center rounded-full text-white/85 transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white">
+          <button type="button" onClick={handleDownload} aria-label="Télécharger l'image" className="hidden h-9 w-9 items-center justify-center rounded-full text-white/85 transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white md:flex">
             <Download className="h-[17px] w-[17px]" />
           </button>
           <button type="button" onClick={() => setMoreMenuOpen((o) => !o)} aria-label="Plus d'options d'édition" aria-expanded={moreMenuOpen} className="flex h-9 w-9 items-center justify-center rounded-full text-white/85 transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white">
@@ -598,7 +598,7 @@ export function NanoBananaImageEditor({
       )}
 
       <div className="relative flex min-h-0 flex-1 items-center px-3 sm:px-6">
-        <nav aria-label="Outils de retouche" className="relative z-30 flex flex-col items-center gap-2.5">
+        <nav aria-label="Outils de retouche" className="relative z-30 hidden flex-col items-center gap-2.5 md:flex">
           {EDITOR_TOOLS.map((tool) => {
             const isActive = activeTool === tool.id;
             const showTooltip = hoveredTool === tool.id;
@@ -636,7 +636,7 @@ export function NanoBananaImageEditor({
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -16 }}
               transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-              className="relative z-20 ml-3 w-[235px] shrink-0 sm:ml-5 sm:w-[272px]"
+              className="relative z-20 ml-3 hidden w-[235px] shrink-0 sm:ml-5 sm:w-[272px] md:block"
             >
               <div className="mb-3 px-1 text-[14px] font-medium text-white/95">
                 {processingLabel ? <span>{processingLabel}</span> : isDrawerLoading ? <span>Chargement...</span> : activeTool === "style" ? <span>Changer le style</span> : activeTool === "select" ? (focusedSegment ? (
