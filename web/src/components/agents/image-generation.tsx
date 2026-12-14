@@ -290,18 +290,22 @@ export function ImageGeneration({
   const reduce = useReducedMotion() ?? false;
   const t = useMessages("imageGeneration", imageGenerationMessages, labels);
   const [progress, setProgress] = useState(0);
+  const [showCompletion, setShowCompletion] = useState(false);
 
-  // 0 → 100 % while the card is generating. The counter keeps advancing
-  // across phase changes (queued → generating → refining) and lands on
-  // 100 as soon as the media is complete.
+  // The API does not stream a real percentage, so the badge advances
+  // while generating. Once the media arrives it shows 100% briefly,
+  // then disappears (so it can never appear stuck at 96%).
   useEffect(() => {
     if (status === "complete") {
       setProgress(100);
-      return;
+      setShowCompletion(true);
+      const timer = window.setTimeout(() => setShowCompletion(false), 900);
+      return () => window.clearTimeout(timer);
     }
+    setShowCompletion(false);
     if (status === "error") return;
     const timer = window.setInterval(() => {
-      setProgress((value) => Math.min(96, value + 1));
+      setProgress((value) => Math.min(99, value + 1));
     }, 400);
     return () => window.clearInterval(timer);
   }, [status]);
@@ -376,7 +380,7 @@ export function ImageGeneration({
             ) : null}
           </AnimatePresence>
 
-          {active ? (
+          {active || showCompletion ? (
             <span className="absolute bottom-2 right-2 z-10 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-black tabular-nums shadow-sm">
               {progress} %
             </span>

@@ -107,6 +107,20 @@ export const DEFAULT_DETECTED_SEGMENTS: DetectedSegment[] = [
     hotspotXPercent: 22,
     hotspotYPercent: 24,
   },
+  {
+    id: "seg-lighting",
+    title: "Lumière & reflets",
+    subtitle: "Halo lumineux et contrastes chauds",
+    hotspotXPercent: 74,
+    hotspotYPercent: 28,
+  },
+  {
+    id: "seg-details",
+    title: "Contours & texture",
+    subtitle: "Détails fins autour du sujet",
+    hotspotXPercent: 62,
+    hotspotYPercent: 70,
+  },
 ];
 
 export function createInitialHistory(src: string): EditHistoryState {

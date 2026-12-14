@@ -408,6 +408,15 @@
   50% { opacity: 0.95; filter: drop-shadow(0 0 18px rgba(255, 255, 255, 0.95)); }
 }
 
+.nb-no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.nb-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 .nb-edit-scanline { animation: nb-edit-scanline 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite; will-change: transform, opacity; }
 .nb-edit-halftone { animation: nb-edit-halftone 1.5s ease-in-out infinite; will-change: transform, opacity; }
 .nb-edit-skeleton-sweep { animation: nb-edit-skeleton 1.3s ease-in-out infinite; will-change: transform; }

@@ -118,6 +118,84 @@ function RatioShapeIcon({ id }: { id: AspectRatioOption["id"] }) {
   }
 }
 
+interface HorizontalScrollStripProps {
+  as?: "div" | "nav";
+  ariaLabel?: string;
+  className?: string;
+  children: React.ReactNode;
+}
+
+function HorizontalScrollStrip({
+  as = "div",
+  ariaLabel,
+  className = "",
+  children,
+}: HorizontalScrollStripProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const suppressClickRef = useRef(false);
+  const cleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => () => cleanupRef.current?.(), []);
+
+  const handleMouseDown = (e: React.MouseEvent<HTMLElement>) => {
+    if (e.button !== 0) return;
+    const el = containerRef.current;
+    if (!el) return;
+    cleanupRef.current?.();
+    const startX = e.clientX;
+    const startScrollLeft = el.scrollLeft;
+    let moved = false;
+    const onMouseMove = (moveEvent: MouseEvent) => {
+      const dx = moveEvent.clientX - startX;
+      if (Math.abs(dx) > 5) {
+        moved = true;
+        suppressClickRef.current = true;
+        el.scrollLeft = startScrollLeft - dx;
+      }
+    };
+    const cleanup = () => {
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseup", onMouseUp);
+      cleanupRef.current = null;
+    };
+    const onMouseUp = () => {
+      cleanup();
+      if (moved) window.setTimeout(() => { suppressClickRef.current = false; }, 60);
+    };
+    cleanupRef.current = cleanup;
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup", onMouseUp);
+  };
+
+  const handleClickCapture = (e: React.MouseEvent<HTMLElement>) => {
+    if (suppressClickRef.current) {
+      e.preventDefault();
+      e.stopPropagation();
+      suppressClickRef.current = false;
+    }
+  };
+
+  const handleWheel = (e: React.WheelEvent<HTMLElement>) => {
+    const el = containerRef.current;
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) el.scrollLeft += e.deltaY;
+  };
+
+  const Tag = as;
+  return (
+    <Tag
+      ref={containerRef as React.RefObject<never>}
+      aria-label={ariaLabel}
+      onMouseDown={handleMouseDown}
+      onClickCapture={handleClickCapture}
+      onWheel={handleWheel}
+      className={`nb-no-scrollbar overflow-x-auto touch-pan-x overscroll-x-contain cursor-grab active:cursor-grabbing ${className}`}
+    >
+      {children}
+    </Tag>
+  );
+}
+
 export function NanoBananaImageEditor({
   initialSrc,
   initialPrompt = "",
@@ -126,6 +204,22 @@ export function NanoBananaImageEditor({
   onSaveToChat,
 }: NanoBananaImageEditorProps) {
   const reducedMotion = Boolean(useReducedMotion());
+  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia("(min-width: 768px)").matches
+      : true,
+  );
+  const mobileTabRefs = useRef<Partial<Record<EditorToolId, HTMLButtonElement | null>>>({});
+  const stageSwipeStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(min-width: 768px)");
+    const sync = () => setIsDesktop(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
   const [history, setHistory] = useState<EditHistoryState>(() => createInitialHistory(initialSrc));
   const currentEntry =
     history.entries[history.index] ??
@@ -202,6 +296,13 @@ export function NanoBananaImageEditor({
     setShowDescribeIdeas(false);
     if (tool !== "erase") clearEraseCanvas();
     setActiveTool(tool);
+    if (!isDesktop) {
+      mobileTabRefs.current[tool]?.scrollIntoView?.({
+        behavior: "smooth",
+        inline: "center",
+        block: "nearest",
+      });
+    }
     if (tool === "style") {
       setIsDrawerLoading(true);
       window.setTimeout(() => setIsDrawerLoading(false), 650);
@@ -438,7 +539,7 @@ export function NanoBananaImageEditor({
   };
 
   const isSidePanelOpen = activeTool !== "describe";
-  const show3DTilt = isSidePanelOpen && !reducedMotion;
+  const show3DTilt = isDesktop && isSidePanelOpen && !reducedMotion;
   const backdropStyle = useMemo(() => ({
     background: `radial-gradient(ellipse at 52% 48%, ${ambientColors.primary} 0%, ${ambientColors.secondary} 58%, rgb(10, 7, 7) 100%)`,
   }), [ambientColors]);
@@ -642,9 +743,34 @@ export function NanoBananaImageEditor({
                 animate={show3DTilt ? { rotateY: -14, scale: 0.96, x: 10 } : { rotateY: 0, scale: 1, x: 0 }}
                 transition={{ type: "spring", stiffness: 210, damping: 24 }}
                 style={{ transformPerspective: 1200, boxShadow: `0 24px 80px rgba(0, 0, 0, 0.52), 0 0 90px ${ambientColors.glow}` }}
-                className={`relative max-h-[68vh] w-full overflow-hidden rounded-[4px] bg-black/20 transition-[max-width] duration-500 ${stageMaxWidthClass} ${stageAspectClass}`}
+                onPointerDown={(e) => {
+                  if (isDesktop || activeTool === "erase" || isBusy) return;
+                  const target = e.target as HTMLElement | null;
+                  if (target?.closest("button, input, canvas")) return;
+                  stageSwipeStartRef.current = { x: e.clientX, y: e.clientY };
+                }}
+                onPointerUp={(e) => {
+                  const start = stageSwipeStartRef.current;
+                  stageSwipeStartRef.current = null;
+                  if (!start || isDesktop || activeTool === "erase" || isBusy) return;
+                  const dx = e.clientX - start.x;
+                  const dy = e.clientY - start.y;
+                  if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+                    const currentIndex = EDITOR_TOOLS.findIndex((tool) => tool.id === activeTool);
+                    const nextIndex = dx < 0 ? currentIndex + 1 : currentIndex - 1;
+                    const nextTool = EDITOR_TOOLS[nextIndex];
+                    if (nextTool) handleSelectTool(nextTool.id);
+                  }
+                }}
+                onPointerCancel={() => { stageSwipeStartRef.current = null; }}
+                className={`relative max-h-[56vh] md:max-h-[68vh] w-full overflow-hidden rounded-[4px] bg-black/20 transition-[max-width] duration-500 ${stageMaxWidthClass} ${stageAspectClass}`}
               >
-                <img src={currentEntry.src} alt="Aperçu en cours d'édition" className={`h-full w-full object-cover transition-all duration-500 ${processingKind === "describe" || processingKind === "style" || processingKind === "resize" ? "blur-md brightness-110 scale-[1.01]" : ""}`} />
+                <img
+                  src={currentEntry.src}
+                  alt="Aperçu en cours d'édition"
+                  draggable={false}
+                  className={`h-full w-full object-cover transition-all duration-500 ${processingKind === "describe" || processingKind === "style" || processingKind === "resize" ? "blur-md brightness-110 scale-[1.01]" : ""}`}
+                />
                 {(processingKind === "describe" || processingKind === "style") && (
                   <div aria-hidden="true" className="nb-edit-halftone pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.68)_1.5px,transparent_1.5px)] [background-size:9px_9px] mix-blend-overlay" />
                 )}
@@ -694,9 +820,151 @@ export function NanoBananaImageEditor({
         </div>
       </div>
 
+      {/* Mobile bottom dock */}
+      <div
+        data-testid="editor-mobile-dock"
+        className="relative z-30 flex shrink-0 flex-col gap-2.5 pb-4 pt-1 md:hidden"
+      >
+        <HorizontalScrollStrip
+          as="nav"
+          ariaLabel="Outils de retouche mobile"
+          className="flex w-full items-center gap-6 px-5 py-1.5"
+        >
+          {EDITOR_TOOLS.map((tool) => {
+            const isActive = activeTool === tool.id;
+            return (
+              <button
+                key={tool.id}
+                ref={(el) => { mobileTabRefs.current[tool.id] = el; }}
+                type="button"
+                data-testid={`editor-mobile-tab-${tool.id}`}
+                aria-pressed={isActive}
+                onClick={() => handleSelectTool(tool.id)}
+                className={`shrink-0 whitespace-nowrap text-[14px] transition-colors ${
+                  isActive ? "font-semibold text-white" : "font-medium text-white/55 hover:text-white/80"
+                }`}
+              >
+                {tool.label}
+              </button>
+            );
+          })}
+        </HorizontalScrollStrip>
+
+        <div className="min-h-[82px] px-4">
+          {isDrawerLoading || processingKind === "style" || processingKind === "scan" || processingKind === "resize" || processingKind === "erase" ? (
+            <div className="flex h-16 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.06] px-4">
+              <span className="text-[13px] font-medium text-white/70">{processingLabel || "Chargement..."}</span>
+            </div>
+          ) : activeTool === "describe" ? (
+            <div className="flex flex-col items-center">
+              {showDescribeIdeas && (
+                <HorizontalScrollStrip className="mb-2 flex w-full gap-1.5 pb-0.5">
+                  {DESCRIBE_QUICK_IDEAS.map((idea) => (
+                    <button
+                      key={idea}
+                      type="button"
+                      onClick={() => { setDescribeInput(idea); setShowDescribeIdeas(false); }}
+                      className="shrink-0 whitespace-nowrap rounded-full border border-white/20 bg-black/45 px-3 py-1 text-xs text-white/90 backdrop-blur-md"
+                    >
+                      {idea}
+                    </button>
+                  ))}
+                </HorizontalScrollStrip>
+              )}
+              <form
+                onSubmit={(e) => { e.preventDefault(); void handleSubmitDescribe(); }}
+                className="grid h-12 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 overflow-hidden rounded-full border border-white/18 bg-white/[0.11] px-2 shadow-xl backdrop-blur-xl"
+              >
+                <button type="button" onClick={() => setShowDescribeIdeas((s) => !s)} aria-label="Idées de modification mobile" className="flex size-8 items-center justify-center rounded-full bg-white/14 text-white/90">
+                  <Plus className="h-4 w-4" />
+                </button>
+                <input
+                  type="text"
+                  data-testid="editor-mobile-describe-input"
+                  value={describeInput}
+                  onChange={(e) => setDescribeInput(e.target.value)}
+                  disabled={isBusy}
+                  placeholder={processingKind === "describe" ? "Modification..." : "Décrivez votre modification"}
+                  aria-label="Décrivez votre modification"
+                  className="h-8 w-full min-w-0 truncate bg-transparent px-1 text-left text-[13px] text-white placeholder:text-white/75 focus:outline-none"
+                />
+                <button type="submit" disabled={!describeInput.trim() && processingKind !== "describe"} aria-label="Appliquer la modification mobile" className="flex size-8 items-center justify-center rounded-full bg-white text-slate-900 disabled:bg-white/16 disabled:text-white/55">
+                  {processingKind === "describe" ? <Square className="h-3 w-3 fill-current" /> : <ArrowUp className="h-4 w-4" />}
+                </button>
+              </form>
+            </div>
+          ) : activeTool === "style" ? (
+            <div>
+              <div className="mb-2 text-center text-[10px] font-semibold tracking-wider text-white/55">POUR VOUS</div>
+              <HorizontalScrollStrip className="flex items-center gap-2.5 pb-1">
+                {STYLE_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => handleApplyStyle(preset)}
+                    className={`flex shrink-0 items-center gap-2.5 rounded-2xl border p-1.5 pr-3.5 text-left transition-all ${selectedStyleId === preset.id ? "border-white/55 bg-white/18" : "border-white/10 bg-white/[0.08]"}`}
+                  >
+                    <div className={`relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-gradient-to-br ${preset.previewGradient}`}>
+                      <img src={preset.previewImage} alt={preset.label} draggable={false} className="h-full w-full object-cover" />
+                    </div>
+                    <span className="whitespace-nowrap text-[13px] font-medium text-white">{preset.label}</span>
+                  </button>
+                ))}
+              </HorizontalScrollStrip>
+            </div>
+          ) : activeTool === "select" ? (
+            focusedSegment ? (
+              <div className="flex items-center gap-2 pt-1">
+                <button type="button" onClick={() => setFocusedSegment(null)} aria-label="Revenir aux sélections" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white">
+                  <ArrowLeft className="h-4 w-4" />
+                </button>
+                <form onSubmit={(e) => { e.preventDefault(); void handleSubmitDescribe(`${focusedSegment.title}: ${segmentPrompt}`); }} className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-white/20 bg-white/12 px-2.5">
+                  <Plus className="h-4 w-4 shrink-0 text-white/75" />
+                  <input type="text" value={segmentPrompt} onChange={(e) => setSegmentPrompt(e.target.value)} placeholder="Décrivez un élément à ajouter" className="min-w-0 flex-1 bg-transparent text-xs text-white placeholder:text-white/55 focus:outline-none" />
+                  <button type="submit" disabled={!segmentPrompt.trim() || isBusy} aria-label="Appliquer la sélection mobile" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-slate-900 disabled:opacity-40">
+                    <ArrowUp className="h-3.5 w-3.5" />
+                  </button>
+                </form>
+              </div>
+            ) : (
+              <HorizontalScrollStrip className="flex items-center gap-2.5 pt-1">
+                {detectedSegments.map((seg) => (
+                  <button key={seg.id} type="button" onClick={() => setFocusedSegment(seg)} className="flex shrink-0 items-center gap-2.5 rounded-2xl border border-white/14 bg-white/[0.08] p-1.5 pr-3.5 text-left">
+                    <img src={currentEntry.src} alt={seg.title} draggable={false} className="h-10 w-10 shrink-0 rounded-lg object-cover" />
+                    <span className="whitespace-nowrap text-[13px] font-medium text-white">{seg.title}</span>
+                  </button>
+                ))}
+              </HorizontalScrollStrip>
+            )
+          ) : activeTool === "resize" ? (
+            <HorizontalScrollStrip className="flex items-center gap-2 pt-1.5">
+              {ASPECT_RATIO_OPTIONS.map((opt) => {
+                const active = currentEntry.ratioId === opt.id;
+                return (
+                  <button key={opt.id} type="button" onClick={() => handleApplyResize(opt)} className={`flex shrink-0 items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 text-[13px] font-medium transition-all ${active ? "border-white/55 bg-white/18 text-white" : "border-white/10 bg-white/[0.07] text-white/85"}`}>
+                    <RatioShapeIcon id={opt.id} />
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
+            </HorizontalScrollStrip>
+          ) : (
+            <div className="flex h-14 items-center gap-3 rounded-full border border-white/14 bg-white/[0.08] px-2.5 backdrop-blur-md">
+              <button type="button" onClick={clearEraseCanvas} disabled={isBusy} aria-label="Effacer le tracé mobile" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/12 text-white">
+                <X className="h-4 w-4" />
+              </button>
+              <input type="range" min={0} max={100} value={brushSlider} onChange={(e) => setBrushSlider(Number(e.target.value))} aria-label="Taille du pinceau mobile" className="h-1.5 min-w-0 flex-1 cursor-pointer accent-white" />
+              <button type="button" onClick={handleConfirmErase} disabled={!hasEraseStrokes || isBusy} aria-label="Appliquer l'effacement mobile" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-slate-900 transition-opacity disabled:bg-white/25 disabled:text-white/50">
+                <Check className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
       <AnimatePresence>
         {activeTool === "describe" && (
-          <motion.div initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} transition={{ duration: 0.2 }} className="relative z-30 mx-auto mb-5 flex w-full max-w-[360px] flex-col items-center px-4">
+          <motion.div initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} transition={{ duration: 0.2 }} className="relative z-30 mx-auto mb-5 hidden w-full max-w-[360px] flex-col items-center px-4 md:flex">
             {showDescribeIdeas && (
               <div className="mb-2 flex flex-wrap justify-center gap-1.5">
                 {DESCRIBE_QUICK_IDEAS.map((idea) => (
