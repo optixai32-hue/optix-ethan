@@ -21,7 +21,7 @@ export default function ImagenPage() {
     <ImagenStudioPage
       mockMode={mockMode}
       onToggleMockMode={() => setMockMode((value) => !value)}
-      onBackToChat={() => router.push("/craft/v1")}
+      onBackToChat={() => router.push("/app")}
       onEditGeneratedImage={(_src, prompt) => sendToChat(prompt)}
       onSendToChat={(prompt) => sendToChat(prompt)}
     />

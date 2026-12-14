@@ -671,7 +671,7 @@ export default function AppSidebar() {
             </div>
           )}
           {folded && moreAgentsButton}
-          <SidebarTab href="/craft/v1/imagen" icon={SvgImage}>
+          <SidebarTab href="/imagen" icon={SvgImage}>
             {t("imagenButton.label")}
           </SidebarTab>
           <SidebarTab
