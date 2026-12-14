@@ -6,7 +6,6 @@ import { ProjectsProvider } from "@/lib/projects/providers";
 import { VoiceModeProvider } from "@/providers/VoiceModeProvider";
 import AppSidebar from "@/sections/sidebar/AppSidebar";
 import { RootLayout } from "@opal/layouts";
-import AppChrome from "@/layouts/chromes/AppChrome";
 
 export interface LayoutProps {
   children: React.ReactNode;
@@ -25,7 +24,12 @@ export default async function Layout({ children }: LayoutProps) {
       <VoiceModeProvider>
         <RootLayout.Root>
           <AppSidebar />
-          <AppChrome>{children}</AppChrome>
+          <RootLayout.App>
+            {/* Imagen is a fixed full-height studio: no document/main scroller. */}
+            <RootLayout.MainContent>
+              <div className="h-full overflow-hidden">{children}</div>
+            </RootLayout.MainContent>
+          </RootLayout.App>
         </RootLayout.Root>
       </VoiceModeProvider>
     </ProjectsProvider>

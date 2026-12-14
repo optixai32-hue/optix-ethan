@@ -325,7 +325,7 @@ export function ImagenStudioPage({
     <div
       data-testid="imagen-studio-page"
       style={backdropStyle}
-      className="relative flex h-screen w-full flex-col overflow-hidden bg-white text-slate-900 select-none transition-[background] duration-500"
+      className="relative flex h-full w-full flex-col overflow-hidden bg-white text-slate-900 select-none transition-[background] duration-500"
     >
       <input
         ref={fileInputRef}
