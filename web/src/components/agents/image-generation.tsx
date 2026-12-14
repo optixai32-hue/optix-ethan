@@ -291,6 +291,37 @@ export function ImageGeneration({
   const t = useMessages("imageGeneration", imageGenerationMessages, labels);
   const [progress, setProgress] = useState(0);
   const [showCompletion, setShowCompletion] = useState(false);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [measuredRatio, setMeasuredRatio] = useState<string | null>(null);
+
+  // The `aspectRatio` prop is only a placeholder based on the model's
+  // declared shape. Once the real media loads, use its true dimensions so
+  // the frame matches the generated result exactly.
+  useEffect(() => {
+    const media = frameRef.current?.querySelector(
+      "img, video",
+    ) as HTMLImageElement | HTMLVideoElement | null;
+    if (!media) {
+      setMeasuredRatio(null);
+      return;
+    }
+    const apply = () => {
+      const width =
+        media instanceof HTMLVideoElement ? media.videoWidth : media.naturalWidth;
+      const height =
+        media instanceof HTMLVideoElement ? media.videoHeight : media.naturalHeight;
+      if (width > 0 && height > 0) setMeasuredRatio(`${width} / ${height}`);
+    };
+    media.addEventListener("load", apply);
+    media.addEventListener("loadeddata", apply);
+    media.addEventListener("loadedmetadata", apply);
+    apply();
+    return () => {
+      media.removeEventListener("load", apply);
+      media.removeEventListener("loadeddata", apply);
+      media.removeEventListener("loadedmetadata", apply);
+    };
+  }, [children]);
 
   // The API does not stream a real percentage, so the badge advances
   // while generating. Once the media arrives it shows 100% briefly,
@@ -333,9 +364,10 @@ export function ImageGeneration({
         )}
       >
         <div
+          ref={frameRef}
           role="img"
           aria-label={resolvedLabel}
-          style={{ aspectRatio }}
+          style={{ aspectRatio: measuredRatio ?? aspectRatio }}
           className="relative isolate w-full overflow-hidden rounded-2xl bg-oklch(0.97 0 0) dark:bg-oklch(0.269 0 0)"
         >
           <motion.div
