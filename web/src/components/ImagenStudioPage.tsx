@@ -38,6 +38,11 @@ import {
   applyMockStyleEdit,
 } from "@/utils/nanoBananaCanvasEdit";
 import { getAspectClassForRatio } from "@/utils/nanoBananaEditor";
+import AppInputBar, {
+  type AppInputBarHandle,
+} from "@/sections/input/AppInputBar";
+import { useLlmManager } from "@/lib/hooks";
+import { useToolConfiguration } from "@/lib/tools/hooks";
 
 interface ImagenStudioPageProps {
   mockMode: boolean;
@@ -74,6 +79,10 @@ export function ImagenStudioPage({
   const [hoveredCard, setHoveredCard] = useState<ImagenCardItem | null>(null);
 
   const [freeformPrompt, setFreeformPrompt] = useState("");
+  const [composerText, setComposerText] = useState("");
+  const composerRef = useRef<AppInputBarHandle>(null);
+  const llmManager = useLlmManager();
+  const toolConfiguration = useToolConfiguration();
   const [subjectChoice, setSubjectChoice] = useState("une affiche");
   const [styleTag, setStyleTag] = useState("@aura");
   const [customDetails, setCustomDetails] = useState("");
@@ -104,7 +113,6 @@ export function ImagenStudioPage({
   const dragCleanupRef = useRef<(() => void) | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const detailsInputRef = useRef<HTMLInputElement | null>(null);
-  const composerRef = useRef<HTMLDivElement | null>(null);
 
   const visibleCards = useMemo(
     () => getImagenCardsForCategory(activeCategory),
@@ -113,19 +121,6 @@ export function ImagenStudioPage({
   const allStyleTags = useMemo(() => getAllStyleTagOptions(), []);
 
   useEffect(() => () => dragCleanupRef.current?.(), []);
-
-  useEffect(() => {
-    const onOutside = (e: MouseEvent) => {
-      if (
-        composerRef.current &&
-        !composerRef.current.contains(e.target as Node)
-      ) {
-        setOpenPopover(null);
-      }
-    };
-    document.addEventListener("mousedown", onOutside);
-    return () => document.removeEventListener("mousedown", onOutside);
-  }, []);
 
   useEffect(() => {
     if (isEditingDetails) detailsInputRef.current?.focus();
@@ -250,14 +245,26 @@ export function ImagenStudioPage({
     ? true
     : freeformPrompt.trim().length > 0 || Boolean(attachedPhoto);
 
-  async function handleGenerate() {
-    if (isGenerating || !canSubmit) return;
-    const promptToRun =
-      effectivePrompt ||
-      (attachedPhoto
-        ? `Sublimer la photo ${attachedPhoto.name} en studio Imagen`
-        : "Création visuelle Nano Banana 3");
+  async function handleGenerate(instruction?: string) {
+    if (isGenerating) return;
+    const typed = (instruction ?? composerText).trim();
+    const promptToRun = selectedCard
+      ? buildImagenPromptFromTemplate({
+          card: selectedCard,
+          subjectChoice,
+          styleTag,
+          customDetails: typed || customDetails,
+          hasAttachedPhoto: Boolean(attachedPhoto),
+          photoName: attachedPhoto?.name,
+        })
+      : typed ||
+        freeformPrompt.trim() ||
+        (attachedPhoto
+          ? `Sublimer la photo ${attachedPhoto.name} en studio Imagen`
+          : "Création visuelle Nano Banana 3");
 
+    composerRef.current?.reset();
+    setComposerText("");
     setOpenPopover(null);
     setIsEditingDetails(false);
     setGenerationError(null);
@@ -570,364 +577,26 @@ export function ImagenStudioPage({
         </div>
       )}
 
+      {/* Main-view chat composer (replaces the dedicated Imagen composer) */}
       <footer className="relative z-30 mx-auto w-full max-w-[600px] shrink-0 px-4 pb-5 pt-1">
-        <div
+        <AppInputBar
           ref={composerRef}
-          data-testid="imagen-composer"
-          className="relative rounded-[20px] border border-slate-200/90 bg-white shadow-[0_6px_28px_rgba(15,23,42,0.08)]"
-        >
-          {attachedPhoto && (
-            <div className="flex items-center gap-2 px-4 pt-3">
-              <div className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-1 pr-2.5">
-                <img src={attachedPhoto.src} alt={attachedPhoto.name} className="h-7 w-7 rounded-lg object-cover" />
-                <span className="max-w-[160px] truncate text-xs text-slate-800">{attachedPhoto.name}</span>
-                <button
-                  type="button"
-                  onClick={() => setAttachedPhoto(null)}
-                  aria-label="Retirer la photo importée"
-                  className="rounded-full p-0.5 text-slate-500 hover:bg-slate-200 hover:text-slate-900"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
-          )}
-
-          {selectedCard ? (
-            <div
-              data-testid="imagen-template-prompt"
-              className="flex items-start justify-between gap-2 px-4 pt-3.5 pb-2.5 text-[14px] leading-relaxed text-slate-900"
-            >
-              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-2">
-                <span>{selectedCard.template.verb}</span>
-
-                {selectedCard.template.subjectMode === "dropdown" ? (
-                  <div className="relative">
-                    <button
-                      type="button"
-                      data-testid="imagen-subject-dropdown"
-                      onClick={() => setOpenPopover((p) => (p === "subject" ? null : "subject"))}
-                      className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-[13px] font-medium text-slate-800 transition-colors hover:bg-slate-200/80"
-                    >
-                      <span>{subjectChoice}</span>
-                      <ChevronDown className="h-3.5 w-3.5 opacity-70" />
-                    </button>
-                    {openPopover === "subject" && (
-                      <div className="absolute bottom-9 left-0 z-40 w-52 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
-                        {(selectedCard.template.subjectOptions ?? []).map((opt) => (
-                          <button
-                            key={opt}
-                            type="button"
-                            onClick={() => {
-                              setSubjectChoice(opt);
-                              setOpenPopover(null);
-                            }}
-                            className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs ${
-                              subjectChoice === opt
-                                ? "bg-blue-50 font-semibold text-blue-900"
-                                : "text-slate-700 hover:bg-slate-100"
-                            }`}
-                          >
-                            <span>{opt}</span>
-                            {subjectChoice === opt && <Check className="h-3.5 w-3.5 text-blue-600" />}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    data-testid="imagen-add-photo-chip"
-                    onClick={handleRequestPhotoUpload}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-[13px] font-medium text-slate-800 transition-colors hover:bg-slate-200/80"
-                  >
-                    <Images className="h-3.5 w-3.5 opacity-75" />
-                    <span>{attachedPhoto ? attachedPhoto.name : "ajouter une photo"}</span>
-                  </button>
-                )}
-
-                <span>{selectedCard.template.connector}</span>
-
-                <div className="relative">
-                  <button
-                    type="button"
-                    data-testid="imagen-tag-dropdown"
-                    onClick={() => setOpenPopover((p) => (p === "tag" ? null : "tag"))}
-                    className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-[13px] font-medium text-slate-800 transition-colors hover:bg-slate-200/80"
-                  >
-                    <span>{styleTag}</span>
-                    <ChevronDown className="h-3.5 w-3.5 opacity-70" />
-                  </button>
-                  {openPopover === "tag" && (
-                    <div className="absolute bottom-9 left-0 z-40 max-h-56 w-56 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
-                      {allStyleTags.map((item) => (
-                        <button
-                          key={item.cardId}
-                          type="button"
-                          onClick={() => {
-                            const target = IMAGEN_CARDS.find((c) => c.id === item.cardId);
-                            if (target) handleSelectCard(target);
-                            setOpenPopover(null);
-                          }}
-                          className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs ${
-                            styleTag === item.tag
-                              ? "bg-blue-50 font-semibold text-blue-900"
-                              : "text-slate-700 hover:bg-slate-100"
-                          }`}
-                        >
-                          <span className="truncate">{item.tag}</span>
-                          <span className="ml-2 truncate text-[11px] text-slate-400">{item.label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {selectedCard.template.hasDetailsField && (
-                  <>
-                    <span>avec</span>
-                    {isEditingDetails ? (
-                      <input
-                        ref={detailsInputRef}
-                        type="text"
-                        data-testid="imagen-details-input"
-                        value={customDetails}
-                        onChange={(e) => setCustomDetails(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            void handleGenerate();
-                          } else if (e.key === "Escape") {
-                            setIsEditingDetails(false);
-                          }
-                        }}
-                        onBlur={() => setIsEditingDetails(false)}
-                        placeholder="vos précisions..."
-                        className="min-w-[140px] max-w-[230px] rounded-full border border-blue-400 bg-white px-3 py-1 text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none"
-                      />
-                    ) : (
-                      <button
-                        type="button"
-                        data-testid="imagen-details-chip"
-                        onClick={() => setIsEditingDetails(true)}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-[13px] font-medium text-slate-800 transition-colors hover:bg-slate-200/80"
-                      >
-                        <Pencil className="h-3 w-3 opacity-75" />
-                        <span>{customDetails.trim() || "ajouter vos informations"}</span>
-                      </button>
-                    )}
-                  </>
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={handleResetToFreeform}
-                aria-label="Revenir à la saisie libre"
-                className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-800"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ) : (
-            <div className="px-4 pt-3.5 pb-2">
-              <label htmlFor="imagen-freeform-input" className="sr-only">
-                Décrivez votre image
-              </label>
-              <textarea
-                id="imagen-freeform-input"
-                data-testid="imagen-freeform-input"
-                rows={1}
-                value={freeformPrompt}
-                onChange={(e) => setFreeformPrompt(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    void handleGenerate();
-                  }
-                }}
-                placeholder="Décrivez votre image"
-                className="w-full resize-none bg-transparent text-left text-[14px] leading-6 text-slate-900 placeholder:text-slate-500 focus:outline-none"
-              />
-            </div>
-          )}
-
-          <div className="flex items-center justify-between gap-2 px-3 pb-3 pt-1">
-            <div className="relative flex items-center gap-1.5">
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setOpenPopover((p) => (p === "plus" ? null : "plus"))}
-                  aria-label="Options supplémentaires Imagen"
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
-                >
-                  <Plus className="h-[18px] w-[18px]" />
-                </button>
-                {openPopover === "plus" && (
-                  <div className="absolute bottom-10 left-0 z-40 w-56 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
-                    <button
-                      type="button"
-                      onClick={handleRequestPhotoUpload}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs text-slate-800 hover:bg-slate-100"
-                    >
-                      <ImagePlus className="h-3.5 w-3.5" />
-                      <span>Importer une photo</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setOpenPopover("samples")}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs text-slate-800 hover:bg-slate-100"
-                    >
-                      <Wand2 className="h-3.5 w-3.5" />
-                      <span>Choisir une photo d'exemple</span>
-                    </button>
-                    {selectedCard && (
-                      <button
-                        type="button"
-                        onClick={handleResetToFreeform}
-                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs text-slate-600 hover:bg-slate-100"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                        <span>Effacer le modèle actif</span>
-                      </button>
-                    )}
-                  </div>
-                )}
-                {openPopover === "samples" && (
-                  <div className="absolute bottom-10 left-0 z-40 w-60 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
-                    <div className="mb-1.5 px-2 text-[11px] font-medium text-slate-500">Photos d'exemple</div>
-                    {SAMPLE_UPLOAD_PHOTOS.map((sample) => (
-                      <button
-                        key={sample.name}
-                        type="button"
-                        onClick={() => {
-                          setHasAcceptedConsent(true);
-                          setAttachedPhoto(sample);
-                          setOpenPopover(null);
-                        }}
-                        className="flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left text-xs text-slate-800 hover:bg-slate-100"
-                      >
-                        <img src={sample.src} alt={sample.name} className="h-7 w-7 rounded-md object-cover" />
-                        <span className="truncate">{sample.name}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <button
-                type="button"
-                data-testid="imagen-images-button"
-                onClick={handleRequestPhotoUpload}
-                className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-slate-100 px-2.5 text-xs font-medium text-slate-800 transition-colors hover:bg-slate-200/80 whitespace-nowrap"
-              >
-                <Images className="h-3.5 w-3.5" />
-                <span>Images</span>
-              </button>
-
-              <div className="relative">
-                <button
-                  type="button"
-                  data-testid="imagen-format-button"
-                  onClick={() => setOpenPopover((p) => (p === "format" ? null : "format"))}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 whitespace-nowrap"
-                >
-                  <span>{aspectFormat === "1:1" ? "Format" : `Format ${aspectFormat}`}</span>
-                  <ChevronDown className="h-3.5 w-3.5 opacity-75" />
-                </button>
-                {openPopover === "format" && (
-                  <div className="absolute bottom-10 left-0 z-40 w-36 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
-                    {IMAGEN_FORMATS.map((fmt) => (
-                      <button
-                        key={fmt}
-                        type="button"
-                        onClick={() => {
-                          setAspectFormat(fmt);
-                          setOpenPopover(null);
-                        }}
-                        className={`flex w-full items-center justify-between rounded-xl px-3 py-1.5 text-xs ${
-                          aspectFormat === fmt
-                            ? "bg-blue-50 font-semibold text-blue-900"
-                            : "text-slate-700 hover:bg-slate-100"
-                        }`}
-                      >
-                        <span>{fmt}</span>
-                        {aspectFormat === fmt && <Check className="h-3 w-3 text-blue-600" />}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setOpenPopover((p) => (p === "quality" ? null : "quality"))}
-                  className="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 whitespace-nowrap"
-                >
-                  <span>{qualityMode}</span>
-                  <ChevronDown className="h-3.5 w-3.5 opacity-75" />
-                </button>
-                {openPopover === "quality" && (
-                  <div className="absolute bottom-10 right-0 z-40 w-32 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
-                    {IMAGEN_QUALITY_MODES.map((q) => (
-                      <button
-                        key={q}
-                        type="button"
-                        onClick={() => {
-                          setQualityMode(q);
-                          setOpenPopover(null);
-                        }}
-                        className={`flex w-full items-center justify-between rounded-xl px-3 py-1.5 text-xs ${
-                          qualityMode === q
-                            ? "bg-blue-50 font-semibold text-blue-900"
-                            : "text-slate-700 hover:bg-slate-100"
-                        }`}
-                      >
-                        <span>{q}</span>
-                        {qualityMode === q && <Check className="h-3 w-3 text-blue-600" />}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (selectedCard?.template.hasDetailsField) {
-                    setCustomDetails("lumière cinéma et contrastes doux");
-                  } else if (!freeformPrompt.trim()) {
-                    setSelectedCard(null);
-                    setFreeformPrompt("Une serre baignée de lumière dorée au petit matin");
-                  }
-                }}
-                aria-label="Dicter une idée d'image"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
-              >
-                <Mic className="h-[17px] w-[17px]" />
-              </button>
-
-              <button
-                type="button"
-                data-testid="imagen-submit-button"
-                onClick={() => void handleGenerate()}
-                disabled={!canSubmit || isGenerating}
-                aria-label="Générer l'image"
-                className={`flex h-8 w-8 items-center justify-center rounded-full transition-all ${
-                  canSubmit && !isGenerating
-                    ? "bg-blue-600 text-white shadow-sm hover:bg-blue-700"
-                    : "bg-slate-100 text-slate-400"
-                }`}
-              >
-                <ArrowUp className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        </div>
+          toolConfiguration={toolConfiguration}
+          memberPlugins={[]}
+          llmManager={llmManager}
+          chatState="input"
+          activeAgent={undefined}
+          deepResearchEnabled={false}
+          toggleDeepResearch={() => {}}
+          isMultiModelActive={false}
+          disabled={isGenerating}
+          stopGenerating={() => {}}
+          handleFileUpload={() => {}}
+          onSubmit={(message) => {
+            setComposerText(message);
+            void handleGenerate(message);
+          }}
+        />
       </footer>
 
       <AnimatePresence>
