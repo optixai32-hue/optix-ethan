@@ -34,6 +34,7 @@ import { featuresRoutes } from "./routes/features";
 import { adminSurfaceRoutes } from "./routes/admin_surface";
 import { voiceRoutes } from "./routes/voice";
 import { buildRoutes } from "./routes/build";
+import { imageEditRoutes } from "./routes/image_edit";
 
 const logger = getLogger("api.server");
 
@@ -87,5 +88,6 @@ app.route("/", featuresRoutes); // /input_prompt, /mcp/servers, /query/valid-tag
 app.route("/", adminSurfaceRoutes); // admin-surface fill-ins (license, search-settings, index-monitoring, ...)
 app.route("/", voiceRoutes); // /voice/* — TTS synthesis + voice settings
 app.route("/build", buildRoutes); // /build/* — Onyx Craft (sessions, streaming, artifacts)
+app.route("/image", imageEditRoutes); // /image/edit — direct in-editor image edit
 
 export { app };

@@ -318,14 +318,30 @@ export function NanoBananaImageEditor({
     }
   };
 
+  const runLiveApiEdit = async (instruction: string): Promise<string> => {
+    const res = await fetch("/api/image/edit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        prompt: `${initialPrompt || "image"} — ${instruction}`,
+        sourceUrl: currentEntry.src,
+      }),
+      signal: AbortSignal.timeout(240_000),
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      url?: string;
+      detail?: string;
+    };
+    if (!res.ok) {
+      throw new Error(data.detail || "Impossible d'appliquer la modification.");
+    }
+    if (!data.url) throw new Error("Aucune image retournée par le modèle.");
+    return data.url;
+  };
+
   const handleSubmitDescribe = async (customPrompt?: string) => {
     const text = (customPrompt ?? describeInput).trim();
     if (!text || isBusy) return;
-    // Live mode delegates to the existing chat image-edit flow.
-    if (!mockMode) {
-      onSaveToChat(currentEntry.src, text);
-      return;
-    }
     setEditorError(null);
     setShowDescribeIdeas(false);
     setProcessingKind("describe");
@@ -336,8 +352,7 @@ export function NanoBananaImageEditor({
         await new Promise((r) => window.setTimeout(r, 1550));
         nextSrc = await applyMockDescribeEdit(currentEntry.src, text);
       } else {
-        onSaveToChat(currentEntry.src, text);
-        return;
+        nextSrc = await runLiveApiEdit(text);
       }
       setHistory((prev) => pushEditHistory(prev, {
         src: nextSrc,
@@ -358,10 +373,6 @@ export function NanoBananaImageEditor({
 
   const handleApplyStyle = async (preset: StylePreset) => {
     if (isBusy) return;
-    if (!mockMode) {
-      onSaveToChat(currentEntry.src, `Style ${preset.label} : ${preset.promptSuffix}`);
-      return;
-    }
     setEditorError(null);
     setSelectedStyleId(preset.id);
     setStyleWashHex(preset.accentHex);
@@ -373,8 +384,7 @@ export function NanoBananaImageEditor({
         await new Promise((r) => window.setTimeout(r, 1650));
         nextSrc = await applyMockStyleEdit(currentEntry.src, preset.id);
       } else {
-        onSaveToChat(currentEntry.src, `Style ${preset.label} : ${preset.promptSuffix}`);
-        return;
+        nextSrc = await runLiveApiEdit(`Style ${preset.label} : ${preset.promptSuffix}`);
       }
       setHistory((prev) => pushEditHistory(prev, {
         src: nextSrc,
@@ -392,10 +402,6 @@ export function NanoBananaImageEditor({
 
   const handleApplyResize = async (ratio: AspectRatioOption) => {
     if (isBusy) return;
-    if (!mockMode) {
-      onSaveToChat(currentEntry.src, `Recadre l'image au format ${ratio.id} (outpainting)`);
-      return;
-    }
     setEditorError(null);
     setPendingRatioId(ratio.id);
     setProcessingKind("resize");
@@ -406,8 +412,7 @@ export function NanoBananaImageEditor({
         await new Promise((r) => window.setTimeout(r, 1300));
         nextSrc = await applyMockResizeEdit(currentEntry.src, ratio);
       } else {
-        onSaveToChat(currentEntry.src, `Recadre l'image au format ${ratio.id} (outpainting)`);
-        return;
+        nextSrc = await runLiveApiEdit(`Recadre l'image au format ${ratio.id} (outpainting)`);
       }
       setHistory((prev) => pushEditHistory(prev, {
         src: nextSrc,
@@ -498,10 +503,6 @@ export function NanoBananaImageEditor({
   const handleConfirmErase = async () => {
     const solidMask = solidMaskCanvasRef.current ?? maskCanvasRef.current;
     if (!solidMask || !hasEraseStrokes || isBusy) return;
-    if (!mockMode) {
-      onSaveToChat(currentEntry.src, "Efface et reconstruit proprement la zone peinte");
-      return;
-    }
     setEditorError(null);
     setProcessingKind("erase");
     setProcessingLabel("Effacement...");
@@ -511,8 +512,7 @@ export function NanoBananaImageEditor({
         await new Promise((r) => window.setTimeout(r, 1750));
         nextSrc = await applyMockEraseMask(currentEntry.src, solidMask);
       } else {
-        onSaveToChat(currentEntry.src, "Efface et reconstruit proprement la zone peinte");
-        return;
+        nextSrc = await runLiveApiEdit("Efface et reconstruit proprement la zone peinte");
       }
       clearEraseCanvas();
       setHistory((prev) => pushEditHistory(prev, {
