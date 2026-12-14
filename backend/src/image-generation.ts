@@ -53,7 +53,7 @@ function stageOf(error: unknown): AttemptFailure["stage"] {
 }
 
 function isConnectivitySymptom(detail: string): boolean {
-  return /\b5\d\d\b|timeout|timed out|failed to fetch|network|socket|econn|gateway|poll|queue|waiting|stuck/i.test(
+  return /\b5\d\d\b|timeout|timed out|failed to fetch|network|socket|econn|gateway|poll/i.test(
     detail,
   );
 }
