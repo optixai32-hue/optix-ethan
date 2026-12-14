@@ -74,6 +74,7 @@ import { useCreateModal } from "@opal/components";
 import { useModalContext } from "@/components/context/ModalContext";
 import {
   SvgDevKit,
+  SvgImage,
   SvgPlug,
   SvgEditBig,
   SvgFolderPlus,
@@ -745,6 +746,9 @@ export default function AppSidebar() {
 
         <SidebarLayouts.Footer>
           <div>
+            <SidebarTab href="/craft/v1/imagen" icon={SvgImage}>
+              {t("imagenButton.label")}
+            </SidebarTab>
             {hasAdminAccess && (
               <SidebarTab
                 href={getFirstPermittedAdminRoute(adminCapabilities)}

@@ -16636,6 +16636,9 @@
     }
   },
   "sidebar": {
+    "imagenButton": {
+      "label": "Imagen"
+    },
     "adminNav": {
       "hiddenRoutes": {
         "documentExplorer": {
