@@ -671,6 +671,9 @@ export default function AppSidebar() {
             </div>
           )}
           {folded && moreAgentsButton}
+          <SidebarTab href="/craft/v1/imagen" icon={SvgImage}>
+            {t("imagenButton.label")}
+          </SidebarTab>
           <SidebarTab
             icon={SvgPlug}
             href="/app/plugins"
@@ -746,9 +749,6 @@ export default function AppSidebar() {
 
         <SidebarLayouts.Footer>
           <div>
-            <SidebarTab href="/craft/v1/imagen" icon={SvgImage}>
-              {t("imagenButton.label")}
-            </SidebarTab>
             {hasAdminAccess && (
               <SidebarTab
                 href={getFirstPermittedAdminRoute(adminCapabilities)}
