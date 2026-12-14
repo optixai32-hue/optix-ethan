@@ -129,19 +129,39 @@ async function getNelthaiJob(jobId: string): Promise<NelthaiJob> {
   return (await res.json()) as NelthaiJob;
 }
 
-/** Poll until a terminal state, with no overall time limit. */
+/** Poll until a terminal state, with a hard deadline so a stuck gateway
+ *  job can never consume the whole Vercel function budget. */
 export async function waitForNelthaiImages(
   jobId: string,
-  options: { onPhase?: (phase: NelthaiPhase) => void; pollMs?: number } = {},
+  options: {
+    onPhase?: (phase: NelthaiPhase) => void;
+    pollMs?: number;
+    timeoutMs?: number;
+  } = {},
 ): Promise<string[]> {
   const pollMs = Math.max(500, options.pollMs ?? 1_500);
+  const deadline = Date.now() + (options.timeoutMs ?? 75_000);
   let lastPhase: NelthaiPhase | null = null;
   let consecutiveErrors = 0;
+  let waitingSince: number | null = null;
 
   for (;;) {
+    if (Date.now() >= deadline) {
+      throw new Error("Image generation timed out while waiting for the image service");
+    }
     try {
       const job = await getNelthaiJob(jobId);
       consecutiveErrors = 0;
+
+      const rawPhase = job.progress?.phase?.toLowerCase() ?? "";
+      if (rawPhase.includes("wait")) {
+        waitingSince ??= Date.now();
+        if (Date.now() - waitingSince > 20_000) {
+          throw new Error("Image service job is stuck in the queue (waiting)");
+        }
+      } else {
+        waitingSince = null;
+      }
 
       const phase = normalizePhase(job.progress?.phase);
       if (phase && phase !== lastPhase) {
