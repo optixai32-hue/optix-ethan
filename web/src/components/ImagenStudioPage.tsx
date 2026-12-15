@@ -33,12 +33,12 @@ import {
   type ImagenCardItem,
   type ImagenCategoryId,
   type ImagenQualityMode,
+  buildImageKitCards,
   extractPromptPlaceholders,
   fetchImageKitPromptsManifest,
   getAllStyleTagOptions,
   getCardDescription,
   getImagenCardsForCategory,
-  mergeImageKitCards,
   resolveImagenCardPrompt,
 } from "@/utils/imagenStudio";
 import {
@@ -142,7 +142,7 @@ export function ImagenStudioPage({
     fetchImageKitPromptsManifest()
       .then((entries) => {
         if (cancelled || entries.length === 0) return;
-        setCards((prev) => mergeImageKitCards(prev, entries));
+        setCards(buildImageKitCards(entries));
       })
       .catch(() => {
         // Repli sur IMAGEN_CARDS en cas de coupure réseau

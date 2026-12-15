@@ -387,6 +387,34 @@ export function mergeImageKitCards(
   });
 }
 
+/** Build the full card list (400 entries) from the ImageKit manifest.
+ *  Manifest ids (nb-card-*) do not match the local fallback ids, so the
+ *  remote entries must become the cards themselves, not just patch them. */
+export function buildImageKitCards(
+  entries: ImageKitPromptEntry[],
+): ImagenCardItem[] {
+  return entries.map((entry) => ({
+    id: entry.id,
+    title: entry.title || "Sans titre",
+    categories:
+      Array.isArray(entry.categories) && entry.categories.length > 0
+        ? entry.categories
+        : ["selection"],
+    imageSrc: entry.imageSrc,
+    pixloopPrompt: entry.prompt || "",
+    modelLabel: "Nano Banana 3",
+    ambient: DEFAULT_IMAGEN_AMBIENT,
+    mockStylePresetId: "tonal-shoot",
+    template: {
+      verb: "Crée",
+      subjectMode: "photo",
+      connector: "avec",
+      defaultStyleTag: `@pixloop${entry.pixloopId || entry.id}`,
+      hasDetailsField: false,
+    },
+  }));
+}
+
 export function getImagenCardsForCategory(
   category: ImagenCategoryId,
   cards: ImagenCardItem[] = IMAGEN_CARDS,
