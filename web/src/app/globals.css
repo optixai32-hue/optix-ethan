@@ -439,6 +439,30 @@
 .nb-imagen-blur-reveal { animation: nb-imagen-blur-reveal 620ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .nb-imagen-glass-shimmer { animation: nb-imagen-glass-shimmer 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
 
+@keyframes nb-start-halftone {
+  0%, 100% { background-position: 0 0; opacity: 0.45; }
+  50% { background-position: 9px 9px; opacity: 0.8; }
+}
+
+@keyframes nb-start-aurora {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.55; }
+  50% { transform: translate3d(10px, -12px, 0) scale(1.12); opacity: 0.95; }
+}
+
+.nb-start-halftone-drift {
+  background-image: radial-gradient(rgba(255,255,255,0.22) 1.2px, transparent 1.2px);
+  background-size: 9px 9px;
+  animation: nb-start-halftone 4.5s linear infinite;
+}
+.nb-start-aurora-ring {
+  background: radial-gradient(circle, rgba(147,197,253,0.55), transparent 70%);
+  animation: nb-start-aurora 5.5s ease-in-out infinite;
+}
+.nb-start-aurora-glow {
+  background: radial-gradient(circle, rgba(167,139,250,0.45), transparent 70%);
+  animation: nb-start-aurora 6.2s ease-in-out infinite reverse;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nb-gen-mist-a, .nb-gen-mist-b, .nb-imagen-blur-reveal, .nb-imagen-glass-shimmer { animation: none !important; }
 }
