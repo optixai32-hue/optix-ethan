@@ -56,6 +56,8 @@ export interface ImagenCardItem {
   ambient: { primary: string; secondary: string; glow: string };
   mockStylePresetId: StylePreset["id"];
   template: ImagenTemplateConfig;
+  pixloopPrompt: string;
+  modelLabel: string;
 }
 
 export const DEFAULT_IMAGEN_AMBIENT = {
@@ -74,7 +76,9 @@ const IMG = {
   abstract: "/home-cards/abstract.png",
 };
 
-export const IMAGEN_CARDS: ImagenCardItem[] = [
+const IMAGEN_CARDS_BASE: Array<
+  Omit<ImagenCardItem, "pixloopPrompt" | "modelLabel">
+> = [
   {
     id: "inversion-grid",
     title: "Inversion grid",
@@ -295,22 +299,151 @@ export const IMAGEN_CARDS: ImagenCardItem[] = [
   },
 ];
 
-export function getImagenCardsForCategory(
-  category: ImagenCategoryId,
-): ImagenCardItem[] {
-  return IMAGEN_CARDS.filter((card) => card.categories.includes(category));
+export const IMAGEN_CARDS: ImagenCardItem[] = IMAGEN_CARDS_BASE.map((card) => ({
+  ...card,
+  pixloopPrompt: `${card.template.verb} ${card.template.defaultSubject ?? "une affiche"} ${card.template.connector} ${card.template.defaultStyleTag}`,
+  modelLabel: "Nano Banana 3",
+}));
+
+export const IMAGEKIT_BASE_URL = "https://ik.imagekit.io/gd5lonemu";
+export const IMAGEKIT_PROMPTS_URL = `${IMAGEKIT_BASE_URL}/nanobanana/prompts.json`;
+
+export interface ImageKitPromptEntry {
+  id: string;
+  pixloopId: string;
+  title: string;
+  categories: ImagenCategoryId[];
+  imageSrc: string;
+  prompt: string;
 }
 
-export function getAllStyleTagOptions(): Array<{
-  tag: string;
-  cardId: string;
-  label: string;
-}> {
-  return IMAGEN_CARDS.map((card) => ({
+export function getCardDescription(prompt: string): string {
+  const trimmed = prompt.trim();
+  if (!trimmed) return "";
+  if (trimmed.startsWith("{") && !trimmed.startsWith("{argument")) {
+    try {
+      const parsed = JSON.parse(trimmed) as Record<string, unknown>;
+      const pick = (obj: unknown): string => {
+        if (typeof obj === "string" && obj.trim().length > 12) return obj.trim();
+        if (obj && typeof obj === "object" && !Array.isArray(obj)) {
+          const rec = obj as Record<string, unknown>;
+          for (const key of [
+            "prompt", "description", "scene", "render_goal", "style", "overall_concept", "concept",
+          ]) {
+            if (typeof rec[key] === "string" && (rec[key] as string).trim().length > 10) {
+              return (rec[key] as string).trim();
+            }
+          }
+          for (const val of Object.values(rec)) {
+            const nested = pick(val);
+            if (nested) return nested;
+          }
+        }
+        return "";
+      };
+      const found = pick(parsed);
+      if (found) return found;
+    } catch {
+      // Repli sur le texte brut
+    }
+  }
+  return trimmed.replace(/\s+/g, " ");
+}
+
+export async function fetchImageKitPromptsManifest(): Promise<ImageKitPromptEntry[]> {
+  const res = await fetch(IMAGEKIT_PROMPTS_URL, { mode: "cors" });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = (await res.json()) as unknown;
+  if (!Array.isArray(data)) return [];
+  return data.filter(
+    (item): item is ImageKitPromptEntry =>
+      Boolean(item) &&
+      typeof item === "object" &&
+      typeof (item as ImageKitPromptEntry).id === "string" &&
+      typeof (item as ImageKitPromptEntry).imageSrc === "string" &&
+      typeof (item as ImageKitPromptEntry).prompt === "string",
+  );
+}
+
+export function mergeImageKitCards(
+  baseCards: ImagenCardItem[],
+  entries: ImageKitPromptEntry[],
+): ImagenCardItem[] {
+  if (!entries.length) return baseCards;
+  const byId = new Map(entries.map((entry) => [entry.id, entry]));
+  return baseCards.map((card) => {
+    const remote = byId.get(card.id);
+    if (!remote) return card;
+    return {
+      ...card,
+      title: remote.title || card.title,
+      imageSrc: remote.imageSrc || card.imageSrc,
+      pixloopPrompt: remote.prompt || card.pixloopPrompt,
+      categories:
+        Array.isArray(remote.categories) && remote.categories.length > 0
+          ? remote.categories
+          : card.categories,
+    };
+  });
+}
+
+export function getImagenCardsForCategory(
+  category: ImagenCategoryId,
+  cards: ImagenCardItem[] = IMAGEN_CARDS,
+): ImagenCardItem[] {
+  return cards.filter((card) => card.categories.includes(category));
+}
+
+export function getAllStyleTagOptions(
+  cards: ImagenCardItem[] = IMAGEN_CARDS,
+): Array<{ tag: string; cardId: string; label: string }> {
+  return cards.map((card) => ({
     tag: card.template.defaultStyleTag,
     cardId: card.id,
     label: card.title,
   }));
+}
+
+export function extractPromptPlaceholders(prompt: string): string[] {
+  return [...prompt.matchAll(/\[([^\[\]]+)\]/g)].map((m) => m[1] ?? "");
+}
+
+export function replacePromptPlaceholder(
+  prompt: string,
+  placeholder: string,
+  value: string,
+): string {
+  return prompt.replace(new RegExp(`\\[${placeholder}\\]`, "g"), value);
+}
+
+export function resolveImagenCardPrompt(params: {
+  card: ImagenCardItem;
+  editedPrompt: string;
+  subjectChoice: string;
+  customDetails: string;
+  hasAttachedPhoto: boolean;
+  photoName?: string | null;
+}): string {
+  const { card, editedPrompt, subjectChoice, customDetails, hasAttachedPhoto, photoName } = params;
+  let prompt = (editedPrompt || card.pixloopPrompt).trim();
+  const subject = subjectChoice.trim() || card.template.defaultSubject || "une affiche";
+  const photoRef = hasAttachedPhoto
+    ? `la photo importée${photoName ? ` (${photoName})` : ""}`
+    : "une scène photographique";
+  const placeholders = extractPromptPlaceholders(prompt);
+  for (const ph of placeholders) {
+    const lower = ph.toLowerCase();
+    const value = /photo|image|reference|source|upload/.test(lower)
+      ? photoRef
+      : /subject|sujet|objet/.test(lower)
+        ? subject
+        : customDetails.trim() || subject;
+    prompt = replacePromptPlaceholder(prompt, ph, value);
+  }
+  if (placeholders.length === 0 && customDetails.trim()) {
+    prompt = `${prompt} — ${customDetails.trim()}`;
+  }
+  return prompt.replace(/\s+/g, " ").trim();
 }
 
 export function buildImagenPromptFromTemplate(params: {

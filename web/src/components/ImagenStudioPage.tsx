@@ -4,18 +4,19 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   ArrowLeft,
-  ArrowUp,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
   Download,
+  FileText,
   ImagePlus,
   Images,
   MessageSquare,
-  Mic,
   Pencil,
   Plus,
   SlidersHorizontal,
-  Sparkles,
   Wand2,
   X,
 } from "lucide-react";
@@ -29,9 +30,13 @@ import {
   type ImagenCardItem,
   type ImagenCategoryId,
   type ImagenQualityMode,
-  buildImagenPromptFromTemplate,
+  extractPromptPlaceholders,
+  fetchImageKitPromptsManifest,
   getAllStyleTagOptions,
+  getCardDescription,
   getImagenCardsForCategory,
+  mergeImageKitCards,
+  resolveImagenCardPrompt,
 } from "@/utils/imagenStudio";
 import {
   applyMockDescribeEdit,
@@ -46,8 +51,9 @@ import { useToolConfiguration } from "@/lib/tools/hooks";
 
 interface ImagenStudioPageProps {
   mockMode: boolean;
-  onToggleMockMode: () => void;
+  onToggleMockMode?: () => void;
   onBackToChat: () => void;
+  onOpenMobileMenu?: () => void;
   onEditGeneratedImage: (src: string, prompt: string) => void;
   onSendToChat: (prompt: string, imageSrc: string) => void;
 }
@@ -58,35 +64,50 @@ interface AttachedPhoto {
 }
 
 const SAMPLE_UPLOAD_PHOTOS: AttachedPhoto[] = [
-  { name: "friends_portrait.jpg", src: "/home-cards/friends.png" },
-  { name: "puppy_light.jpg", src: "/home-cards/dog.png" },
-  { name: "courtyard.jpg", src: "/home-cards/interior.png" },
+  {
+    name: "portrait_studio.jpg",
+    src: "https://ik.imagekit.io/gd5lonemu/studio/card_friends_portrait_1797142761874.jpg",
+  },
+  {
+    name: "chiot_lumiere.jpg",
+    src: "https://ik.imagekit.io/gd5lonemu/studio/card_fluffy_puppy_1797142761366.jpg",
+  },
+  {
+    name: "salon_cour.jpg",
+    src: "https://ik.imagekit.io/gd5lonemu/studio/card_sunlit_courtyard_1797142760606.jpg",
+  },
 ];
 
 export function ImagenStudioPage({
   mockMode,
-  onToggleMockMode,
   onBackToChat,
   onEditGeneratedImage,
   onSendToChat,
 }: ImagenStudioPageProps) {
   const reducedMotion = Boolean(useReducedMotion());
+  const llmManager = useLlmManager();
+  const toolConfiguration = useToolConfiguration();
+  const inputBarRef = useRef<AppInputBarHandle>(null);
 
+  const [cards, setCards] = useState<ImagenCardItem[]>(IMAGEN_CARDS);
   const [activeCategory, setActiveCategory] =
     useState<ImagenCategoryId>("selection");
   const [isCategoryLoading, setIsCategoryLoading] = useState(false);
+  const [revealEpoch, setRevealEpoch] = useState(0);
+
   const [selectedCard, setSelectedCard] = useState<ImagenCardItem | null>(null);
   const [hoveredCard, setHoveredCard] = useState<ImagenCardItem | null>(null);
 
   const [freeformPrompt, setFreeformPrompt] = useState("");
-  const [composerText, setComposerText] = useState("");
-  const composerRef = useRef<AppInputBarHandle>(null);
-  const llmManager = useLlmManager();
-  const toolConfiguration = useToolConfiguration();
   const [subjectChoice, setSubjectChoice] = useState("une affiche");
-  const [styleTag, setStyleTag] = useState("@aura");
+  const [styleTag, setStyleTag] = useState(
+    IMAGEN_CARDS[0]?.template.defaultStyleTag ?? "@storyboard3x3",
+  );
   const [customDetails, setCustomDetails] = useState("");
   const [isEditingDetails, setIsEditingDetails] = useState(false);
+  const [showFullPromptDrawer, setShowFullPromptDrawer] = useState(false);
+  const [editedCardPrompt, setEditedCardPrompt] = useState("");
+  const [copiedPrompt, setCopiedPrompt] = useState(false);
 
   const [openPopover, setOpenPopover] = useState<
     null | "subject" | "tag" | "format" | "quality" | "plus" | "samples"
@@ -108,93 +129,251 @@ export function ImagenStudioPage({
   } | null>(null);
 
   const carouselRef = useRef<HTMLDivElement | null>(null);
+  const startCardRef = useRef<HTMLButtonElement | null>(null);
+  const firstSkeletonRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const dragSuppressClickRef = useRef(false);
   const dragCleanupRef = useRef<(() => void) | null>(null);
+  const programmaticScrollUntilRef = useRef(0);
+  const scrollSettleTimerRef = useRef<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const detailsInputRef = useRef<HTMLInputElement | null>(null);
+  const composerAreaRef = useRef<HTMLDivElement | null>(null);
+  const categoryTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchImageKitPromptsManifest()
+      .then((entries) => {
+        if (cancelled || entries.length === 0) return;
+        setCards((prev) => mergeImageKitCards(prev, entries));
+      })
+      .catch(() => {
+        // Repli sur IMAGEN_CARDS en cas de coupure réseau
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const visibleCards = useMemo(
-    () => getImagenCardsForCategory(activeCategory),
-    [activeCategory],
+    () => getImagenCardsForCategory(activeCategory, cards),
+    [activeCategory, cards],
   );
-  const allStyleTags = useMemo(() => getAllStyleTagOptions(), []);
+  const allStyleTags = useMemo(() => getAllStyleTagOptions(cards), [cards]);
 
-  useEffect(() => () => dragCleanupRef.current?.(), []);
+  useEffect(() => {
+    return () => {
+      dragCleanupRef.current?.();
+      if (categoryTimerRef.current !== null)
+        window.clearTimeout(categoryTimerRef.current);
+      if (scrollSettleTimerRef.current !== null)
+        window.clearTimeout(scrollSettleTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    const onOutside = (e: MouseEvent) => {
+      if (
+        composerAreaRef.current &&
+        !composerAreaRef.current.contains(e.target as Node)
+      ) {
+        setOpenPopover(null);
+      }
+    };
+    document.addEventListener("mousedown", onOutside);
+    return () => document.removeEventListener("mousedown", onOutside);
+  }, []);
 
   useEffect(() => {
     if (isEditingDetails) detailsInputRef.current?.focus();
   }, [isEditingDetails]);
 
+  const scrollElementToCenter = (
+    el: HTMLElement | null,
+    behavior: ScrollBehavior = "smooth",
+  ) => {
+    const track = carouselRef.current;
+    if (!track || !el) return;
+    programmaticScrollUntilRef.current =
+      Date.now() + (behavior === "smooth" ? 650 : 120);
+    const targetLeft = el.offsetLeft + el.offsetWidth / 2 - track.clientWidth / 2;
+    track.scrollTo({ left: Math.max(0, targetLeft), behavior });
+  };
+
+  useEffect(() => {
+    const raf = window.requestAnimationFrame(() => {
+      if (!selectedCard && startCardRef.current)
+        scrollElementToCenter(startCardRef.current, "auto");
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, []);
+
   const activeAmbient =
     hoveredCard?.ambient ?? selectedCard?.ambient ?? DEFAULT_IMAGEN_AMBIENT;
 
-  const backdropStyle = useMemo(
-    () => ({
-      background:
-        selectedCard || hoveredCard
-          ? `radial-gradient(ellipse 70% 55% at 54% 40%, color-mix(in srgb, ${activeAmbient.glow} 24%, transparent) 0%, #ffffff 74%)`
-          : "#ffffff",
-    }),
-    [activeAmbient, hoveredCard, selectedCard],
-  );
+  const effectiveTemplate = useMemo(() => {
+    if (!selectedCard) return null;
+    const isPhotoMode =
+      activeCategory === "style" ||
+      selectedCard.template.subjectMode === "photo" ||
+      Boolean(attachedPhoto);
+    return {
+      ...selectedCard.template,
+      subjectMode: isPhotoMode ? ("photo" as const) : ("dropdown" as const),
+      verb: isPhotoMode ? ("Retouche" as const) : ("Crée" as const),
+      connector: isPhotoMode ? ("avec" as const) : ("dans" as const),
+    };
+  }, [selectedCard, activeCategory, attachedPhoto]);
 
-  function handleSelectCategory(category: ImagenCategoryId) {
+  const applyCardSelection = (
+    card: ImagenCardItem,
+    options?: { centerScroll?: boolean; scrollBehavior?: ScrollBehavior },
+  ) => {
+    setSelectedCard(card);
+    setEditedCardPrompt(card.pixloopPrompt);
+    setStyleTag(card.template.defaultStyleTag);
+    setSubjectChoice(card.template.defaultSubject ?? "une affiche");
+    setCustomDetails("");
+    setIsEditingDetails(false);
+    setOpenPopover(null);
+    setGenerationError(null);
+    setCopiedPrompt(false);
+    if (options?.centerScroll !== false) {
+      window.requestAnimationFrame(() => {
+        scrollElementToCenter(
+          cardRefs.current[card.id] ?? null,
+          options?.scrollBehavior ?? "smooth",
+        );
+      });
+    }
+  };
+
+  const handleCarouselScroll = () => {
+    if (isCategoryLoading || Date.now() < programmaticScrollUntilRef.current) return;
+    if (scrollSettleTimerRef.current !== null)
+      window.clearTimeout(scrollSettleTimerRef.current);
+    scrollSettleTimerRef.current = window.setTimeout(() => {
+      if (isCategoryLoading || Date.now() < programmaticScrollUntilRef.current) return;
+      const track = carouselRef.current;
+      if (!track) return;
+      const centerX = track.scrollLeft + track.clientWidth / 2;
+      let bestId: string | null = null;
+      let bestDist = Infinity;
+      if (startCardRef.current) {
+        const sc = startCardRef.current;
+        const scCenter = sc.offsetLeft + sc.offsetWidth / 2;
+        bestDist = Math.abs(scCenter - centerX);
+        bestId = "__start__";
+      }
+      for (const card of visibleCards) {
+        const el = cardRefs.current[card.id];
+        if (!el) continue;
+        const dist = Math.abs(el.offsetLeft + el.offsetWidth / 2 - centerX);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestId = card.id;
+        }
+      }
+      if (bestId === "__start__") {
+        if (selectedCard !== null) {
+          setSelectedCard(null);
+          setEditedCardPrompt("");
+          setCustomDetails("");
+          setIsEditingDetails(false);
+          setShowFullPromptDrawer(false);
+        }
+      } else if (bestId && selectedCard?.id !== bestId) {
+        const target = visibleCards.find((c) => c.id === bestId);
+        if (target) applyCardSelection(target, { centerScroll: false });
+      }
+    }, 120);
+  };
+
+  const handleSelectCategory = (category: ImagenCategoryId) => {
     if (category === activeCategory) return;
     setOpenPopover(null);
     setActiveCategory(category);
     setIsCategoryLoading(true);
-    carouselRef.current?.scrollTo({ left: 0, behavior: "smooth" });
-    window.setTimeout(() => setIsCategoryLoading(false), 340);
-  }
-
-  function handleSelectCard(card: ImagenCardItem) {
-    setSelectedCard(card);
-    setSubjectChoice(card.template.defaultSubject ?? "une affiche");
-    setStyleTag(card.template.defaultStyleTag);
-    setCustomDetails("");
-    setIsEditingDetails(false);
-    setOpenPopover(null);
-    setGenerationError(null);
-    cardRefs.current[card.id]?.scrollIntoView?.({
-      behavior: "smooth",
+    setRevealEpoch((e) => e + 1);
+    setHoveredCard(null);
+    setGeneratedResult(null);
+    tabRefs.current[category]?.scrollIntoView?.({
       inline: "center",
       block: "nearest",
+      behavior: "smooth",
     });
-  }
+    const nextCards = getImagenCardsForCategory(category, cards);
+    if (category === "selection") {
+      setSelectedCard(null);
+      setEditedCardPrompt("");
+      setCustomDetails("");
+      setIsEditingDetails(false);
+    } else {
+      const first = nextCards[0];
+      if (first) applyCardSelection(first, { centerScroll: false });
+    }
+    window.requestAnimationFrame(() => {
+      if (category === "selection")
+        scrollElementToCenter(startCardRef.current, "auto");
+      else scrollElementToCenter(firstSkeletonRef.current, "auto");
+    });
+    if (categoryTimerRef.current !== null)
+      window.clearTimeout(categoryTimerRef.current);
+    categoryTimerRef.current = window.setTimeout(() => {
+      setIsCategoryLoading(false);
+      window.requestAnimationFrame(() => {
+        if (category === "selection")
+          scrollElementToCenter(startCardRef.current, "smooth");
+        else {
+          const first = nextCards[0];
+          if (first) scrollElementToCenter(cardRefs.current[first.id] ?? null, "auto");
+        }
+      });
+    }, 320);
+  };
 
-  function handleResetToFreeform() {
+  const handleSelectCard = (card: ImagenCardItem) =>
+    applyCardSelection(card, { centerScroll: true, scrollBehavior: "smooth" });
+
+  const handleResetToFreeform = () => {
     setSelectedCard(null);
+    setEditedCardPrompt("");
     setCustomDetails("");
     setIsEditingDetails(false);
+    setShowFullPromptDrawer(false);
     setOpenPopover(null);
     setGenerationError(null);
-  }
+    setCopiedPrompt(false);
+    window.requestAnimationFrame(() =>
+      scrollElementToCenter(startCardRef.current, "smooth"),
+    );
+  };
 
-  function handleRequestPhotoUpload() {
+  const handleRequestPhotoUpload = () => {
     setOpenPopover(null);
     if (!hasAcceptedConsent) setShowConsentModal(true);
     else fileInputRef.current?.click();
-  }
+  };
 
-  function handleAcceptConsent() {
+  const handleAcceptConsent = () => {
     setHasAcceptedConsent(true);
     setShowConsentModal(false);
     window.setTimeout(() => fileInputRef.current?.click(), 40);
-  }
+  };
 
-  function readFileAsPhoto(file: File) {
+  const readFileAsPhoto = (file: File) => {
     if (!file.type.startsWith("image/")) return;
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === "string") {
+      if (typeof reader.result === "string")
         setAttachedPhoto({ name: file.name, src: reader.result });
-      }
     };
     reader.readAsDataURL(file);
-  }
+  };
 
-  function handleCarouselMouseDown(e: React.MouseEvent<HTMLDivElement>) {
+  const handleCarouselMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
     const el = carouselRef.current;
     if (!el) return;
@@ -217,24 +396,56 @@ export function ImagenStudioPage({
     };
     const onUp = () => {
       cleanup();
-      if (moved) window.setTimeout(() => (dragSuppressClickRef.current = false), 60);
+      if (moved)
+        window.setTimeout(() => (dragSuppressClickRef.current = false), 60);
     };
     dragCleanupRef.current = cleanup;
     window.addEventListener("mousemove", onMove);
     window.addEventListener("mouseup", onUp);
-  }
+  };
 
-  function handleCarouselWheel(e: React.WheelEvent<HTMLDivElement>) {
+  const handleCarouselWheel = (e: React.WheelEvent<HTMLDivElement>) => {
     const el = carouselRef.current;
     if (!el || el.scrollWidth <= el.clientWidth) return;
     if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) el.scrollLeft += e.deltaY;
-  }
+  };
+
+  const stepSpotlight = (direction: -1 | 1) => {
+    if (visibleCards.length === 0) return;
+    if (!selectedCard) {
+      const first = visibleCards[0];
+      if (direction === 1 && first) handleSelectCard(first);
+      else carouselRef.current?.scrollBy({ left: -320, behavior: "smooth" });
+      return;
+    }
+    const idx = visibleCards.findIndex((c) => c.id === selectedCard.id);
+    if (idx === -1) {
+      const first = visibleCards[0];
+      if (first) handleSelectCard(first);
+      return;
+    }
+    if (direction === -1 && idx === 0) {
+      handleResetToFreeform();
+      return;
+    }
+    const nextIdx = Math.max(0, Math.min(visibleCards.length - 1, idx + direction));
+    const next = visibleCards[nextIdx];
+    if (nextIdx !== idx && next) handleSelectCard(next);
+  };
+
+  const detectedPlaceholders = useMemo(
+    () =>
+      selectedCard
+        ? extractPromptPlaceholders(editedCardPrompt || selectedCard.pixloopPrompt)
+        : [],
+    [editedCardPrompt, selectedCard],
+  );
 
   const effectivePrompt = selectedCard
-    ? buildImagenPromptFromTemplate({
+    ? resolveImagenCardPrompt({
         card: selectedCard,
+        editedPrompt: editedCardPrompt,
         subjectChoice,
-        styleTag,
         customDetails,
         hasAttachedPhoto: Boolean(attachedPhoto),
         photoName: attachedPhoto?.name,
@@ -242,29 +453,25 @@ export function ImagenStudioPage({
     : freeformPrompt.trim();
 
   const canSubmit = selectedCard
-    ? true
+    ? effectivePrompt.trim().length > 0
     : freeformPrompt.trim().length > 0 || Boolean(attachedPhoto);
 
-  async function handleGenerate(instruction?: string) {
+  const handleGenerate = async (instruction?: string) => {
     if (isGenerating) return;
-    const typed = (instruction ?? composerText).trim();
-    const promptToRun = selectedCard
-      ? buildImagenPromptFromTemplate({
-          card: selectedCard,
-          subjectChoice,
-          styleTag,
-          customDetails: typed || customDetails,
-          hasAttachedPhoto: Boolean(attachedPhoto),
-          photoName: attachedPhoto?.name,
-        })
-      : typed ||
-        freeformPrompt.trim() ||
-        (attachedPhoto
-          ? `Sublimer la photo ${attachedPhoto.name} en studio Imagen`
-          : "Création visuelle Nano Banana 3");
+    const typed = (instruction ?? "").trim();
+    if (typed) {
+      if (selectedCard) setCustomDetails(typed);
+      else setFreeformPrompt(typed);
+    }
+    const promptToRun =
+      effectivePrompt ||
+      typed ||
+      (attachedPhoto
+        ? `Sublimer la photo ${attachedPhoto.name} en studio Imagen`
+        : "Création visuelle Nano Banana 3");
+    if (!promptToRun) return;
 
-    composerRef.current?.reset();
-    setComposerText("");
+    inputBarRef.current?.reset();
     setOpenPopover(null);
     setIsEditingDetails(false);
     setGenerationError(null);
@@ -272,16 +479,24 @@ export function ImagenStudioPage({
 
     try {
       let outputSrc: string;
-
       if (mockMode) {
         await new Promise((r) => window.setTimeout(r, 850));
         const baseSrc =
-          attachedPhoto?.src ?? selectedCard?.imageSrc ?? "/home-cards/abstract.png";
+          attachedPhoto?.src ??
+          selectedCard?.imageSrc ??
+          cards[0]?.imageSrc ??
+          IMAGEN_CARDS[0]?.imageSrc ?? "";
         if (selectedCard) {
-          const styled = await applyMockStyleEdit(baseSrc, selectedCard.mockStylePresetId);
-          outputSrc = customDetails.trim()
-            ? await applyMockDescribeEdit(styled, customDetails.trim())
-            : styled;
+          const styled = await applyMockStyleEdit(
+            baseSrc,
+            selectedCard.mockStylePresetId,
+          );
+          outputSrc =
+            customDetails.trim() ||
+            (editedCardPrompt.trim() &&
+              editedCardPrompt.trim() !== selectedCard.pixloopPrompt.trim())
+              ? await applyMockDescribeEdit(styled, promptToRun)
+              : styled;
         } else {
           outputSrc = await applyMockDescribeEdit(baseSrc, promptToRun);
         }
@@ -305,7 +520,6 @@ export function ImagenStudioPage({
         if (!data.url) throw new Error("Aucune image retournée par le modèle.");
         outputSrc = data.url;
       }
-
       setGeneratedResult({
         src: outputSrc,
         prompt: promptToRun,
@@ -319,268 +533,346 @@ export function ImagenStudioPage({
     } finally {
       setIsGenerating(false);
     }
-  }
+  };
+
+  const detailsPlaceholderHint =
+    detectedPlaceholders.length > 0
+      ? `ajouter : ${(detectedPlaceholders[0] ?? "").replace(/[\[\]]/g, "").toLowerCase()}`
+      : "ajouter vos informations";
+
+  const templateChips = selectedCard && effectiveTemplate ? (
+    <div data-testid="imagen-template-prompt" className="px-4 pt-3 pb-1">
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1.5">
+        <span className="text-[13.5px] text-slate-800">{effectiveTemplate.verb}</span>
+        {effectiveTemplate.subjectMode === "photo" ? (
+          <button
+            type="button"
+            onClick={handleRequestPhotoUpload}
+            className={`inline-flex items-center gap-1.5 rounded-[10px] px-2.5 py-0.5 text-[13px] font-medium text-slate-800 ${
+              attachedPhoto ? "bg-[#dce2eb]" : "border border-dashed border-slate-400/80 bg-slate-200/40"
+            }`}
+          >
+            <ImagePlus className="h-3.5 w-3.5" />
+            <span className="max-w-[160px] truncate">
+              {attachedPhoto ? attachedPhoto.name : "ajouter une photo"}
+            </span>
+          </button>
+        ) : (
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setOpenPopover((p) => (p === "subject" ? null : "subject"))}
+              className="inline-flex items-center gap-1 rounded-[10px] bg-[#e2e7ef] px-2.5 py-0.5 text-[13px] font-medium text-slate-800"
+            >
+              <span>{subjectChoice}</span>
+              <ChevronDown className="h-3.5 w-3.5 text-slate-600" />
+            </button>
+            {openPopover === "subject" && effectiveTemplate.subjectOptions && (
+              <div className="absolute bottom-9 left-0 z-40 w-52 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
+                {effectiveTemplate.subjectOptions.map((opt) => (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => {
+                      setSubjectChoice(opt);
+                      setOpenPopover(null);
+                    }}
+                    className={`flex w-full items-center justify-between rounded-xl px-3 py-1.5 text-left text-xs ${
+                      subjectChoice === opt ? "bg-blue-50 text-blue-900" : "text-slate-700 hover:bg-slate-100"
+                    }`}
+                  >
+                    <span>{opt}</span>
+                    {subjectChoice === opt && <Check className="h-3 w-3 text-blue-600" />}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+        <span className="text-[13.5px] text-slate-800">{effectiveTemplate.connector}</span>
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setOpenPopover((p) => (p === "tag" ? null : "tag"))}
+            className="inline-flex items-center gap-1 rounded-[10px] bg-[#e2e7ef] px-2.5 py-0.5 text-[13px] font-medium text-slate-800"
+          >
+            <span>{styleTag}</span>
+            <ChevronDown className="h-3.5 w-3.5 text-slate-600" />
+          </button>
+          {openPopover === "tag" && (
+            <div className="absolute bottom-9 left-0 z-40 max-h-64 w-64 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
+              {allStyleTags.map((item) => (
+                <button
+                  key={item.cardId}
+                  type="button"
+                  onClick={() => {
+                    const target = cards.find((c) => c.id === item.cardId);
+                    if (target) handleSelectCard(target);
+                    setOpenPopover(null);
+                  }}
+                  className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs ${
+                    styleTag === item.tag ? "bg-blue-50 text-blue-900" : "text-slate-700 hover:bg-slate-100"
+                  }`}
+                >
+                  <span className="truncate font-medium">{item.label}</span>
+                  <span className="ml-2 truncate text-[11px] text-slate-400">{item.tag}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        {effectiveTemplate.hasDetailsField && (
+          <>
+            {effectiveTemplate.connector === "dans" && (
+              <span className="text-[13.5px] text-slate-800">avec</span>
+            )}
+            {isEditingDetails ? (
+              <input
+                ref={detailsInputRef}
+                type="text"
+                value={customDetails}
+                onChange={(e) => setCustomDetails(e.target.value)}
+                onBlur={() => setIsEditingDetails(false)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    setIsEditingDetails(false);
+                    void handleGenerate(customDetails);
+                  }
+                }}
+                placeholder={detailsPlaceholderHint}
+                className="h-7 w-44 rounded-[10px] border border-blue-400 bg-white px-2.5 text-[13px] text-slate-900 focus:outline-none"
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={() => setIsEditingDetails(true)}
+                className={`inline-flex items-center gap-1.5 rounded-[10px] px-2.5 py-0.5 text-[13px] font-medium text-slate-800 ${
+                  customDetails.trim() ? "bg-[#dce2eb]" : "border border-dashed border-slate-400/80 bg-slate-200/40"
+                }`}
+              >
+                <Pencil className="h-3 w-3" />
+                <span className="max-w-[200px] truncate">
+                  {customDetails.trim() || detailsPlaceholderHint}
+                </span>
+              </button>
+            )}
+          </>
+        )}
+      </div>
+      {showFullPromptDrawer && (
+        <div className="mt-2 rounded-2xl border border-slate-200/90 bg-white p-3">
+          <div className="mb-1.5 flex items-center justify-between">
+            <span className="text-[11px] text-slate-500">
+              Prompt Pixloop · {selectedCard.modelLabel}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.clipboard?.writeText(effectivePrompt);
+                setCopiedPrompt(true);
+                window.setTimeout(() => setCopiedPrompt(false), 1400);
+              }}
+              className="inline-flex items-center gap-1 text-[11px] text-slate-600"
+            >
+              {copiedPrompt ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
+              {copiedPrompt ? "Copié" : "Copier"}
+            </button>
+          </div>
+          <textarea
+            rows={5}
+            value={editedCardPrompt}
+            onChange={(e) => setEditedCardPrompt(e.target.value)}
+            className="max-h-56 w-full resize-none bg-transparent text-[12.5px] text-slate-700 focus:outline-none"
+          />
+        </div>
+      )}
+    </div>
+  ) : null;
+
+  const imagenBottomLeftSlot = (
+    <div ref={composerAreaRef} className="relative flex items-center gap-1.5">
+      <div className="relative">
+        <button
+          type="button"
+          onClick={() => setOpenPopover((p) => (p === "plus" ? null : "plus"))}
+          aria-label="Options Imagen"
+          className="flex size-8 items-center justify-center rounded-full text-slate-700 hover:bg-slate-200/70"
+        >
+          <Plus className="h-[18px] w-[18px]" />
+        </button>
+        {openPopover === "plus" && (
+          <div className="absolute bottom-10 left-0 z-40 w-56 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
+            <button type="button" onClick={handleRequestPhotoUpload} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs text-slate-800 hover:bg-slate-100">
+              <ImagePlus className="h-3.5 w-3.5" /> Importer une photo
+            </button>
+            <button type="button" onClick={() => setOpenPopover("samples")} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs text-slate-800 hover:bg-slate-100">
+              <Wand2 className="h-3.5 w-3.5" /> Choisir une photo d'exemple
+            </button>
+            <button type="button" onClick={() => setOpenPopover("format")} className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs text-slate-800 hover:bg-slate-100">
+              Format ({aspectFormat}) <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+            </button>
+            <button type="button" onClick={() => setOpenPopover("quality")} className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs text-slate-800 hover:bg-slate-100">
+              Qualité ({qualityMode}) <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+            </button>
+            {selectedCard && (
+              <button type="button" onClick={() => { setShowFullPromptDrawer((v) => !v); setOpenPopover(null); }} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs text-slate-800 hover:bg-slate-100">
+                <FileText className="h-3.5 w-3.5" /> {showFullPromptDrawer ? "Masquer le prompt" : "Voir le prompt"}
+              </button>
+            )}
+          </div>
+        )}
+        {openPopover === "samples" && (
+          <div className="absolute bottom-10 left-0 z-40 w-60 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
+            <div className="mb-1.5 px-2 text-[11px] font-medium text-slate-500">Photos d'exemple</div>
+            {SAMPLE_UPLOAD_PHOTOS.map((sample) => (
+              <button key={sample.name} type="button" onClick={() => { setHasAcceptedConsent(true); setAttachedPhoto(sample); setOpenPopover(null); }} className="flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left text-xs text-slate-800 hover:bg-slate-100">
+                <img src={sample.src} alt={sample.name} className="h-7 w-7 rounded-md object-cover" />
+                <span className="truncate">{sample.name}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {openPopover === "format" && (
+          <div className="absolute bottom-10 left-0 z-40 w-36 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
+            {IMAGEN_FORMATS.map((fmt) => (
+              <button key={fmt} type="button" onClick={() => { setAspectFormat(fmt); setOpenPopover(null); }} className={`flex w-full items-center justify-between rounded-xl px-3 py-1.5 text-xs ${aspectFormat === fmt ? "bg-blue-50 text-blue-900" : "text-slate-700 hover:bg-slate-100"}`}>
+                {fmt} {aspectFormat === fmt && <Check className="h-3 w-3 text-blue-600" />}
+              </button>
+            ))}
+          </div>
+        )}
+        {openPopover === "quality" && (
+          <div className="absolute bottom-10 left-0 z-40 w-36 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
+            {IMAGEN_QUALITY_MODES.map((q) => (
+              <button key={q} type="button" onClick={() => { setQualityMode(q); setOpenPopover(null); }} className={`flex w-full items-center justify-between rounded-xl px-3 py-1.5 text-xs ${qualityMode === q ? "bg-blue-50 text-blue-900" : "text-slate-700 hover:bg-slate-100"}`}>
+                {q} {qualityMode === q && <Check className="h-3 w-3 text-blue-600" />}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="inline-flex h-8 items-center rounded-[10px] bg-[#dde3ec] pl-2.5 pr-1.5 text-[12.5px] font-medium text-slate-800">
+        <button type="button" onClick={handleRequestPhotoUpload} className="inline-flex items-center gap-1.5 pr-1.5">
+          <Images className="h-3.5 w-3.5" /> Images
+        </button>
+        <button type="button" onClick={onBackToChat} aria-label="Quitter Imagen" className="flex h-4 w-4 items-center justify-center rounded-full bg-white/85 text-slate-700">
+          <X className="h-2.5 w-2.5" />
+        </button>
+      </div>
+    </div>
+  );
 
   return (
     <div
       data-testid="imagen-studio-page"
-      style={backdropStyle}
-      className="relative flex h-full w-full flex-col overflow-hidden bg-white text-slate-900 select-none transition-[background] duration-500"
+      style={{ backgroundColor: activeAmbient.secondary }}
+      className="relative flex h-full w-full flex-col overflow-hidden text-white select-none transition-colors duration-700 ease-out"
     >
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        aria-label="Importer une photo depuis votre appareil"
-        className="hidden"
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) readFileAsPhoto(file);
-          e.target.value = "";
-        }}
-      />
+      <div aria-hidden="true" style={{ background: `radial-gradient(ellipse 74% 68% at 50% 44%, ${activeAmbient.primary} 0%, ${activeAmbient.secondary} 62%, #070b14 100%)` }} className="pointer-events-none absolute inset-0 transition-all duration-700 ease-out" />
+      <div aria-hidden="true" style={{ background: `radial-gradient(circle at 50% 44%, ${activeAmbient.glow} 0%, transparent 64%)` }} className="pointer-events-none absolute inset-0 opacity-95 transition-all duration-700 ease-out" />
 
-      <header className="relative z-30 flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-y-1.5 bg-white/90 px-4 pt-2 pb-1 backdrop-blur-md sm:h-16 sm:flex-nowrap sm:px-6 sm:py-0">
-        <div className="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={onBackToChat}
-            aria-label="Retour au chat"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600"
-          >
-            <ArrowLeft className="h-5 w-5" />
+      <input ref={fileInputRef} type="file" accept="image/*" aria-label="Importer une photo" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) readFileAsPhoto(file); e.target.value = ""; }} />
+
+      <header className="relative z-30 flex shrink-0 flex-col px-3 pt-3 pb-1 sm:h-16 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-0">
+        <div className="hidden sm:flex sm:w-auto items-center">
+          <button type="button" onClick={onBackToChat} aria-label="Retour au chat" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/[0.06] text-white/80 hover:bg-white/[0.15] hover:text-white">
+            <ArrowLeft className="h-4 w-4" />
           </button>
-          <span className="whitespace-nowrap text-sm font-medium text-slate-800">Imagen</span>
         </div>
-
-        <nav
-          aria-label="Catégories de création Imagen"
-          className="nb-no-scrollbar order-3 flex w-full items-center gap-5 overflow-x-auto pb-1 pt-0.5 sm:order-none sm:mx-2 sm:w-auto sm:max-w-full sm:gap-7 sm:px-2 sm:py-1"
-        >
+        <nav aria-label="Catégories Imagen" className="nb-no-scrollbar flex w-full items-center justify-start gap-6 overflow-x-auto px-1 pb-1 pt-1 sm:mx-2 sm:w-auto sm:max-w-full sm:justify-center sm:gap-8 sm:px-2 sm:py-1">
           {IMAGEN_CATEGORIES.map((cat) => {
             const active = activeCategory === cat.id;
             return (
-              <button
-                key={cat.id}
-                type="button"
-                data-testid={`imagen-tab-${cat.id}`}
-                aria-pressed={active}
-                onClick={() => handleSelectCategory(cat.id)}
-                className={`shrink-0 whitespace-nowrap text-[13px] transition-colors sm:text-[14px] ${
-                  active
-                    ? "font-semibold text-slate-950"
-                    : "font-medium text-slate-500 hover:text-slate-800"
-                }`}
-              >
+              <button key={cat.id} ref={(el) => { tabRefs.current[cat.id] = el; }} type="button" aria-pressed={active} onClick={() => handleSelectCategory(cat.id)} className={`relative shrink-0 whitespace-nowrap py-1 text-[14px] ${active ? "font-medium text-white" : "font-normal text-white/60 hover:text-white/90"}`}>
                 {cat.label}
               </button>
             );
           })}
         </nav>
-
-        <div className="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={onToggleMockMode}
-            aria-pressed={mockMode}
-            data-testid="imagen-mock-toggle"
-            className={`flex h-8 items-center whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors ${
-              mockMode
-                ? "border border-slate-200 bg-slate-100 text-slate-800"
-                : "border border-blue-200 bg-blue-50 text-blue-700"
-            }`}
-          >
-            {mockMode ? "Mock" : "Live"}
-          </button>
-        </div>
+        <div className="hidden sm:block sm:w-9 shrink-0" aria-hidden="true" />
       </header>
 
-      <main className="relative flex min-h-0 flex-1 flex-col items-center justify-center">
+      <main className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center">
         {generatedResult || isGenerating ? (
-          <div
-            data-testid="imagen-result-stage"
-            className="flex w-full max-w-[680px] flex-col items-center justify-center px-4 pb-6"
-          >
-            <div
-              className={`relative w-full max-w-[400px] overflow-hidden rounded-[22px] border border-slate-200 bg-slate-50 shadow-[0_24px_60px_rgba(15,23,42,0.12)] ${getAspectClassForRatio(aspectFormat)}`}
-            >
+          <div data-testid="imagen-result-stage" className="flex w-full max-w-[680px] flex-col items-center justify-center px-4 pb-4">
+            <motion.div initial={reducedMotion ? false : { opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} className={`relative w-full max-w-[390px] overflow-hidden rounded-[24px] border border-white/20 bg-white/[0.06] shadow-[0_28px_72px_rgba(0,0,0,0.55)] backdrop-blur-xl ${getAspectClassForRatio(aspectFormat)}`}>
               {isGenerating ? (
-                <div className="relative flex h-full w-full flex-col items-center justify-center gap-3 bg-slate-50 p-6">
-                  <div className="nb-gen-mist-a pointer-events-none absolute -left-10 -top-10 h-56 w-56 rounded-full bg-blue-200/45 blur-3xl" />
-                  <div className="nb-gen-mist-b pointer-events-none absolute -bottom-10 -right-10 h-56 w-56 rounded-full bg-indigo-200/45 blur-3xl" />
-                  <Sparkles className="h-7 w-7 animate-spin text-blue-600" />
-                  <span className="text-sm font-medium text-slate-800">
-                    Création avec Imagen en cours…
-                  </span>
-                  <span className="max-w-xs truncate text-xs text-slate-500">{effectivePrompt}</span>
+                <div className="relative flex h-full w-full flex-col items-center justify-center gap-3 p-6 text-center">
+                  <div className="nb-gen-mist-a pointer-events-none absolute -left-10 -top-10 h-56 w-56 rounded-full bg-sky-400/25 blur-3xl" />
+                  <div className="nb-gen-mist-b pointer-events-none absolute -bottom-10 -right-10 h-56 w-56 rounded-full bg-indigo-400/25 blur-3xl" />
+                  <SparklesMark />
+                  <span className="text-sm font-medium text-white">Création avec Imagen en cours…</span>
+                  <span className="line-clamp-3 max-w-xs text-xs text-white/65">{effectivePrompt}</span>
                 </div>
               ) : (
-                generatedResult && (
-                  <img
-                    src={generatedResult.src}
-                    alt={generatedResult.prompt}
-                    className="h-full w-full object-cover"
-                  />
-                )
+                generatedResult && <img src={generatedResult.src} alt={generatedResult.prompt} className="h-full w-full object-cover" />
               )}
-            </div>
-
+            </motion.div>
             {generatedResult && !isGenerating && (
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
-                <button
-                  type="button"
-                  data-testid="imagen-result-edit-btn"
-                  onClick={() => onEditGeneratedImage(generatedResult.src, generatedResult.prompt)}
-                  className="inline-flex h-9 items-center gap-2 rounded-full bg-slate-900 px-4 text-xs font-semibold text-white shadow-sm transition-transform hover:scale-[1.02]"
-                >
-                  <SlidersHorizontal className="h-3.5 w-3.5" />
-                  <span>Modifier</span>
+                <button type="button" onClick={() => onEditGeneratedImage(generatedResult.src, generatedResult.prompt)} className="inline-flex h-9 items-center gap-2 rounded-full bg-white px-4 text-xs font-semibold text-slate-950">
+                  <SlidersHorizontal className="h-3.5 w-3.5" /> Modifier
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const a = document.createElement("a");
-                    a.href = generatedResult.src;
-                    a.download = `imagen-${Date.now()}.png`;
-                    document.body.appendChild(a);
-                    a.click();
-                    a.remove();
-                  }}
-                  className="inline-flex h-9 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-xs font-medium text-slate-800 hover:bg-slate-50"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  <span>Télécharger</span>
+                <button type="button" onClick={() => { const a = document.createElement("a"); a.href = generatedResult.src; a.download = `imagen-${Date.now()}.png`; a.click(); }} className="inline-flex h-9 items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 text-xs text-white">
+                  <Download className="h-3.5 w-3.5" /> Télécharger
                 </button>
-                <button
-                  type="button"
-                  onClick={() => onSendToChat(generatedResult.prompt, generatedResult.src)}
-                  className="inline-flex h-9 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-xs font-medium text-slate-800 hover:bg-slate-50"
-                >
-                  <MessageSquare className="h-3.5 w-3.5" />
-                  <span>Continuer dans le chat</span>
+                <button type="button" onClick={() => onSendToChat(generatedResult.prompt, generatedResult.src)} className="inline-flex h-9 items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 text-xs text-white">
+                  <MessageSquare className="h-3.5 w-3.5" /> Continuer dans le chat
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setGeneratedResult(null)}
-                  aria-label="Revenir aux styles"
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
-                >
+                <button type="button" onClick={() => setGeneratedResult(null)} aria-label="Revenir aux styles" className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white/85">
                   <X className="h-4 w-4" />
                 </button>
               </div>
             )}
           </div>
         ) : (
-          <div
-            ref={carouselRef}
-            onMouseDown={handleCarouselMouseDown}
-            onClickCapture={(e) => {
-              if (dragSuppressClickRef.current) {
-                e.preventDefault();
-                e.stopPropagation();
-                dragSuppressClickRef.current = false;
-              }
-            }}
-            onWheel={handleCarouselWheel}
-            className="nb-no-scrollbar flex w-full cursor-grab items-center gap-4 overflow-x-auto px-6 py-6 touch-pan-x overscroll-x-contain active:cursor-grabbing sm:gap-5 sm:px-[10vw]"
-          >
-            <button
-              type="button"
-              data-testid="imagen-start-card"
-              onClick={handleResetToFreeform}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => {
-                e.preventDefault();
-                const file = e.dataTransfer.files?.[0];
-                if (file) {
-                  if (!hasAcceptedConsent) setShowConsentModal(true);
-                  else readFileAsPhoto(file);
-                }
-              }}
-              className={`group relative flex h-[268px] w-[202px] shrink-0 flex-col items-center justify-center rounded-[22px] border px-5 text-center transition-all duration-300 sm:h-[304px] sm:w-[234px] ${
-                selectedCard === null
-                  ? "border-slate-300 bg-slate-50 shadow-[0_14px_34px_rgba(15,23,42,0.08)]"
-                  : "border-slate-200 bg-slate-50/70 hover:border-slate-300 hover:bg-slate-100/80"
-              }`}
-            >
-              <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-slate-700 shadow-xs ring-1 ring-slate-200/70 transition-transform group-hover:scale-105">
-                <ImagePlus className="h-5 w-5" />
-              </div>
-              <h2 className="text-[16px] font-medium leading-snug text-slate-900 sm:text-[17px]">
-                Commencez avec une idée ou une photo
-              </h2>
-              <p className="mt-2 text-[12px] leading-relaxed text-slate-500">
-                Décrivez ce que vous souhaitez voir ou déposez une photo
-              </p>
+          <div className="group/carousel relative flex w-full items-center">
+            <button type="button" aria-label="Précédent" onClick={() => stepSpotlight(-1)} className="hidden sm:flex absolute left-4 z-20 size-10 items-center justify-center rounded-full border border-white/15 bg-black/35 text-white/85 opacity-0 group-hover/carousel:opacity-100">
+              <ChevronLeft className="h-5 w-5" />
             </button>
-
-            {isCategoryLoading
-              ? [0, 1, 2, 3].map((idx) => (
-                  <div
-                    key={idx}
-                    className="relative h-[268px] w-[202px] shrink-0 overflow-hidden rounded-[22px] border border-slate-200 bg-slate-100 sm:h-[304px] sm:w-[234px]"
-                  >
-                    <div className="nb-edit-skeleton-sweep absolute inset-0 bg-gradient-to-r from-transparent via-white/70 to-transparent" />
-                  </div>
-                ))
-              : visibleCards.map((card) => {
-                  const isFocused = selectedCard?.id === card.id;
-                  return (
-                    <button
-                      key={card.id}
-                      ref={(el) => {
-                        cardRefs.current[card.id] = el;
-                      }}
-                      type="button"
-                      data-testid={`imagen-card-${card.id}`}
-                      aria-pressed={isFocused}
-                      onClick={() => handleSelectCard(card)}
-                      onMouseEnter={() => setHoveredCard(card)}
-                      onMouseLeave={() => setHoveredCard(null)}
-                      className={`group relative h-[268px] w-[202px] shrink-0 overflow-hidden rounded-[22px] border text-left transition-all duration-300 sm:h-[304px] sm:w-[234px] ${
-                        isFocused
-                          ? "scale-[1.05] border-slate-900/25 shadow-[0_22px_52px_rgba(15,23,42,0.22)]"
-                          : "border-slate-200/90 opacity-95 shadow-[0_10px_28px_rgba(15,23,42,0.09)] hover:scale-[1.02] hover:border-slate-300 hover:opacity-100"
-                      }`}
-                    >
-                      <img
-                        src={card.imageSrc}
-                        alt={card.title}
-                        draggable={false}
-                        className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 ${card.imageFilterClass ?? ""}`}
-                      />
-                      {card.creator && (
-                        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center gap-2 bg-gradient-to-b from-black/55 to-transparent p-3.5">
-                          <span
-                            className={`flex h-5 w-5 items-center justify-center rounded-full text-[9px] font-semibold text-white ${card.creator.accentBg}`}
-                          >
-                            {card.creator.initials}
-                          </span>
-                          <span className="truncate text-[12px] font-medium text-white/95">
-                            {card.creator.name}
-                          </span>
+            <div ref={carouselRef} onMouseDown={handleCarouselMouseDown} onScroll={handleCarouselScroll} onClickCapture={(e) => { if (dragSuppressClickRef.current) { e.preventDefault(); e.stopPropagation(); dragSuppressClickRef.current = false; } }} onWheel={handleCarouselWheel} className="nb-no-scrollbar flex w-full cursor-grab snap-x sm:snap-none items-center gap-2 overflow-x-auto px-[max(24px,calc(50%-133px))] py-4 touch-pan-x sm:gap-3.5 sm:px-[max(32px,calc(50%-128px))] sm:py-6">
+              <button ref={startCardRef} type="button" onClick={handleResetToFreeform} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const file = e.dataTransfer.files?.[0]; if (file) { if (!hasAcceptedConsent) setShowConsentModal(true); else readFileAsPhoto(file); } }} className={`group relative flex h-[360px] w-[266px] shrink-0 snap-center flex-col items-center justify-center overflow-hidden rounded-[24px] px-5 text-center transition-all duration-500 sm:h-[346px] sm:w-[254px] ${selectedCard === null ? "scale-100 bg-[linear-gradient(155deg,rgba(61,80,118,0.56),rgba(74,94,138,0.58))] shadow-[0_24px_64px_rgba(0,0,0,0.42)] ring-1 ring-white/[0.08] backdrop-blur-xl" : "scale-[0.88] bg-transparent opacity-80"}`}>
+                <div className="relative z-10 flex flex-col items-center">
+                  <div className="mb-3.5 flex size-11 items-center justify-center rounded-full bg-white/[0.12] text-white/90"><ImagePlus className="h-5 w-5" /></div>
+                  <h2 className="text-[18px] font-medium leading-[1.3] text-white">Commencez avec une idée ou une photo</h2>
+                  <p className="mt-2.5 text-[12.5px] text-white/70">Décrivez ce que vous souhaitez voir ou déposez une photo</p>
+                </div>
+              </button>
+              {isCategoryLoading
+                ? visibleCards.slice(0, 5).map((card, idx) => (
+                    <div key={`skeleton-${activeCategory}-${card.id}`} ref={idx === 0 ? firstSkeletonRef : undefined} className={`relative h-[360px] w-[266px] shrink-0 snap-center overflow-hidden rounded-[24px] border sm:h-[346px] sm:w-[254px] ${idx === 0 && activeCategory !== "selection" ? "scale-100 border-white/25 bg-white/[0.12]" : "scale-[0.88] border-white/10 bg-white/[0.07]"}`}>
+                      <div className="nb-imagen-glass-shimmer pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/15 to-transparent" />
+                    </div>
+                  ))
+                : visibleCards.map((card, idx) => {
+                    const isFocused = selectedCard?.id === card.id;
+                    return (
+                      <button key={`${revealEpoch}-${card.id}`} ref={(el) => { cardRefs.current[card.id] = el; }} type="button" aria-pressed={isFocused} onClick={() => handleSelectCard(card)} onMouseEnter={() => setHoveredCard(card)} onMouseLeave={() => setHoveredCard(null)} className={`group relative h-[360px] w-[266px] shrink-0 snap-center overflow-hidden rounded-[24px] border text-left transition-all duration-500 sm:h-[346px] sm:w-[254px] ${isFocused ? "z-10 scale-100 border-white/30" : "scale-[0.88] border-white/12 opacity-85 hover:scale-[0.90]"}`}>
+                        <img src={card.imageSrc} alt={card.title} crossOrigin="anonymous" loading={idx < 6 ? "eager" : "lazy"} decoding="async" draggable={false} style={reducedMotion ? undefined : { animationDelay: `${Math.min(idx, 5) * 75}ms` }} className={`nb-imagen-blur-reveal h-full w-full object-cover transition-transform duration-700 group-hover:scale-105 ${card.imageFilterClass ?? ""}`} />
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-4 pb-3.5 pt-20">
+                          <div className="truncate text-[15px] font-medium text-white">{card.title}</div>
+                          <p className="mt-1 line-clamp-2 text-[11.5px] text-white/80">{getCardDescription(card.pixloopPrompt)}</p>
                         </div>
-                      )}
-                      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent px-4 pb-3.5 pt-12">
-                        <div className="truncate text-[14px] font-medium text-white">{card.title}</div>
-                      </div>
-                    </button>
-                  );
-                })}
+                      </button>
+                    );
+                  })}
+            </div>
+            <button type="button" aria-label="Suivant" onClick={() => stepSpotlight(1)} className="hidden sm:flex absolute right-4 z-20 size-10 items-center justify-center rounded-full border border-white/15 bg-black/35 text-white/85 opacity-0 group-hover/carousel:opacity-100">
+              <ChevronRight className="h-5 w-5" />
+            </button>
           </div>
         )}
       </main>
 
       {generationError && (
-        <div className="mx-auto mb-2 rounded-full border border-amber-300 bg-amber-50 px-4 py-1.5 text-xs text-amber-900">
-          {generationError}
-        </div>
+        <div className="relative z-30 mx-auto mb-2 rounded-full border border-amber-300/60 bg-amber-950/80 px-4 py-1.5 text-xs text-amber-100">{generationError}</div>
       )}
 
-      {/* Main-view chat composer (replaces the dedicated Imagen composer) */}
-      <footer className="relative z-30 mx-auto w-full max-w-[600px] shrink-0 px-4 pb-5 pt-1">
+      {/* Composer principal conservé + actions du design Imagen via ses slots */}
+      <footer className="relative z-30 mx-auto w-full max-w-[568px] shrink-0 px-3 pb-3 pt-1 sm:px-4 sm:pb-5">
         <AppInputBar
-          ref={composerRef}
+          ref={inputBarRef}
           toolConfiguration={toolConfiguration}
           memberPlugins={[]}
           llmManager={llmManager}
@@ -592,60 +884,46 @@ export function ImagenStudioPage({
           disabled={isGenerating}
           stopGenerating={() => {}}
           handleFileUpload={() => {}}
-          onSubmit={(message) => {
-            setComposerText(message);
-            void handleGenerate(message);
-          }}
+          onSubmit={(message) => void handleGenerate(message)}
+          topSlot={templateChips ?? undefined}
+          bottomLeftSlot={imagenBottomLeftSlot}
+          bottomRightSlot={
+            selectedCard ? (
+              <button type="button" onClick={() => setShowFullPromptDrawer((v) => !v)} aria-label="Prompt complet" className={`inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12px] ${showFullPromptDrawer ? "bg-blue-100 text-blue-700" : "text-slate-700 hover:bg-slate-200/70"}`}>
+                <FileText className="h-[15px] w-[15px]" /> Prompt
+              </button>
+            ) : undefined
+          }
         />
       </footer>
 
       <AnimatePresence>
         {showConsentModal && (
-          <motion.div
-            initial={reducedMotion ? { opacity: 1 } : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 px-4 backdrop-blur-xs"
-          >
-            <motion.div
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="imagen-consent-title"
-              data-testid="imagen-consent-modal"
-              initial={reducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.96 }}
-              className="w-full max-w-[420px] rounded-[24px] border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl"
-            >
-              <h2 id="imagen-consent-title" className="text-[18px] font-medium leading-snug text-slate-900">
-                Création de contenus à partir d'images et de fichiers
-              </h2>
-              <p className="mt-3 text-[13px] leading-relaxed text-slate-600">
-                Assurez-vous de disposer des droits nécessaires sur tous les fichiers et
-                images que vous importez. Lorsque vous utilisez Imagen, vous devez
-                respecter le Règlement sur les utilisations interdites.
-              </p>
-              <div className="mt-6 flex items-center justify-end gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setShowConsentModal(false)}
-                  className="rounded-full px-4 py-2 text-xs font-medium text-blue-600 transition-colors hover:bg-blue-50"
-                >
-                  Annuler
-                </button>
-                <button
-                  type="button"
-                  data-testid="imagen-consent-accept"
-                  onClick={handleAcceptConsent}
-                  className="rounded-full bg-blue-600 px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700"
-                >
-                  Accepter
-                </button>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-4 backdrop-blur-xs">
+            <motion.div role="dialog" aria-modal="true" className="w-full max-w-[420px] rounded-[24px] border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl">
+              <h2 className="text-[18px] font-medium">Création de contenus à partir d'images</h2>
+              <p className="mt-3 text-[13px] leading-relaxed text-slate-600">Assurez-vous de disposer des droits nécessaires sur les images importées.</p>
+              <div className="mt-6 flex justify-end gap-2.5">
+                <button type="button" onClick={() => setShowConsentModal(false)} className="rounded-full px-4 py-2 text-xs font-medium text-blue-600">Annuler</button>
+                <button type="button" onClick={handleAcceptConsent} className="rounded-full bg-blue-600 px-5 py-2 text-xs font-semibold text-white">Accepter</button>
               </div>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+function SparklesMark() {
+  return <SparklesIcon className="h-7 w-7 animate-spin text-sky-300" />;
+}
+
+function SparklesIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z" />
+      <path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z" />
+    </svg>
   );
 }

@@ -425,8 +425,22 @@
 .nb-gen-mist-a { animation: nb-gen-mist 4.5s ease-in-out infinite; }
 .nb-gen-mist-b { animation: nb-gen-mist 5.2s ease-in-out infinite reverse; }
 
+@keyframes nb-imagen-blur-reveal {
+  0% { opacity: 0; filter: blur(18px); transform: scale(1.05); }
+  45% { opacity: 0.72; filter: blur(8px); transform: scale(1.015); }
+  100% { opacity: 1; filter: blur(0px); transform: scale(1); }
+}
+
+@keyframes nb-imagen-glass-shimmer {
+  0% { transform: translate3d(-110%, 0, 0); }
+  100% { transform: translate3d(120%, 0, 0); }
+}
+
+.nb-imagen-blur-reveal { animation: nb-imagen-blur-reveal 620ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.nb-imagen-glass-shimmer { animation: nb-imagen-glass-shimmer 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
 @media (prefers-reduced-motion: reduce) {
-  .nb-gen-mist-a, .nb-gen-mist-b { animation: none !important; }
+  .nb-gen-mist-a, .nb-gen-mist-b, .nb-imagen-blur-reveal, .nb-imagen-glass-shimmer { animation: none !important; }
 }
 
 .nb-edit-scanline { animation: nb-edit-scanline 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite; will-change: transform, opacity; }

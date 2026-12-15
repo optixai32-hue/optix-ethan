@@ -114,6 +114,10 @@ export interface AppInputBarProps {
   tabReadingEnabled?: boolean;
   currentTabUrl?: string | null;
   onToggleTabReading?: () => void;
+  /** Optional slots for surface-specific controls (e.g. Imagen actions). */
+  topSlot?: React.ReactNode;
+  bottomLeftSlot?: React.ReactNode;
+  bottomRightSlot?: React.ReactNode;
 }
 
 const AppInputBar = React.memo(
@@ -136,6 +140,9 @@ const AppInputBar = React.memo(
     tabReadingEnabled,
     currentTabUrl,
     onToggleTabReading,
+    topSlot,
+    bottomLeftSlot,
+    bottomRightSlot,
   }: AppInputBarProps) => {
     const t = useTranslations("chat.input");
     const { isMobile } = useScreenSize();
@@ -747,10 +754,12 @@ const AppInputBar = React.memo(
               );
             })()}
           </div>
+          {bottomLeftSlot}
         </div>
 
         {/* Bottom right controls */}
         <div className="flex flex-row items-center gap-1">
+          {bottomRightSlot}
           {showMicButton &&
             (sttEnabled ? (
               <MicrophoneButton
@@ -904,6 +913,7 @@ const AppInputBar = React.memo(
               </div>
             </div>
 
+            {topSlot}
             <div className="flex flex-row items-center w-full">
               <Popover
                 open={user?.preferences?.shortcut_enabled && showPrompts}
