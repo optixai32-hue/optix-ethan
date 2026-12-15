@@ -340,7 +340,7 @@ export function ImagenStudioPage({
         }}
       />
 
-      <header className="relative z-30 flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-y-1.5 border-b border-slate-100 bg-white/90 px-4 pt-2 pb-1 backdrop-blur-md sm:h-16 sm:flex-nowrap sm:px-6 sm:py-0">
+      <header className="relative z-30 flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-y-1.5 bg-white/90 px-4 pt-2 pb-1 backdrop-blur-md sm:h-16 sm:flex-nowrap sm:px-6 sm:py-0">
         <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
