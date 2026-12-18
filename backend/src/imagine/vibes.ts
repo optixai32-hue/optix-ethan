@@ -180,10 +180,14 @@ export async function vibesAnimateVideo(input: {
   batchId?: string;
   contentId?: string;
   prompt?: string;
+  variations?: number;
 }): Promise<{ batchId: string }> {
   const body: Record<string, unknown> = {
     project_id: VIBES_PROJECT_ID,
     prompt: input.prompt?.trim() || undefined,
+    variations: input.variations
+      ? Math.min(Math.max(input.variations, 1), 4)
+      : undefined,
     poll: false,
   };
   if (input.source) {

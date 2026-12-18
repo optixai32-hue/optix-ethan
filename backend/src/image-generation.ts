@@ -338,35 +338,46 @@ export interface SavedImageFile {
   size: number;
 }
 
-/** Generate an image and persist it through the file store. */
+/** Generate one or more images and persist each through the file store. */
+export async function generateAndSaveImages(
+  prompt: string,
+  count: number,
+  metadata: Record<string, unknown> = {},
+  options: GenerateImageOptions = {},
+): Promise<SavedImageFile[]> {
+  const images = await generateSdImages(prompt, count, options);
+  const saved: SavedImageFile[] = [];
+  for (const [index, image] of images.entries()) {
+    const id = randomUUID();
+    const extension = extensionFor(image.contentType);
+    const key = `${id}${extension}`;
+    const name = `generated-image-${Date.now()}-${index + 1}${extension}`;
+    await putFile(key, image.bytes);
+    saved.push({
+      id: key,
+      url: `/api/chat/file/${key}`,
+      nelthaiUrl: image.nelthaiUrl ?? undefined,
+      name,
+      type: "image",
+      content_type: image.contentType,
+      size: image.bytes.length,
+    });
+  }
+  logger.info("generateAndSaveImages", {
+    count: saved.length,
+    mode: options.sourceImages?.length ? "image-to-image" : "text-to-image",
+  });
+  return saved;
+}
+
+/** Backward-compatible single-image helper. */
 export async function generateAndSaveImage(
   prompt: string,
   count: number,
   metadata: Record<string, unknown> = {},
   options: GenerateImageOptions = {},
 ): Promise<SavedImageFile> {
-  const images = await generateSdImages(prompt, count, options);
-  const image = images[0]!;
-  const id = randomUUID();
-  const extension = extensionFor(image.contentType);
-  const key = `${id}${extension}`;
-  const name = `generated-image-${Date.now()}${extension}`;
-  await putFile(key, image.bytes);
-  logger.info("generateAndSaveImage", {
-    key,
-    url: `/api/chat/file/${key}`,
-    name,
-    contentType: image.contentType,
-    size: image.bytes.length,
-    mode: options.sourceImages?.length ? "image-to-image" : "text-to-image",
-  });
-  return {
-    id: key,
-    url: `/api/chat/file/${key}`,
-    nelthaiUrl: image.nelthaiUrl ?? undefined,
-    name,
-    type: "image",
-    content_type: image.contentType,
-    size: image.bytes.length,
-  };
+  const files = await generateAndSaveImages(prompt, count, metadata, options);
+  const file = files[0]!;
+  return file;
 }

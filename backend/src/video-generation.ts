@@ -26,6 +26,8 @@ export interface GenerateVideoOptions {
   aspectRatio?: VibesAspectRatio;
   resolution?: VibesResolution;
   sourceImage?: VideoSourceImage;
+  /** Number of variations to request from the Vibes gateway (1-4). */
+  variations?: number;
   onPhase?: (phase: VideoPhase) => void;
   onBatchId?: (batchId: string) => void;
   onRetry?: (attempt: number, total: number) => void;
@@ -258,6 +260,7 @@ export async function generateAndSaveVideo(
             prompt: "Uploaded image",
           },
           prompt,
+          variations: options.variations,
         });
         batchId = result.batchId;
       } else {
@@ -265,6 +268,7 @@ export async function generateAndSaveVideo(
           prompt,
           aspectRatio: options.aspectRatio,
           resolution: options.resolution,
+          variations: options.variations,
         });
         batchId = result.batchId;
       }

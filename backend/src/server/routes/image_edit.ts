@@ -1,15 +1,12 @@
 /**
- * Direct image-edit route used by the in-chat Nano Banana editor.
+ * Direct image generation/edit route used by the Imagen studio.
  *
- * POST /image/edit  { prompt, sourceUrl? } -> { url, file_id }
- *
- * Calls the same image model as the chat tool but returns the result to the
- * caller instead of emitting chat packets, so the editor can keep its own
- * history and stay open.
+ * POST /image/edit  { prompt, sourceUrls?: string[], count?: number }
+ *   -> { url, file_id, urls, file_ids }
  */
 import { Hono } from "hono";
 import { z } from "zod";
-import { generateAndSaveImage } from "../../image-generation";
+import { generateAndSaveImages } from "../../image-generation";
 import type { NelthaiImageSource } from "../../imagine/nelthai";
 import { getAuthContext } from "./chat";
 
@@ -22,7 +19,35 @@ export const imageEditRoutes = new Hono();
 const editSchema = z.object({
   prompt: z.string().min(1).max(4000),
   sourceUrl: z.string().max(4000).optional(),
+  sourceUrls: z.array(z.string().max(4000)).max(8).optional(),
+  count: z.number().int().min(1).max(4).optional(),
 });
+
+async function toSource(url: string): Promise<NelthaiImageSource | null> {
+  if (/^https?:\/\//i.test(url)) return { kind: "url", url };
+  const match = url.match(/\/api\/chat\/file\/([^/?#]+)/);
+  if (!match?.[1]) return null;
+  const key = decodeURIComponent(match[1]);
+  try {
+    const res = await fetch(
+      `${API_BASE_URL}/api/chat/file/${encodeURIComponent(key)}`,
+      { signal: AbortSignal.timeout(30_000) },
+    );
+    if (!res.ok) return null;
+    const bytes = Buffer.from(await res.arrayBuffer());
+    const contentType =
+      (res.headers.get("content-type") ?? "image/png").split(";")[0]?.trim() ||
+      "image/png";
+    return {
+      kind: "bytes",
+      bytes,
+      filename: `source${contentType.includes("webp") ? ".webp" : ".png"}`,
+      contentType,
+    };
+  } catch {
+    return null;
+  }
+}
 
 imageEditRoutes.post("/edit", async (c) => {
   await getAuthContext(c);
@@ -32,48 +57,33 @@ imageEditRoutes.post("/edit", async (c) => {
     body = editSchema.parse(await c.req.json());
   } catch (err) {
     return c.json(
-      { detail: `Invalid image edit request: ${err instanceof Error ? err.message : String(err)}` },
+      {
+        detail: `Invalid image edit request: ${err instanceof Error ? err.message : String(err)}`,
+      },
       400,
     );
   }
 
-  let sourceImages: NelthaiImageSource[] = [];
-  if (body.sourceUrl) {
-    if (/^https?:\/\//i.test(body.sourceUrl)) {
-      sourceImages = [{ kind: "url", url: body.sourceUrl }];
-    } else {
-      const match = body.sourceUrl.match(/\/api\/chat\/file\/([^/?#]+)/);
-      if (match?.[1]) {
-        const key = decodeURIComponent(match[1]);
-        try {
-          const res = await fetch(
-            `${API_BASE_URL}/api/chat/file/${encodeURIComponent(key)}`,
-            { signal: AbortSignal.timeout(30_000) },
-          );
-          if (res.ok) {
-            const bytes = Buffer.from(await res.arrayBuffer());
-            const contentType =
-              (res.headers.get("content-type") ?? "image/png").split(";")[0]?.trim() ||
-              "image/png";
-            sourceImages = [
-              {
-                kind: "bytes",
-                bytes,
-                filename: `source${contentType.includes("webp") ? ".webp" : ".png"}`,
-                contentType,
-              },
-            ];
-          }
-        } catch {
-          // Fall through to text-to-image if the source cannot be read.
-        }
-      }
-    }
-  }
+  const urls = [...(body.sourceUrls ?? []), ...(body.sourceUrl ? [body.sourceUrl] : [])]
+    .slice(0, 8);
+  const sourceImages = (
+    await Promise.all(urls.map(toSource))
+  ).filter((s): s is NelthaiImageSource => s !== null);
 
   try {
-    const file = await generateAndSaveImage(body.prompt, 1, {}, { sourceImages });
-    return c.json({ url: file.nelthaiUrl ?? file.url, file_id: file.id });
+    const files = await generateAndSaveImages(
+      body.prompt,
+      body.count ?? 1,
+      {},
+      { sourceImages },
+    );
+    const urlsOut = files.map((file) => file.nelthaiUrl ?? file.url);
+    return c.json({
+      url: urlsOut[0] ?? "",
+      urls: urlsOut,
+      file_id: files[0]?.id ?? "",
+      file_ids: files.map((file) => file.id),
+    });
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);
     return c.json({ detail }, 500);

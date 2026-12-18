@@ -116,10 +116,25 @@ export function ImagenStudioPage({
   const [copiedPrompt, setCopiedPrompt] = useState(false);
 
   const [openPopover, setOpenPopover] = useState<
-    null | "subject" | "tag" | "format" | "quality" | "plus" | "samples"
+    | null
+    | "subject"
+    | "tag"
+    | "format"
+    | "quality"
+    | "plus"
+    | "samples"
+    | "media"
+    | "ratio"
+    | "variation"
   >(null);
   const [aspectFormat, setAspectFormat] = useState<ImagenAspectFormat>("1:1");
   const [qualityMode, setQualityMode] = useState<ImagenQualityMode>("Auto");
+  const [mediaKind, setMediaKind] = useState<"image" | "video">("image");
+  const [imageRatio, setImageRatio] = useState<ImagenAspectFormat>("1:1");
+  const [videoRatio, setVideoRatio] = useState<"16:9" | "1:1" | "9:16">("16:9");
+  const [variation, setVariation] = useState(2);
+  const [videoResolution, setVideoResolution] = useState<"480p" | "720p">("480p");
+  const [attachedPhotos, setAttachedPhotos] = useState<AttachedPhoto[]>([]);
 
   const [attachedPhoto, setAttachedPhoto] = useState<AttachedPhoto | null>(null);
   const [hasAcceptedConsent, setHasAcceptedConsent] = useState(false);
@@ -534,18 +549,23 @@ export function ImagenStudioPage({
     setGenerationError(null);
     setIsGenerating(true);
 
+    const finalPrompt =
+      mediaKind === "image"
+        ? `${promptToRun} — génère ${variation} variation${variation > 1 ? "s" : ""} (format ${imageRatio})`
+        : promptToRun;
+
     try {
       let outputSrc: string;
 
       if (mockMode) {
         await new Promise((r) => window.setTimeout(r, 850));
         const baseSrc =
+          attachedPhotos[0]?.src ??
           attachedPhoto?.src ??
           selectedCard?.imageSrc ??
           cards[0]?.imageSrc ??
           IMAGEN_CARDS[0]?.imageSrc ??
           "";
-
         if (selectedCard) {
           const styled = await applyMockStyleEdit(
             baseSrc,
@@ -555,20 +575,40 @@ export function ImagenStudioPage({
             customDetails.trim() ||
             (editedCardPrompt.trim() &&
               editedCardPrompt.trim() !== selectedCard.pixloopPrompt.trim())
-              ? await applyMockDescribeEdit(styled, promptToRun)
+              ? await applyMockDescribeEdit(styled, finalPrompt)
               : styled;
         } else {
-          outputSrc = await applyMockDescribeEdit(baseSrc, promptToRun);
+          outputSrc = await applyMockDescribeEdit(baseSrc, finalPrompt);
         }
+      } else if (mediaKind === "video") {
+        const res = await fetch("/api/video/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            prompt: finalPrompt,
+            aspectRatio: videoRatio,
+            resolution: videoResolution,
+            variations: variation,
+            sourceUrl: attachedPhotos[0]?.src ?? attachedPhoto?.src,
+          }),
+          signal: AbortSignal.timeout(240_000),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          url?: string;
+          detail?: string;
+        };
+        if (!res.ok) throw new Error(data.detail || "Génération vidéo impossible.");
+        if (!data.url) throw new Error("Aucune vidéo retournée par le modèle.");
+        outputSrc = data.url;
       } else {
         const res = await fetch("/api/image/edit", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            prompt: `${promptToRun} [Format ${aspectFormat}, Mode ${qualityMode}]`,
-            sourceUrl: attachedPhoto?.src?.startsWith("http")
-              ? attachedPhoto.src
-              : undefined,
+            prompt: finalPrompt,
+            sourceUrls: attachedPhotos.map((photo) => photo.src),
+            sourceUrl: attachedPhoto?.src,
+            count: variation,
           }),
           signal: AbortSignal.timeout(240_000),
         });
@@ -589,9 +629,12 @@ export function ImagenStudioPage({
 
       setGeneratedResult({
         src: outputSrc,
-        prompt: promptToRun,
-        format: aspectFormat,
-        tagLabel: selectedCard ? styleTag : qualityMode,
+        prompt: finalPrompt,
+        format: mediaKind === "video" ? videoRatio : imageRatio,
+        tagLabel:
+          mediaKind === "video"
+            ? `${videoResolution} · ${variation} variations`
+            : `${imageRatio} · ${variation} variations`,
       });
     } catch (err: unknown) {
       setGenerationError(
@@ -763,92 +806,134 @@ export function ImagenStudioPage({
     </div>
   ) : null;
 
+  const ratioOptions: readonly string[] =
+    mediaKind === "video"
+      ? (["16:9", "1:1", "9:16"] as const)
+      : IMAGEN_FORMATS;
+  const activeRatio = mediaKind === "video" ? videoRatio : imageRatio;
+
   const imagenBottomLeftSlot = (
-    <div className="relative flex items-center gap-1.5">
-      <div className="relative">
+    <div className="flex flex-wrap items-center gap-1.5">
+      {/* Media type selector (Images / Vidéo) */}
+      <div className="relative inline-flex h-8 items-center rounded-[10px] bg-[#dde3ec] pl-2.5 pr-1.5 text-[12.5px] font-medium text-slate-800">
         <button
           type="button"
-          onClick={() => setOpenPopover((p) => (p === "plus" ? null : "plus"))}
-          aria-label="Options Imagen"
-          className="flex size-8 items-center justify-center rounded-full text-slate-700 hover:bg-slate-200/70"
+          data-testid="imagen-media-button"
+          onClick={() => setOpenPopover((p) => (p === "media" ? null : "media"))}
+          className="inline-flex items-center gap-1.5"
         >
-          <Plus className="h-[18px] w-[18px]" />
+          <Images className="h-3.5 w-3.5" />
+          <span>{mediaKind === "image" ? "Images" : "Vidéo"}</span>
+          <ChevronDown className="h-3.5 w-3.5 opacity-70" />
         </button>
-        {openPopover === "plus" && (
-          <div className="absolute bottom-10 left-0 z-40 w-56 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
-            <button type="button" onClick={handleRequestPhotoUpload} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs text-slate-800 hover:bg-slate-100">
-              <ImagePlus className="h-3.5 w-3.5" /> Importer une photo
+        {openPopover === "media" && (
+          <div className="absolute bottom-10 left-0 z-40 w-40 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
+            <button
+              type="button"
+              onClick={() => { setMediaKind("image"); setOpenPopover(null); }}
+              className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs ${mediaKind === "image" ? "bg-blue-50 text-blue-900" : "text-slate-700 hover:bg-slate-100"}`}
+            >
+              Images {mediaKind === "image" && <Check className="h-3 w-3 text-blue-600" />}
             </button>
-            <button type="button" onClick={() => setOpenPopover("samples")} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs text-slate-800 hover:bg-slate-100">
-              <Wand2 className="h-3.5 w-3.5" /> Choisir une photo d'exemple
+            <button
+              type="button"
+              onClick={() => { setMediaKind("video"); setOpenPopover(null); }}
+              className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs ${mediaKind === "video" ? "bg-blue-50 text-blue-900" : "text-slate-700 hover:bg-slate-100"}`}
+            >
+              Vidéo {mediaKind === "video" && <Check className="h-3 w-3 text-blue-600" />}
             </button>
-            <button type="button" onClick={() => setOpenPopover("format")} className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs text-slate-800 hover:bg-slate-100">
-              Format ({aspectFormat}) <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-            </button>
-            <button type="button" onClick={() => setOpenPopover("quality")} className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs text-slate-800 hover:bg-slate-100">
-              Qualité ({qualityMode}) <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-            </button>
-            {selectedCard && (
-              <button type="button" onClick={() => { setShowFullPromptDrawer((v) => !v); setOpenPopover(null); }} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs text-slate-800 hover:bg-slate-100">
-                <FileText className="h-3.5 w-3.5" /> {showFullPromptDrawer ? "Masquer le prompt" : "Voir le prompt"}
-              </button>
-            )}
           </div>
         )}
-        {openPopover === "samples" && (
-          <div className="absolute bottom-10 left-0 z-40 w-60 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
-            <div className="mb-1.5 px-2 text-[11px] font-medium text-slate-500">Photos d'exemple</div>
-            {SAMPLE_UPLOAD_PHOTOS.map((sample) => (
-              <button key={sample.name} type="button" onClick={() => { setHasAcceptedConsent(true); setAttachedPhoto(sample); setOpenPopover(null); }} className="flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left text-xs text-slate-800 hover:bg-slate-100">
-                <img src={sample.src} alt={sample.name} className="h-7 w-7 rounded-md object-cover" />
-                <span className="truncate">{sample.name}</span>
-              </button>
-            ))}
-          </div>
-        )}
-        {openPopover === "format" && (
+      </div>
+
+      {/* Ratio selector */}
+      <div className="relative inline-flex h-8 items-center rounded-[10px] bg-[#e2e7ef] px-2.5 text-[12.5px] font-medium text-slate-800">
+        <button
+          type="button"
+          data-testid="imagen-ratio-button"
+          onClick={() => setOpenPopover((p) => (p === "ratio" ? null : "ratio"))}
+          className="inline-flex items-center gap-1.5"
+        >
+          <span>Ratio {activeRatio}</span>
+          <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+        </button>
+        {openPopover === "ratio" && (
           <div className="absolute bottom-10 left-0 z-40 w-36 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
-            {IMAGEN_FORMATS.map((fmt) => (
-              <button key={fmt} type="button" onClick={() => { setAspectFormat(fmt); setOpenPopover(null); }} className={`flex w-full items-center justify-between rounded-xl px-3 py-1.5 text-xs ${aspectFormat === fmt ? "bg-blue-50 text-blue-900" : "text-slate-700 hover:bg-slate-100"}`}>
-                {fmt} {aspectFormat === fmt && <Check className="h-3 w-3 text-blue-600" />}
-              </button>
-            ))}
-          </div>
-        )}
-        {openPopover === "quality" && (
-          <div className="absolute bottom-10 left-0 z-40 w-36 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
-            {IMAGEN_QUALITY_MODES.map((q) => (
-              <button key={q} type="button" onClick={() => { setQualityMode(q); setOpenPopover(null); }} className={`flex w-full items-center justify-between rounded-xl px-3 py-1.5 text-xs ${qualityMode === q ? "bg-blue-50 text-blue-900" : "text-slate-700 hover:bg-slate-100"}`}>
-                {q} {qualityMode === q && <Check className="h-3 w-3 text-blue-600" />}
+            {ratioOptions.map((fmt) => (
+              <button
+                key={fmt}
+                type="button"
+                onClick={() => {
+                  if (mediaKind === "video") setVideoRatio(fmt as "16:9" | "1:1" | "9:16");
+                  else setImageRatio(fmt as ImagenAspectFormat);
+                  setOpenPopover(null);
+                }}
+                className={`flex w-full items-center justify-between rounded-xl px-3 py-1.5 text-xs ${activeRatio === fmt ? "bg-blue-50 text-blue-900" : "text-slate-700 hover:bg-slate-100"}`}
+              >
+                {fmt} {activeRatio === fmt && <Check className="h-3 w-3 text-blue-600" />}
               </button>
             ))}
           </div>
         )}
       </div>
-      <div className="inline-flex h-8 items-center rounded-[10px] bg-[#dde3ec] pl-2.5 pr-1.5 text-[12.5px] font-medium text-slate-800">
-        <button type="button" data-testid="imagen-images-button" onClick={handleRequestPhotoUpload} className="inline-flex items-center gap-1.5 pr-1.5">
-          <Images className="h-3.5 w-3.5" /> Images
+
+      {/* Quality selector (video only) */}
+      {mediaKind === "video" && (
+        <div className="relative inline-flex h-8 items-center rounded-[10px] bg-[#e2e7ef] px-2.5 text-[12.5px] font-medium text-slate-800">
+          <button
+            type="button"
+            data-testid="imagen-quality-button"
+            onClick={() => setOpenPopover((p) => (p === "quality" ? null : "quality"))}
+            className="inline-flex items-center gap-1.5"
+          >
+            <span>Qualité {videoResolution}</span>
+            <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+          </button>
+          {openPopover === "quality" && (
+            <div className="absolute bottom-10 left-0 z-40 w-32 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
+              {(["480p", "720p"] as const).map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  onClick={() => { setVideoResolution(q); setOpenPopover(null); }}
+                  className={`flex w-full items-center justify-between rounded-xl px-3 py-1.5 text-xs ${videoResolution === q ? "bg-blue-50 text-blue-900" : "text-slate-700 hover:bg-slate-100"}`}
+                >
+                  {q} {videoResolution === q && <Check className="h-3 w-3 text-blue-600" />}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Variation selector (1-4, default 2) */}
+      <div className="relative inline-flex h-8 items-center rounded-[10px] bg-[#e2e7ef] px-2.5 text-[12.5px] font-medium text-slate-800">
+        <button
+          type="button"
+          data-testid="imagen-variation-button"
+          onClick={() => setOpenPopover((p) => (p === "variation" ? null : "variation"))}
+          className="inline-flex items-center gap-1.5"
+        >
+          <span>Variation {variation}</span>
+          <ChevronDown className="h-3.5 w-3.5 opacity-70" />
         </button>
-        <button type="button" data-testid="imagen-exit-images-chip" onClick={onBackToChat} aria-label="Quitter Imagen" className="flex h-4 w-4 items-center justify-center rounded-full bg-white/85 text-slate-700">
-          <X className="h-2.5 w-2.5" />
-        </button>
+        {openPopover === "variation" && (
+          <div className="absolute bottom-10 left-0 z-40 w-32 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
+            {[1, 2, 3, 4].map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => { setVariation(n); setOpenPopover(null); }}
+                className={`flex w-full items-center justify-between rounded-xl px-3 py-1.5 text-xs ${variation === n ? "bg-blue-50 text-blue-900" : "text-slate-700 hover:bg-slate-100"}`}
+              >
+                {n} {variation === n && <Check className="h-3 w-3 text-blue-600" />}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
-
-  const imagenBottomRightSlot = selectedCard ? (
-    <button
-      type="button"
-      data-testid="imagen-toggle-full-prompt"
-      onClick={() => setShowFullPromptDrawer((v) => !v)}
-      aria-label="Prompt complet"
-      className={`inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium ${
-        showFullPromptDrawer ? "bg-blue-100 text-blue-700" : "text-slate-700 hover:bg-slate-200/70"
-      }`}
-    >
-      <FileText className="h-[15px] w-[15px]" /> Prompt
-    </button>
-  ) : undefined;
 
   return (
     <div
@@ -879,11 +964,30 @@ export function ImagenStudioPage({
         ref={fileInputRef}
         type="file"
         accept="image/*"
+        multiple={mediaKind === "image"}
         aria-label="Importer une photo depuis votre appareil"
         className="hidden"
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) readFileAsPhoto(file);
+        onChange={async (e) => {
+          const files = Array.from(e.target.files ?? [])
+            .filter((file) => file.type.startsWith("image/"));
+          const limit = mediaKind === "image" ? 8 : 1;
+          const accepted = files.slice(0, limit);
+          const next = await Promise.all(
+            accepted.map(
+              (file) =>
+                new Promise<AttachedPhoto>((resolve) => {
+                  const reader = new FileReader();
+                  reader.onload = () =>
+                    resolve({ name: file.name, src: String(reader.result) });
+                  reader.readAsDataURL(file);
+                }),
+            ),
+          );
+          setAttachedPhotos((prev) =>
+            (mediaKind === "image" ? [...prev, ...next] : next).slice(0, limit),
+          );
+          setAttachedPhoto(next[0] ?? attachedPhoto);
+          setOpenPopover(null);
           e.target.value = "";
         }}
       />
@@ -1218,7 +1322,6 @@ export function ImagenStudioPage({
           onSubmit={(message) => void handleGenerate(message)}
           topSlot={templateChips ?? undefined}
           bottomLeftSlot={imagenBottomLeftSlot}
-          bottomRightSlot={imagenBottomRightSlot}
         />
       </footer>
 
