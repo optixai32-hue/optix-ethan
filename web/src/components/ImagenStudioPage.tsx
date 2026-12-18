@@ -47,6 +47,7 @@ import {
   applyMockStyleEdit,
 } from "@/utils/nanoBananaCanvasEdit";
 import { getAspectClassForRatio } from "@/utils/nanoBananaEditor";
+import { ImageGeneration } from "@/components/agents/image-generation";
 import AppInputBar, {
   type AppInputBarHandle,
 } from "@/sections/input/AppInputBar";
@@ -144,6 +145,7 @@ export function ImagenStudioPage({
   const [generationError, setGenerationError] = useState<string | null>(null);
   const [generatedResult, setGeneratedResult] = useState<{
     src: string;
+    urls: string[];
     prompt: string;
     format: ImagenAspectFormat;
     tagLabel: string;
@@ -556,6 +558,7 @@ export function ImagenStudioPage({
 
     try {
       let outputSrc: string;
+      let outputUrls: string[] = [];
 
       if (mockMode) {
         await new Promise((r) => window.setTimeout(r, 850));
@@ -595,11 +598,13 @@ export function ImagenStudioPage({
         });
         const data = (await res.json().catch(() => ({}))) as {
           url?: string;
+          urls?: string[];
           detail?: string;
         };
         if (!res.ok) throw new Error(data.detail || "Génération vidéo impossible.");
         if (!data.url) throw new Error("Aucune vidéo retournée par le modèle.");
         outputSrc = data.url;
+        outputUrls = data.urls ?? [data.url];
       } else {
         const res = await fetch("/api/image/edit", {
           method: "POST",
@@ -614,6 +619,7 @@ export function ImagenStudioPage({
         });
         const data = (await res.json().catch(() => ({}))) as {
           url?: string;
+          urls?: string[];
           detail?: string;
         };
         if (!res.ok) {
@@ -625,10 +631,12 @@ export function ImagenStudioPage({
           throw new Error("Aucune image retournée par le modèle.");
         }
         outputSrc = data.url;
+        outputUrls = data.urls ?? [data.url];
       }
 
       setGeneratedResult({
         src: outputSrc,
+        urls: outputUrls.length > 0 ? outputUrls : [outputSrc],
         prompt: finalPrompt,
         format: mediaKind === "video" ? videoRatio : imageRatio,
         tagLabel:
@@ -1049,36 +1057,60 @@ export function ImagenStudioPage({
             data-testid="imagen-result-stage"
             className="flex w-full max-w-[680px] flex-col items-center justify-center px-4 pb-4"
           >
-            <motion.div
-              initial={reducedMotion ? false : { opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              className={`relative w-full max-w-[390px] overflow-hidden rounded-[24px] border border-white/20 bg-white/[0.06] shadow-[0_28px_72px_rgba(0,0,0,0.55)] backdrop-blur-xl ${getAspectClassForRatio(
-                aspectFormat,
-              )}`}
-            >
-              {isGenerating ? (
-                <div className="relative flex h-full w-full flex-col items-center justify-center gap-3 p-6 text-center">
-                  <div className="nb-gen-mist-a pointer-events-none absolute -left-10 -top-10 h-56 w-56 rounded-full bg-sky-400/25 blur-3xl" />
-                  <div className="nb-gen-mist-b pointer-events-none absolute -bottom-10 -right-10 h-56 w-56 rounded-full bg-indigo-400/25 blur-3xl" />
-                  <Sparkles className="h-7 w-7 animate-spin text-sky-300" />
-                  <span className={`text-sm font-medium ${isLight ? "text-slate-900" : "text-white"}`}>
-                    Création avec Imagen en cours…
-                  </span>
-                  <span className={`line-clamp-3 max-w-xs text-xs ${isLight ? "text-slate-600" : "text-white/65"}`}>
-                    {effectivePrompt}
-                  </span>
-                </div>
-              ) : (
-                generatedResult && (
-                  <img
-                    src={generatedResult.src}
-                    alt={generatedResult.prompt}
-                    className="h-full w-full object-cover"
-                  />
-                )
-              )}
-            </motion.div>
+            <div className="flex w-full flex-wrap items-start justify-center gap-4 px-4 pb-2">
+              {isGenerating
+                ? Array.from({ length: variation }, (_, index) => (
+                    <motion.div
+                      key={`generating-${index}`}
+                      initial={reducedMotion ? false : { opacity: 0, scale: 0.96 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ duration: 0.3, delay: index * 0.05 }}
+                      className="w-[min(44vw,320px)] max-w-[320px]"
+                    >
+                      <ImageGeneration
+                        status="generating"
+                        size="fluid"
+                        className="w-full"
+                        statusText={mediaKind === "video" ? "Création vidéo…" : "Création image…"}
+                        aspectRatio={mediaKind === "video" ? videoRatio : imageRatio}
+                      />
+                    </motion.div>
+                  ))
+                : generatedResult?.urls.map((src, index) => (
+                    <motion.div
+                      key={`${src}-${index}`}
+                      initial={reducedMotion ? false : { opacity: 0, scale: 0.96 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ duration: 0.3, delay: index * 0.04 }}
+                      className="w-[min(44vw,320px)] max-w-[320px]"
+                    >
+                      <ImageGeneration
+                        status="complete"
+                        size="fluid"
+                        className="w-full"
+                        showStatus={false}
+                        aspectRatio={generatedResult.format}
+                      >
+                        {mediaKind === "video" ? (
+                          <video
+                            src={src}
+                            controls
+                            loop
+                            muted
+                            playsInline
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <img
+                            src={src}
+                            alt={`${generatedResult.prompt} — variation ${index + 1}`}
+                            className="h-full w-full object-cover"
+                          />
+                        )}
+                      </ImageGeneration>
+                    </motion.div>
+                  ))}
+            </div>
 
             {generatedResult && !isGenerating && (
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
