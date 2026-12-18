@@ -41,6 +41,9 @@ interface CardSpec {
   prompt: string;
   imageSrc: string;
   mobileImageSrc?: string;
+  /** object-position for desktop / mobile to keep faces fully visible. */
+  objectPosition?: string;
+  mobileObjectPosition?: string;
   fallbackBg: string;
   side: "left" | "right";
   xPercent: number;
@@ -82,6 +85,7 @@ const CARDS: CardSpec[] = [
     prompt: "Fine art studio still life of glowing orange parrot tulips with dramatic rim lighting",
     imageSrc: "https://ik.imagekit.io/big9hcdtmk/5%20NEW/Cinematic%20Golden-Hour%20Mountain%20Action.jpg?updatedAt=1790546340902",
     mobileImageSrc: "https://ik.imagekit.io/big9hcdtmk/5%20NEW/Salle%20de%20Sport.jpg?updatedAt=1790546340871",
+    mobileObjectPosition: "center 18%",
     fallbackBg: "linear-gradient(160deg, #451a03, #7c2d12 55%, #0c0a09)",
     side: "left",
     xPercent: 1,
@@ -162,6 +166,7 @@ const CARDS: CardSpec[] = [
     tag: "@depthmap",
     prompt: "High-contrast black and white architectural study of repeating concrete arches",
     imageSrc: "https://ik.imagekit.io/big9hcdtmk/5%20NEW/Photorealistic%20Lifestyle%20Travel%20Photography.jpg?updatedAt=1790546340738",
+    objectPosition: "center 18%",
     fallbackBg: "linear-gradient(160deg, #18181b, #3f3f46 60%, #d4d4d8)",
     side: "right",
     xPercent: 80.5,
@@ -202,6 +207,7 @@ const CARDS: CardSpec[] = [
     tag: "@arttoy",
     prompt: "Playful layered spectral gradient curves with tactile 3D paper depth",
     imageSrc: "https://ik.imagekit.io/big9hcdtmk/5%20NEW/Salle%20de%20Sport.jpg?updatedAt=1790546340871",
+    objectPosition: "center 18%",
     fallbackBg: "linear-gradient(160deg, #fb7185, #fbbf24 55%, #38bdf8)",
     side: "right",
     xPercent: 75.5,
@@ -279,6 +285,7 @@ interface ZoomableNanoCardProps {
   card: CardSpec;
   widthPx: number;
   src: string;
+  objectPosition?: string;
   onUsePrompt?: (prompt: string) => void;
 }
 
@@ -286,7 +293,7 @@ interface ZoomableNanoCardProps {
  * Photo card with PC hover zoom (scale + lift + mouse-tracking 3D tilt +
  * inner image zoom). Click/tap inserts the card's prompt directly.
  */
-function ZoomableNanoCard({ card, widthPx, src, onUsePrompt }: ZoomableNanoCardProps) {
+function ZoomableNanoCard({ card, widthPx, src, objectPosition, onUsePrompt }: ZoomableNanoCardProps) {
   const t = useTranslations("chat.welcome.poster");
   const reducedMotion = Boolean(useReducedMotion());
   const [isTouchDevice, setIsTouchDevice] = useState(false);
@@ -359,6 +366,7 @@ function ZoomableNanoCard({ card, widthPx, src, onUsePrompt }: ZoomableNanoCardP
             alt=""
             draggable={false}
             referrerPolicy="no-referrer"
+            style={objectPosition ? { objectPosition } : undefined}
             className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-110"
           />
         </button>
@@ -532,6 +540,11 @@ export function NanoBananaPoster({ onUsePrompt }: NanoBananaPosterProps) {
                       isMobile
                         ? card.mobileImageSrc ?? card.imageSrc
                         : card.imageSrc
+                    }
+                    objectPosition={
+                      isMobile
+                        ? card.mobileObjectPosition ?? card.objectPosition
+                        : card.objectPosition
                     }
                     onUsePrompt={onUsePrompt}
                   />
