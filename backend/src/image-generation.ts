@@ -223,13 +223,18 @@ export async function generateSdImages(
     );
   }
 
+  const maxAttempts = sources.length > 0 ? 2 : wanted;
   const attempts =
     sources.length > 0
       ? [original, original] // image→image: never enrich, keep the source scene
       : original.endsWith(PROMPT_ENRICHMENT) ||
           original.length + PROMPT_ENRICHMENT.length > 4000
         ? [original]
-        : [original, original, `${original}${PROMPT_ENRICHMENT}`];
+        : Array.from({ length: maxAttempts }, (_, i) =>
+            i === 0
+              ? original
+              : `${original} — variant ${i + 1} sur ${maxAttempts}`,
+          );
   const wanted = Math.max(1, count || 1);
   const failures: AttemptFailure[] = [];
 
