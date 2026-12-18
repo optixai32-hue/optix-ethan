@@ -223,6 +223,7 @@ export async function generateSdImages(
     );
   }
 
+  const wanted = Math.max(1, count || 1);
   const maxAttempts = sources.length > 0 ? 2 : wanted;
   const attempts =
     sources.length > 0
@@ -235,7 +236,6 @@ export async function generateSdImages(
               ? original
               : `${original} — variant ${i + 1} sur ${maxAttempts}`,
           );
-  const wanted = Math.max(1, count || 1);
   const failures: AttemptFailure[] = [];
 
   for (let attempt = 0; attempt < attempts.length; attempt++) {
