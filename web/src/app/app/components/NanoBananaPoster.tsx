@@ -40,6 +40,7 @@ interface CardSpec {
   tag: string;
   prompt: string;
   imageSrc: string;
+  mobileImageSrc?: string;
   fallbackBg: string;
   side: "left" | "right";
   xPercent: number;
@@ -79,7 +80,8 @@ const CARDS: CardSpec[] = [
     title: "Botanical Rim Light",
     tag: "@bloom",
     prompt: "Fine art studio still life of glowing orange parrot tulips with dramatic rim lighting",
-    imageSrc: "/home-cards/tulips.png",
+    imageSrc: "https://ik.imagekit.io/big9hcdtmk/5%20NEW/Cinematic%20Golden-Hour%20Mountain%20Action.jpg?updatedAt=1790546340902",
+    mobileImageSrc: "https://ik.imagekit.io/big9hcdtmk/5%20NEW/Salle%20de%20Sport.jpg?updatedAt=1790546340871",
     fallbackBg: "linear-gradient(160deg, #451a03, #7c2d12 55%, #0c0a09)",
     side: "left",
     xPercent: 1,
@@ -99,7 +101,7 @@ const CARDS: CardSpec[] = [
     title: "Sunlit Terrace",
     tag: "@depthmap",
     prompt: "Sunlit Mediterranean garden cafe terrace with dappled golden light and olive trees",
-    imageSrc: "/home-cards/interior.png",
+    imageSrc: "https://ik.imagekit.io/big9hcdtmk/5%20NEW/Cinematic%20Urban%20Realism%20%C3%97%203D%20Cartoon%20Character.jpg?updatedAt=1790546340843",
     fallbackBg: "linear-gradient(160deg, #065f46, #92400e 60%, #1c1917)",
     side: "left",
     xPercent: 8,
@@ -119,7 +121,7 @@ const CARDS: CardSpec[] = [
     title: "Golden Hour Group",
     tag: "@bloom",
     prompt: "Warm golden hour portrait of smiling friends with soft sky bokeh",
-    imageSrc: "/home-cards/friends.png",
+    imageSrc: "https://ik.imagekit.io/big9hcdtmk/image%20edit/Hyper-Realistic%20Human%20%C3%97%20Pixar%203D%20Character%20Studio%20Composite.jpg?updatedAt=1790535152627",
     fallbackBg: "linear-gradient(160deg, #fde68a, #bae6fd 60%, #d6d3d1)",
     side: "left",
     xPercent: 4.5,
@@ -159,7 +161,7 @@ const CARDS: CardSpec[] = [
     title: "Arch Geometry",
     tag: "@depthmap",
     prompt: "High-contrast black and white architectural study of repeating concrete arches",
-    imageSrc: "/home-cards/bwfaces.png",
+    imageSrc: "https://ik.imagekit.io/big9hcdtmk/5%20NEW/Photorealistic%20Lifestyle%20Travel%20Photography.jpg?updatedAt=1790546340738",
     fallbackBg: "linear-gradient(160deg, #18181b, #3f3f46 60%, #d4d4d8)",
     side: "right",
     xPercent: 80.5,
@@ -179,7 +181,7 @@ const CARDS: CardSpec[] = [
     title: "Prism Aura",
     tag: "@backlit",
     prompt: "Artistic silhouette portrait backlit by vibrant amber and cobalt prism light rays",
-    imageSrc: "/home-cards/silhouette.png",
+    imageSrc: "https://ik.imagekit.io/big9hcdtmk/5%20NEW/Intimate%20Low-Light%20iPhone%20Selfie%20Realism.jpg?updatedAt=1790546340771",
     fallbackBg: "linear-gradient(160deg, #1e1b4b, #ea580c 55%, #1d4ed8)",
     side: "right",
     xPercent: 81.5,
@@ -199,7 +201,7 @@ const CARDS: CardSpec[] = [
     title: "Spectral Layers",
     tag: "@arttoy",
     prompt: "Playful layered spectral gradient curves with tactile 3D paper depth",
-    imageSrc: "/home-cards/abstract.png",
+    imageSrc: "https://ik.imagekit.io/big9hcdtmk/5%20NEW/Salle%20de%20Sport.jpg?updatedAt=1790546340871",
     fallbackBg: "linear-gradient(160deg, #fb7185, #fbbf24 55%, #38bdf8)",
     side: "right",
     xPercent: 75.5,
@@ -276,6 +278,7 @@ function randomFallingProp(x: number, delay = 0): FallingProp {
 interface ZoomableNanoCardProps {
   card: CardSpec;
   widthPx: number;
+  src: string;
   onUsePrompt?: (prompt: string) => void;
 }
 
@@ -283,7 +286,7 @@ interface ZoomableNanoCardProps {
  * Photo card with PC hover zoom (scale + lift + mouse-tracking 3D tilt +
  * inner image zoom). Click/tap inserts the card's prompt directly.
  */
-function ZoomableNanoCard({ card, widthPx, onUsePrompt }: ZoomableNanoCardProps) {
+function ZoomableNanoCard({ card, widthPx, src, onUsePrompt }: ZoomableNanoCardProps) {
   const t = useTranslations("chat.welcome.poster");
   const reducedMotion = Boolean(useReducedMotion());
   const [isTouchDevice, setIsTouchDevice] = useState(false);
@@ -352,7 +355,7 @@ function ZoomableNanoCard({ card, widthPx, onUsePrompt }: ZoomableNanoCardProps)
           className={`group relative block overflow-hidden rounded-[20px] border border-white/80 ${card.aspectClass} shadow-[0_14px_34px_rgba(15,23,42,0.16)] transition-shadow duration-200 hover:shadow-[0_24px_48px_rgba(37,99,235,0.28)] focus-visible:outline-2 focus-visible:outline-blue-600`}
         >
           <img
-            src={card.imageSrc}
+            src={src}
             alt=""
             draggable={false}
             referrerPolicy="no-referrer"
@@ -525,6 +528,11 @@ export function NanoBananaPoster({ onUsePrompt }: NanoBananaPosterProps) {
                   <ZoomableNanoCard
                     card={card}
                     widthPx={width}
+                    src={
+                      isMobile
+                        ? card.mobileImageSrc ?? card.imageSrc
+                        : card.imageSrc
+                    }
                     onUsePrompt={onUsePrompt}
                   />
                 </div>
