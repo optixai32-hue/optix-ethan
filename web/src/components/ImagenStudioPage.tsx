@@ -551,7 +551,7 @@ export function ImagenStudioPage({
 
     const finalPrompt =
       mediaKind === "image"
-        ? `${promptToRun} — génère ${variation} variation${variation > 1 ? "s" : ""} (format ${imageRatio})`
+        ? `${promptToRun} — EXACTEMENT ${variation} variation${variation > 1 ? "s" : ""}, pas plus (format ${imageRatio})`
         : promptToRun;
 
     try {
