@@ -159,12 +159,13 @@ export async function waitForNelthaiImages(
       if (["done", "completed", "succeeded"].includes(job.status ?? "")) {
         const urls = resultImageUrls(job);
         if (!urls.length) throw new Error("Image generation failed: no image URL in the job result");
-        // For text-to-image: return ALL urls (each is a distinct variation).
-        // For image-to-image: the last one is the final result.
-        const isImageToImage = job.progress && job.progress.image_urls && job.progress.image_urls.length === 0;
-        const finalUrls = isImageToImage ? [urls[urls.length - 1]] : urls;
+        // Return ALL result URLs — each is a distinct variation for text-to-image.
+        // For image-to-image, the first branch (phase === "image" with progress
+        // URLs) already returned the single final URL earlier. If we reach here
+        // for image-to-image it's an edge case; prefer keeping every variation
+        // over silently dropping to a single image.
         if (lastPhase !== "image") options.onPhase?.("image");
-        return finalUrls;
+        return urls;
       }
       if (["failed", "error", "cancelled"].includes(job.status ?? "")) {
         throw new Error(`Image generation failed: ${job.result?.error || job.status}`);
