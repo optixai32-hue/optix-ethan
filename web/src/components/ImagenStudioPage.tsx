@@ -1065,7 +1065,11 @@ export function ImagenStudioPage({
                       initial={reducedMotion ? false : { opacity: 0, scale: 0.96 }}
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ duration: 0.3, delay: index * 0.05 }}
-                      className="w-[min(44vw,320px)] max-w-[320px]"
+                      className={`w-[min(42vw,290px)] max-w-[290px] rounded-2xl border p-2 ${
+                        isLight
+                          ? "border-slate-200 bg-white/80"
+                          : "border-white/15 bg-white/5"
+                      }`}
                     >
                       <ImageGeneration
                         status="generating"
@@ -1082,7 +1086,11 @@ export function ImagenStudioPage({
                       initial={reducedMotion ? false : { opacity: 0, scale: 0.96 }}
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ duration: 0.3, delay: index * 0.04 }}
-                      className="w-[min(44vw,320px)] max-w-[320px]"
+                      className={`w-[min(42vw,290px)] max-w-[290px] rounded-2xl border p-2 ${
+                        isLight
+                          ? "border-slate-200 bg-white/80"
+                          : "border-white/15 bg-white/5"
+                      }`}
                     >
                       <ImageGeneration
                         status="complete"
