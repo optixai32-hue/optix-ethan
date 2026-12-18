@@ -530,6 +530,8 @@ export function ImagenStudioPage({
     ? effectivePrompt.trim().length > 0
     : freeformPrompt.trim().length > 0 || Boolean(attachedPhoto);
 
+  const toCssAspectRatio = (ratio: string) => ratio.replace(":", " / ");
+
   const handleGenerate = async (instruction?: string) => {
     if (isGenerating) return;
     const typed = (instruction ?? "").trim();
@@ -1065,18 +1067,16 @@ export function ImagenStudioPage({
                       initial={reducedMotion ? false : { opacity: 0, scale: 0.96 }}
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ duration: 0.3, delay: index * 0.05 }}
-                      className={`w-[min(42vw,290px)] max-w-[290px] rounded-2xl border p-2 ${
-                        isLight
-                          ? "border-slate-200 bg-white/80"
-                          : "border-white/15 bg-white/5"
-                      }`}
+                      className="w-[min(42vw,290px)] max-w-[290px]"
                     >
                       <ImageGeneration
                         status="generating"
                         size="fluid"
                         className="w-full"
                         statusText={mediaKind === "video" ? "Création vidéo…" : "Création image…"}
-                        aspectRatio={mediaKind === "video" ? videoRatio : imageRatio}
+                        aspectRatio={toCssAspectRatio(
+                          mediaKind === "video" ? videoRatio : imageRatio,
+                        )}
                       />
                     </motion.div>
                   ))
@@ -1086,18 +1086,14 @@ export function ImagenStudioPage({
                       initial={reducedMotion ? false : { opacity: 0, scale: 0.96 }}
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ duration: 0.3, delay: index * 0.04 }}
-                      className={`w-[min(42vw,290px)] max-w-[290px] rounded-2xl border p-2 ${
-                        isLight
-                          ? "border-slate-200 bg-white/80"
-                          : "border-white/15 bg-white/5"
-                      }`}
+                      className="w-[min(42vw,290px)] max-w-[290px]"
                     >
                       <ImageGeneration
                         status="complete"
                         size="fluid"
                         className="w-full"
                         showStatus={false}
-                        aspectRatio={generatedResult.format}
+                        aspectRatio={toCssAspectRatio(generatedResult.format)}
                       >
                         {mediaKind === "video" ? (
                           <video
