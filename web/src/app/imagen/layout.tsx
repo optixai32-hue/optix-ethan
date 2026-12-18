@@ -1,3 +1,4 @@
+import "@/images-app/app.css";
 import { redirect } from "next/navigation";
 import type { Route } from "next";
 import { unstable_noStore as noStore } from "next/cache";

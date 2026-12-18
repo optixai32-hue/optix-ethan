@@ -18,12 +18,23 @@ export const imageEditRoutes = new Hono();
 
 const editSchema = z.object({
   prompt: z.string().min(1).max(4000),
-  sourceUrl: z.string().max(4000).optional(),
-  sourceUrls: z.array(z.string().max(4000)).max(8).optional(),
+  // Imported images from the Images studio are sent as data URLs.
+  sourceUrl: z.string().max(25_000_000).optional(),
+  sourceUrls: z.array(z.string().max(25_000_000)).max(8).optional(),
   count: z.number().int().min(1).max(4).optional(),
 });
 
 async function toSource(url: string): Promise<NelthaiImageSource | null> {
+  if (/^data:image\/[^;,]+;base64,/i.test(url)) {
+    const match = /^data:([^;,]+);base64,(.*)$/i.exec(url);
+    if (!match?.[1] || !match[2]) return null;
+    return {
+      kind: "bytes",
+      bytes: Buffer.from(match[2], "base64"),
+      filename: `source${match[1].includes("webp") ? ".webp" : ".png"}`,
+      contentType: match[1],
+    };
+  }
   if (/^https?:\/\//i.test(url)) return { kind: "url", url };
   const match = url.match(/\/api\/chat\/file\/([^/?#]+)/);
   if (!match?.[1]) return null;
