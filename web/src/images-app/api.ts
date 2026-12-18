@@ -108,13 +108,6 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
   return (await response.json()) as T;
 }
 
-/** The gateway ignores an explicit count for images: the exact number is
- *  forced through strict prompt wording, exactly like the Imagen studio. */
-function variationHint(count: number): string {
-  if (count <= 1) return "";
-  return ` — EXACTEMENT ${count} variation${count > 1 ? "s" : ""}, pas plus`;
-}
-
 export interface GenerateInput {
   prompt: string;
   kind?: MediaKind;
@@ -129,7 +122,7 @@ export interface GenerateInput {
 export async function generate(input: GenerateInput): Promise<ImagineItem[]> {
   const kind = input.kind ?? "image";
   const count = Math.max(1, Math.min(input.n ?? 1, 4));
-  const prompt = `${input.prompt.trim()}${kind === "video" ? "" : variationHint(count)}`;
+  const prompt = input.prompt.trim();
   const sourceUrls = (input.sourceImages ?? [])
     .map((source) => source.url)
     .filter((url): url is string => Boolean(url));

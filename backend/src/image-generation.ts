@@ -238,7 +238,14 @@ export async function generateSdImages(
           );
   const failures: AttemptFailure[] = [];
 
-  for (let attempt = 0; attempt < attempts.length; attempt++) {
+  // Nelthai returns a single image per job — each attempt yields at most one
+  // image, so variations must be collected ACROSS attempts until `wanted` is
+  // satisfied. Returning inside the loop after the first attempt caps every
+  // multi-variation request at a single image.
+  const collected: GeneratedImageBytes[] = [];
+  let nelthaiUrlAssigned = false;
+
+  for (let attempt = 0; attempt < attempts.length && collected.length < wanted; attempt++) {
     try {
       options.onPhase?.("sending");
       const isImageToImage = sources.length > 0;
@@ -260,25 +267,26 @@ export async function generateSdImages(
         urls: urls.map((u) => u.slice(0, 100)),
       });
 
-      const images: GeneratedImageBytes[] = [];
-      const nelthaiUrl = urls[urls.length - 1];
+      // Keep the last (most final) URL per job; only the very first collected
+      // image carries the direct Nelthai CDN URL so the frontend can display
+      // it immediately without going through the file store.
+      const directUrl = urls[urls.length - 1];
+      let downloaded = 0;
       for (const url of urls) {
-        if (images.length >= wanted) break;
+        if (collected.length >= wanted) break;
         try {
           const bytes = await downloadNelthaiImage(url);
-          images.push({
-            ...bytes,
-            // Only the first image carries the direct Nelthai CDN URL so the
-            // frontend can display it immediately without going through the
-            // file store (which can serve a stale cached image).
-            nelthaiUrl: images.length === 0 ? nelthaiUrl : undefined,
-          });
+          const nelthaiUrl = nelthaiUrlAssigned ? undefined : directUrl;
+          nelthaiUrlAssigned = true;
+          collected.push({ ...bytes, nelthaiUrl });
+          downloaded += 1;
         } catch {
-          // A dead CDN URL only fails this attempt; try the next one.
+          // A dead CDN URL only fails this URL; try the next one.
         }
       }
-      if (images.length) return images;
-      failures.push({ stage: "download", detail: "no downloadable image", withSources: sources.length > 0 });
+      if (downloaded === 0) {
+        failures.push({ stage: "download", detail: "no downloadable image", withSources: sources.length > 0 });
+      }
     } catch (error) {
       failures.push({
         stage: stageOf(error),
@@ -290,6 +298,8 @@ export async function generateSdImages(
       options.onRetry?.(attempt + 1, attempts.length);
     }
   }
+
+  if (collected.length) return collected;
 
   const diagnosis = diagnoseImageFailure(failures);
   throw new Error(diagnosis.message);
