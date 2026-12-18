@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useTheme } from "next-themes";
 import {
   ArrowLeft,
   ArrowUp,
@@ -88,6 +89,8 @@ export function ImagenStudioPage({
   onSendToChat,
 }: ImagenStudioPageProps) {
   const reducedMotion = Boolean(useReducedMotion());
+  const { resolvedTheme } = useTheme();
+  const isLight = resolvedTheme === "light";
   const llmManager = useLlmManager();
   const toolConfiguration = useToolConfiguration();
   const inputBarRef = useRef<AppInputBarHandle>(null);
@@ -850,13 +853,17 @@ export function ImagenStudioPage({
   return (
     <div
       data-testid="imagen-studio-page"
-      style={{ backgroundColor: activeAmbient.secondary }}
-      className="relative flex h-full w-full flex-col overflow-hidden text-white select-none transition-colors duration-700 ease-out"
+      style={{ backgroundColor: isLight ? "#ffffff" : activeAmbient.secondary }}
+      className={`relative flex h-full w-full flex-col overflow-hidden select-none transition-colors duration-700 ease-out ${
+        isLight ? "text-slate-900" : "text-white"
+      }`}
     >
       <div
         aria-hidden="true"
         style={{
-          background: `radial-gradient(ellipse 74% 68% at 50% 44%, ${activeAmbient.primary} 0%, ${activeAmbient.secondary} 62%, #070b14 100%)`,
+          background: isLight
+            ? "radial-gradient(ellipse 74% 68% at 50% 44%, rgba(219,234,254,0.55) 0%, rgba(255,255,255,0.95) 62%, #ffffff 100%)"
+            : `radial-gradient(ellipse 74% 68% at 50% 44%, ${activeAmbient.primary} 0%, ${activeAmbient.secondary} 62%, #070b14 100%)`,
         }}
         className="pointer-events-none absolute inset-0 transition-all duration-700 ease-out"
       />
@@ -887,7 +894,11 @@ export function ImagenStudioPage({
             type="button"
             onClick={onBackToChat}
             aria-label="Retour au chat"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/[0.06] text-white/80 transition-colors hover:bg-white/[0.15] hover:text-white focus-visible:outline-2 focus-visible:outline-blue-400"
+            className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-blue-400 ${
+              isLight
+                ? "bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-950"
+                : "bg-white/[0.06] text-white/80 hover:bg-white/[0.15] hover:text-white"
+            }`}
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
@@ -911,8 +922,12 @@ export function ImagenStudioPage({
                 onClick={() => handleSelectCategory(cat.id)}
                 className={`relative shrink-0 whitespace-nowrap py-1 text-[14px] tracking-[-0.01em] transition-colors duration-200 ${
                   active
-                    ? "font-medium text-white"
-                    : "font-normal text-white/60 hover:text-white/90"
+                    ? isLight
+                      ? "font-medium text-slate-950"
+                      : "font-medium text-white"
+                    : isLight
+                      ? "font-normal text-slate-500 hover:text-slate-900"
+                      : "font-normal text-white/60 hover:text-white/90"
                 }`}
               >
                 {cat.label}
@@ -943,10 +958,10 @@ export function ImagenStudioPage({
                   <div className="nb-gen-mist-a pointer-events-none absolute -left-10 -top-10 h-56 w-56 rounded-full bg-sky-400/25 blur-3xl" />
                   <div className="nb-gen-mist-b pointer-events-none absolute -bottom-10 -right-10 h-56 w-56 rounded-full bg-indigo-400/25 blur-3xl" />
                   <Sparkles className="h-7 w-7 animate-spin text-sky-300" />
-                  <span className="text-sm font-medium text-white">
+                  <span className={`text-sm font-medium ${isLight ? "text-slate-900" : "text-white"}`}>
                     Création avec Imagen en cours…
                   </span>
-                  <span className="line-clamp-3 max-w-xs text-xs text-white/65">
+                  <span className={`line-clamp-3 max-w-xs text-xs ${isLight ? "text-slate-600" : "text-white/65"}`}>
                     {effectivePrompt}
                   </span>
                 </div>
@@ -1022,7 +1037,9 @@ export function ImagenStudioPage({
               type="button"
               aria-label="Faire défiler vers la gauche"
               onClick={() => stepSpotlight(-1)}
-              className="hidden sm:flex absolute left-4 z-20 h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/35 text-white/85 opacity-0 backdrop-blur-md transition-all duration-200 hover:scale-105 hover:bg-black/60 hover:text-white group-hover/carousel:opacity-100 focus-visible:opacity-100"
+              className={`hidden sm:flex absolute left-4 z-20 h-10 w-10 items-center justify-center rounded-full opacity-0 backdrop-blur-md transition-all duration-200 hover:scale-105 group-hover/carousel:opacity-100 focus-visible:opacity-100 ${
+                isLight ? "border border-slate-200 bg-white/85 text-slate-700 hover:bg-white hover:text-slate-950" : "border border-white/15 bg-black/35 text-white/85 hover:bg-black/60 hover:text-white"
+              }`}
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -1061,7 +1078,9 @@ export function ImagenStudioPage({
                 }}
                 className={`group relative flex h-[360px] w-[266px] shrink-0 snap-center flex-col items-center justify-center overflow-hidden rounded-[24px] px-5 text-center transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:h-[346px] sm:w-[254px] ${
                   selectedCard === null
-                    ? "scale-100 bg-[linear-gradient(155deg,rgba(61,80,118,0.56)_0%,rgba(37,51,82,0.44)_56%,rgba(74,94,138,0.58)_100%)] shadow-[0_24px_64px_rgba(0,0,0,0.42)] ring-1 ring-white/[0.08] backdrop-blur-xl"
+                    ? isLight
+                      ? "scale-100 bg-[linear-gradient(155deg,rgba(226,232,240,0.95)_0%,rgba(248,250,252,0.95)_56%,rgba(219,234,254,0.95)_100%)] shadow-[0_18px_48px_rgba(15,23,42,0.12)] ring-1 ring-slate-200"
+                      : "scale-100 bg-[linear-gradient(155deg,rgba(61,80,118,0.56)_0%,rgba(37,51,82,0.44)_56%,rgba(74,94,138,0.58)_100%)] shadow-[0_24px_64px_rgba(0,0,0,0.42)] ring-1 ring-white/[0.08] backdrop-blur-xl"
                     : "scale-[0.88] bg-transparent opacity-80 shadow-none ring-0 hover:scale-[0.90] hover:opacity-100 sm:scale-[0.86]"
                 }`}
               >
@@ -1077,13 +1096,15 @@ export function ImagenStudioPage({
                 </div>
 
                 <div className="relative z-10 flex flex-col items-center">
-                  <div className="mb-3.5 flex h-11 w-11 items-center justify-center rounded-full bg-white/[0.12] text-white/90 ring-1 ring-white/[0.08] transition-transform duration-300 group-hover:scale-110">
+                  <div className={`mb-3.5 flex h-11 w-11 items-center justify-center rounded-full transition-transform duration-300 group-hover:scale-110 ${
+                    isLight ? "bg-white/80 text-slate-700 ring-1 ring-slate-200" : "bg-white/[0.12] text-white/90 ring-1 ring-white/[0.08]"
+                  }`}>
                     <ImagePlus className="h-5 w-5" />
                   </div>
-                  <h2 className="text-[18px] font-medium leading-[1.3] text-white">
+                  <h2 className={`text-[18px] font-medium leading-[1.3] ${isLight ? "text-slate-900" : "text-white"}`}>
                     Commencez avec une idée ou une photo
                   </h2>
-                  <p className="mt-2.5 text-[12.5px] leading-relaxed text-white/70 sm:text-[12px]">
+                  <p className={`mt-2.5 text-[12.5px] leading-relaxed sm:text-[12px] ${isLight ? "text-slate-600" : "text-white/70"}`}>
                     Décrivez ce que vous souhaitez voir ou déposez une photo
                   </p>
                 </div>
@@ -1160,7 +1181,9 @@ export function ImagenStudioPage({
               type="button"
               aria-label="Faire défiler vers la droite"
               onClick={() => stepSpotlight(1)}
-              className="hidden sm:flex absolute right-4 z-20 h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/35 text-white/85 opacity-0 backdrop-blur-md transition-all duration-200 hover:scale-105 hover:bg-black/60 hover:text-white group-hover/carousel:opacity-100 focus-visible:opacity-100"
+              className={`hidden sm:flex absolute right-4 z-20 h-10 w-10 items-center justify-center rounded-full opacity-0 backdrop-blur-md transition-all duration-200 hover:scale-105 group-hover/carousel:opacity-100 focus-visible:opacity-100 ${
+                isLight ? "border border-slate-200 bg-white/85 text-slate-700 hover:bg-white hover:text-slate-950" : "border border-white/15 bg-black/35 text-white/85 hover:bg-black/60 hover:text-white"
+              }`}
             >
               <ChevronRight className="h-5 w-5" />
             </button>
