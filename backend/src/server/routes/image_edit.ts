@@ -22,6 +22,7 @@ const editSchema = z.object({
   sourceUrl: z.string().max(25_000_000).optional(),
   sourceUrls: z.array(z.string().max(25_000_000)).max(8).optional(),
   count: z.number().int().min(1).max(4).optional(),
+  aspectRatio: z.string().max(16).optional(),
 });
 
 async function toSource(url: string): Promise<NelthaiImageSource | null> {
@@ -86,7 +87,7 @@ imageEditRoutes.post("/edit", async (c) => {
       body.prompt,
       body.count ?? 1,
       {},
-      { sourceImages },
+      { sourceImages, aspectRatio: body.aspectRatio },
     );
     const urlsOut = files.map((file) => file.nelthaiUrl ?? file.url);
     return c.json({

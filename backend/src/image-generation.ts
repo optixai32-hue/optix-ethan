@@ -26,6 +26,25 @@ const logger = getLogger("image-generation");
 
 const PROMPT_ENRICHMENT = " — image détaillée et de haute qualité";
 
+/** The Nelthai gateway takes no ratio parameter — the requested framing must
+ *  be stated in the prompt itself, in words the model understands. */
+const ASPECT_RATIO_HINTS: Record<string, string> = {
+  "1:1": "ratio 1:1 carré / square",
+  "3:2": "ratio 3:2 paysage / horizontal",
+  "2:3": "ratio 2:3 portrait / vertical",
+  "4:3": "ratio 4:3 paysage / horizontal",
+  "3:4": "ratio 3:4 portrait / vertical",
+  "16:9": "ratio 16:9 paysage large / wide horizontal",
+  "9:16": "ratio 9:16 portrait / vertical",
+  "21:9": "ratio 21:9 panoramique / ultra-wide",
+};
+
+function aspectRatioInstruction(ratio: string | undefined): string {
+  const value = ratio?.trim();
+  if (!value) return "";
+  return ASPECT_RATIO_HINTS[value] ?? `ratio ${value}`;
+}
+
 export interface GeneratedImageBytes {
   bytes: Buffer;
   contentType: string;
@@ -35,6 +54,7 @@ export interface GeneratedImageBytes {
 
 export interface GenerateImageOptions {
   sourceImages?: NelthaiImageSource[];
+  aspectRatio?: string;
   onPhase?: (phase: NelthaiPhase) => void;
   onRetry?: (attempt: number, total: number) => void;
 }
@@ -223,18 +243,23 @@ export async function generateSdImages(
     );
   }
 
+  // Include the requested framing in every submission — the gateway has no
+  // aspect-ratio field, so the hint has to travel inside the prompt text.
+  const ratioHint = aspectRatioInstruction(options.aspectRatio);
+  const basePrompt = ratioHint ? `${original} — ${ratioHint}` : original;
+
   const wanted = Math.max(1, count || 1);
   const maxAttempts = sources.length > 0 ? 2 : wanted;
   const attempts =
     sources.length > 0
-      ? [original, original] // image→image: never enrich, keep the source scene
-      : original.endsWith(PROMPT_ENRICHMENT) ||
-          original.length + PROMPT_ENRICHMENT.length > 4000
-        ? [original]
+      ? [basePrompt, basePrompt] // image→image: keep the source scene and its format
+      : basePrompt.endsWith(PROMPT_ENRICHMENT) ||
+          basePrompt.length + PROMPT_ENRICHMENT.length > 4000
+        ? [basePrompt]
         : Array.from({ length: maxAttempts }, (_, i) =>
             i === 0
-              ? original
-              : `${original} — variant ${i + 1} sur ${maxAttempts}`,
+              ? basePrompt
+              : `${basePrompt} — variant ${i + 1} sur ${maxAttempts}`,
           );
   const failures: AttemptFailure[] = [];
 

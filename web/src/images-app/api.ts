@@ -153,6 +153,7 @@ export async function generate(input: GenerateInput): Promise<ImagineItem[]> {
       prompt,
       sourceUrls,
       count,
+      aspectRatio: input.aspectRatio,
     });
     urls = Array.isArray(result.urls) && result.urls.length
       ? result.urls
