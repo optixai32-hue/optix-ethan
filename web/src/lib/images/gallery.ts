@@ -163,13 +163,30 @@ export const LOCAL_GALLERY_ENTRIES: GalleryEntry[] = dedupeGalleryEntries([
   ...STUDIO_GALLERY_ENTRIES,
 ]);
 
-/** Fetch the ~400 ImageKit cards used by the previous Imagen studio. */
+/** Keep the gallery fast: 23 local + 177 ImageKit = 200 cards total. */
+const MAX_IMAGEKIT_CARDS = 177;
+
+/** Fetch the ImageKit cards used by the previous Imagen studio (capped). */
 export async function fetchImageKitGalleryEntries(): Promise<GalleryEntry[]> {
   try {
     const manifest = await fetchImageKitPromptsManifest();
-    return buildImageKitCards(manifest).map((card) => fromStudioCard(card, "imagekit"));
+    return buildImageKitCards(manifest)
+      .slice(0, MAX_IMAGEKIT_CARDS)
+      .map((card) => fromStudioCard(card, "imagekit"));
   } catch {
     return [];
+  }
+}
+
+/** Serve tiny ImageKit thumbnails (≈3× smaller) so the gallery loads fast. */
+export function galleryThumbnail(asset: string): string {
+  if (!asset.includes("ik.imagekit.io")) return asset;
+  try {
+    const url = new URL(asset);
+    if (!url.searchParams.has("tr")) url.searchParams.set("tr", "w-400,q-75");
+    return url.toString();
+  } catch {
+    return asset;
   }
 }
 
