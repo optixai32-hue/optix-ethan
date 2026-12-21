@@ -1,7 +1,7 @@
 /**
  * Nelth-IA Images — masonry inspiration gallery.
- * All cards from the previous Imagen studio (templates + ImageKit), organized
- * by the same category tabs. Capped at 200 cards and served as small
+ * ImageKit cards from the previous Imagen studio plus the curated cards,
+ * organized by the same category tabs. Capped at 187 cards and served as small
  * thumbnails so the gallery loads fast and the first screen appears at once.
  */
 

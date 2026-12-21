@@ -1,13 +1,10 @@
 /**
  * Nelth-IA Images — curated inspiration gallery.
- *
- * Contains the original curated entries plus every card from the previous
- * Imagen studio (the 13 template cards and the ~400 ImageKit cards loaded at
- * runtime), so the gallery is complete after the Next.js adaptation.
+ * The 10 curated cards plus the ImageKit cards loaded at runtime.
+ * The 13 old Imagen template cards are intentionally not included.
  */
 
 import {
-  IMAGEN_CARDS,
   buildImageKitCards,
   fetchImageKitPromptsManifest,
   getCardDescription,
@@ -23,7 +20,7 @@ export interface GalleryEntry {
   prompt: string;
   asset: string;
   ratio: string;
-  source?: "curated" | "studio" | "imagekit";
+  source?: "curated" | "imagekit";
 }
 
 const IK = {
@@ -140,7 +137,7 @@ export const GALLERY_ENTRIES: GalleryEntry[] = [
 ];
 
 /** Convert an Imagen studio card into a gallery entry. */
-function fromStudioCard(card: ImagenCardItem, source: "studio" | "imagekit"): GalleryEntry {
+function fromImageKitCard(card: ImagenCardItem): GalleryEntry {
   return {
     id: card.id,
     category: card.categories[0] ?? "selection",
@@ -148,22 +145,14 @@ function fromStudioCard(card: ImagenCardItem, source: "studio" | "imagekit"): Ga
     prompt: getCardDescription(card.pixloopPrompt) || card.title,
     asset: card.imageSrc,
     ratio: "1:1",
-    source,
+    source: "imagekit",
   };
 }
 
-/** The 13 template cards from the previous Imagen studio — available offline. */
-export const STUDIO_GALLERY_ENTRIES: GalleryEntry[] = IMAGEN_CARDS.map((card) =>
-  fromStudioCard(card, "studio"),
-);
+/** Only the 10 curated cards are available locally. */
+export const LOCAL_GALLERY_ENTRIES: GalleryEntry[] = dedupeGalleryEntries(GALLERY_ENTRIES);
 
-/** All locally available cards (curated + studio templates). */
-export const LOCAL_GALLERY_ENTRIES: GalleryEntry[] = dedupeGalleryEntries([
-  ...GALLERY_ENTRIES,
-  ...STUDIO_GALLERY_ENTRIES,
-]);
-
-/** Keep the gallery fast: 23 local + 177 ImageKit = 200 cards total. */
+/** Keep the gallery fast: 10 curated + 177 ImageKit = 187 cards total. */
 const MAX_IMAGEKIT_CARDS = 177;
 
 /** Fetch the ImageKit cards used by the previous Imagen studio (capped). */
@@ -172,7 +161,7 @@ export async function fetchImageKitGalleryEntries(): Promise<GalleryEntry[]> {
     const manifest = await fetchImageKitPromptsManifest();
     return buildImageKitCards(manifest)
       .slice(0, MAX_IMAGEKIT_CARDS)
-      .map((card) => fromStudioCard(card, "imagekit"));
+      .map(fromImageKitCard);
   } catch {
     return [];
   }
