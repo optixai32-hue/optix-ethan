@@ -35,18 +35,22 @@ import { TimelineHeaderRow } from "@/app/app/message/messageComponents/timeline/
 
 interface TimelineContainerProps {
   agent: FullChatState["agent"];
+  animating?: boolean;
   headerContent?: React.ReactNode;
   children?: React.ReactNode;
 }
 
 function TimelineContainer({
   agent,
+  animating = false,
   headerContent,
   children,
 }: TimelineContainerProps) {
   return (
     <TimelineRoot>
-      <TimelineHeaderRow left={<AgentAvatar agent={agent} size={24} />}>
+      <TimelineHeaderRow
+        left={<AgentAvatar agent={agent} size={24} animating={animating} />}
+      >
         {headerContent}
       </TimelineHeaderRow>
       {children}
@@ -221,6 +225,12 @@ export const AgentTimeline = React.memo(function AgentTimeline({
     finalAnswerComing,
   });
 
+  // Animate the brand mark only while the assistant is actually answering.
+  const avatarAnimating =
+    uiState === TimelineUIState.EMPTY ||
+    uiState === TimelineUIState.STREAMING_SEQUENTIAL ||
+    uiState === TimelineUIState.STREAMING_PARALLEL;
+
   const headerIsInteractive = useMemo(() => {
     if (!collapsible || isMemoryOnly) {
       return false;
@@ -326,6 +336,7 @@ export const AgentTimeline = React.memo(function AgentTimeline({
     return (
       <TimelineContainer
         agent={chatState.agent}
+        animating={avatarAnimating}
         headerContent={
           <div className="flex w-full h-full items-center ps-(--timeline-header-padding-left) pe-(--timeline-header-padding-right)">
             <TextLoader>{headerText}</TextLoader>
@@ -337,12 +348,13 @@ export const AgentTimeline = React.memo(function AgentTimeline({
 
   // Display content only (no timeline steps) - but show header for image generation
   if (uiState === TimelineUIState.DISPLAY_CONTENT_ONLY) {
-    return <TimelineContainer agent={chatState.agent} />;
+    return <TimelineContainer agent={chatState.agent} animating={avatarAnimating} />;
   }
 
   return (
     <TimelineContainer
       agent={chatState.agent}
+      animating={avatarAnimating}
       headerContent={
         <div
           className={cn(

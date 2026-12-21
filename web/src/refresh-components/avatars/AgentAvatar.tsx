@@ -2,7 +2,7 @@
 
 import { MinimalAgent } from "@/lib/agents/types";
 import { buildAgentAvatarUrl } from "@/lib/agents/utils";
-import { SvgOnyxLogo } from "@opal/logos";
+import { SvgNelthLogoAnimated, SvgOnyxLogo } from "@opal/logos";
 import { useSettings } from "@/lib/settings/hooks";
 import { DEFAULT_AVATAR_SIZE_PX, DEFAULT_AGENT_ID } from "@/lib/constants";
 import CustomAgentAvatar from "@/refresh-components/avatars/CustomAgentAvatar";
@@ -12,11 +12,14 @@ import { useTranslations } from "next-intl";
 export interface AgentAvatarProps {
   agent: MinimalAgent;
   size?: number;
+  /** Animate the Nelth mark while the assistant is still answering. */
+  animating?: boolean;
 }
 
 export default function AgentAvatar({
   agent,
   size = DEFAULT_AVATAR_SIZE_PX,
+  animating = false,
   ...props
 }: AgentAvatarProps) {
   const t = useTranslations("common.agentAvatar");
@@ -36,6 +39,8 @@ export default function AgentAvatar({
           sizes={`${size}px`}
         />
       </div>
+    ) : animating ? (
+      <SvgNelthLogoAnimated size={size} />
     ) : (
       <SvgOnyxLogo size={size} className="shrink-0" />
     );
