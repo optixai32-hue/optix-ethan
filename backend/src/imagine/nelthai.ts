@@ -14,8 +14,55 @@ export type NelthaiImageSource =
 
 interface NelthaiJob {
   status?: string;
-  progress?: { phase?: string; image_urls?: string[] };
-  result?: { image_urls?: string[]; error?: string };
+  progress?: { phase?: string; image_urls?: string[]; text?: string; [key: string]: unknown };
+  result?: {
+    image_urls?: string[];
+    error?: string;
+    text?: string;
+    response?: string;
+    content?: string;
+    message?: string;
+    [key: string]: unknown;
+  };
+}
+
+/** Extract the model's text answer when a job produced no image. The gateway
+ *  uses different field names across versions, so look at known fields first
+ *  then fall back to the first meaningful string in the result object. */
+export function textResponseOf(job: NelthaiJob): string {
+  const preferred: unknown[] = [
+    job.result?.text,
+    job.result?.response,
+    job.result?.content,
+    job.result?.message,
+    job.progress?.text,
+  ];
+  const looksLikeText = (value: unknown): value is string =>
+    typeof value === "string" &&
+    value.trim().length > 12 &&
+    !/^https?:\/\//i.test(value.trim()) &&
+    !/^(ok|done|success|true|false|null)$/i.test(value.trim());
+
+  for (const value of preferred) {
+    if (looksLikeText(value)) return value.trim().slice(0, 800);
+  }
+  const walk = (value: unknown, depth: number): string => {
+    if (depth > 3 || value == null) return "";
+    if (looksLikeText(value)) return value.trim().slice(0, 800);
+    if (Array.isArray(value)) {
+      for (const item of value.slice(0, 5)) {
+        const found = walk(item, depth + 1);
+        if (found) return found;
+      }
+    } else if (typeof value === "object") {
+      for (const nested of Object.values(value as Record<string, unknown>).slice(0, 12)) {
+        const found = walk(nested, depth + 1);
+        if (found) return found;
+      }
+    }
+    return "";
+  };
+  return walk(job.result, 0);
 }
 
 async function parseError(res: Response, fallback: string): Promise<string> {
@@ -35,6 +82,18 @@ async function parseError(res: Response, fallback: string): Promise<string> {
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** The job finished but the model answered with text instead of an image.
+ *  Fatal for THIS job: the caller must submit a fresh one, not keep polling
+ *  the same dead job (which is what left the UI stuck at 99%). */
+export class NelthaiTextOnlyError extends Error {
+  readonly text: string;
+  constructor(jobId: string, text: string) {
+    super(`Image job ${jobId} returned no image (text-only result)`);
+    this.name = "NelthaiTextOnlyError";
+    this.text = text;
+  }
 }
 
 function normalizePhase(phase: string | undefined): NelthaiPhase | null {
@@ -129,16 +188,25 @@ async function getNelthaiJob(jobId: string): Promise<NelthaiJob> {
   return (await res.json()) as NelthaiJob;
 }
 
-/** Poll until a terminal state, with no overall time limit. */
+/** Poll until a terminal state. A text-only (image-less) result and a job
+ *  that never finishes both fail fast so the caller can submit a fresh job. */
 export async function waitForNelthaiImages(
   jobId: string,
-  options: { onPhase?: (phase: NelthaiPhase) => void; pollMs?: number } = {},
+  options: {
+    onPhase?: (phase: NelthaiPhase) => void;
+    pollMs?: number;
+    timeoutMs?: number;
+  } = {},
 ): Promise<string[]> {
   const pollMs = Math.max(500, options.pollMs ?? 1_500);
+  const deadline = Date.now() + Math.max(options.timeoutMs ?? 150_000, pollMs);
   let lastPhase: NelthaiPhase | null = null;
   let consecutiveErrors = 0;
 
   for (;;) {
+    if (Date.now() > deadline) {
+      throw new Error(`Image job ${jobId} timed out before producing an image`);
+    }
     try {
       const job = await getNelthaiJob(jobId);
       consecutiveErrors = 0;
@@ -158,7 +226,7 @@ export async function waitForNelthaiImages(
 
       if (["done", "completed", "succeeded"].includes(job.status ?? "")) {
         const urls = resultImageUrls(job);
-        if (!urls.length) throw new Error("Image generation failed: no image URL in the job result");
+        if (!urls.length) throw new NelthaiTextOnlyError(jobId, textResponseOf(job));
         // Return ALL result URLs — each is a distinct variation for text-to-image.
         // For image-to-image, the first branch (phase === "image" with progress
         // URLs) already returned the single final URL earlier. If we reach here
@@ -171,6 +239,9 @@ export async function waitForNelthaiImages(
         throw new Error(`Image generation failed: ${job.result?.error || job.status}`);
       }
     } catch (error) {
+      // A text-only answer (or a timeout) is a real result, not a blip — fail
+      // immediately so the caller can submit a fresh job instead of stalling.
+      if (error instanceof NelthaiTextOnlyError) throw error;
       // Five consecutive polling blips mean the gateway is gone; isolated 5xx are tolerated.
       if (++consecutiveErrors >= 5) throw error;
     }

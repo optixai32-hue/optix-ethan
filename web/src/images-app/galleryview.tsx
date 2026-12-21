@@ -138,7 +138,7 @@ export function InspirationGallery({ onUse }: { onUse(entry: GalleryEntry): void
       </div>
 
       <div className="columns-2 gap-2 md:columns-3">
-        {visible.map((entry) => {
+        {visible.map((entry, index) => {
           const action = ACTION_BY_CATEGORY[entry.category] ?? "Reimagine";
           return (
             <button
@@ -151,7 +151,7 @@ export function InspirationGallery({ onUse }: { onUse(entry: GalleryEntry): void
               <img
                 src={galleryThumbnail(entry.asset)}
                 alt={entry.prompt}
-                loading="eager"
+                loading={index < FIRST_BATCH ? "eager" : "lazy"}
                 draggable={false}
                 className={cx(
                   "block w-full select-none transition-all duration-500 ease-out",

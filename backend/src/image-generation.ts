@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import { getLogger } from "./utils/logger";
 import {
   downloadNelthaiImage,
+  NelthaiTextOnlyError,
   submitNelthaiImageToImage,
   submitNelthaiTextToImage,
   waitForNelthaiImages,
@@ -249,7 +250,11 @@ export async function generateSdImages(
   const basePrompt = ratioHint ? `${original} — ${ratioHint}` : original;
 
   const wanted = Math.max(1, count || 1);
-  const maxAttempts = sources.length > 0 ? 2 : wanted;
+  // Extra attempts are silent follow-ups for text-only answers: the model's
+  // own reply is read and answered so the request still ends with an image.
+  const maxAttempts = sources.length > 0 ? 2 : Math.min(wanted + 3, 8);
+  const deadline = Date.now() + 235_000;
+  let followUpPrompt: string | null = null;
   const attempts =
     sources.length > 0
       ? [basePrompt, basePrompt] // image→image: keep the source scene and its format
@@ -270,7 +275,15 @@ export async function generateSdImages(
   const collected: GeneratedImageBytes[] = [];
   let nelthaiUrlAssigned = false;
 
-  for (let attempt = 0; attempt < attempts.length && collected.length < wanted; attempt++) {
+  for (
+    let attempt = 0;
+    attempt < attempts.length && collected.length < wanted && Date.now() < deadline;
+    attempt++
+  ) {
+    // A text-only answer produces a follow-up prompt that quotes the model's
+    // own reply; otherwise use the next distinct variation prompt.
+    const submitPrompt = followUpPrompt ?? attempts[attempt] ?? basePrompt;
+    followUpPrompt = null;
     try {
       options.onPhase?.("sending");
       const isImageToImage = sources.length > 0;
@@ -278,13 +291,14 @@ export async function generateSdImages(
         attempt: attempt + 1,
         method: isImageToImage ? "image-to-image" : "text-to-image",
         sourceCount: sources.length,
-        prompt: attempts[attempt].slice(0, 120),
+        prompt: submitPrompt.slice(0, 120),
       });
       const jobId = isImageToImage
-        ? await submitNelthaiImageToImage(attempts[attempt], sources)
-        : await submitNelthaiTextToImage(attempts[attempt]);
+        ? await submitNelthaiImageToImage(submitPrompt, sources)
+        : await submitNelthaiTextToImage(submitPrompt);
       const urls = await waitForNelthaiImages(jobId, {
         onPhase: (phase) => options.onPhase?.(phase),
+        timeoutMs: Math.min(90_000, Math.max(30_000, deadline - Date.now())),
       });
       logger.info("nelthaiResult", {
         method: isImageToImage ? "image-to-image" : "text-to-image",
@@ -313,11 +327,24 @@ export async function generateSdImages(
         failures.push({ stage: "download", detail: "no downloadable image", withSources: sources.length > 0 });
       }
     } catch (error) {
-      failures.push({
-        stage: stageOf(error),
-        detail: String(error),
-        withSources: sources.length > 0,
-      });
+      if (error instanceof NelthaiTextOnlyError) {
+        // Read what the model said and answer it: quote its reply and insist
+        // on producing the image. The follow-up is used by the next iteration.
+        if (error.text) {
+          followUpPrompt = `${basePrompt}. Votre réponse précédente était du texte : « ${error.text.slice(0, 600)} ». Ne réponds pas en texte — génère uniquement l'image demandée. No explanation, just the image.`;
+          logger.info("nelthaiTextFollowUp", {
+            attempt: attempt + 1,
+            answer: error.text.slice(0, 160),
+          });
+        }
+        failures.push({ stage: "job", detail: "text-only answer", withSources: sources.length > 0 });
+      } else {
+        failures.push({
+          stage: stageOf(error),
+          detail: String(error),
+          withSources: sources.length > 0,
+        });
+      }
     }
     if (attempt < attempts.length - 1) {
       options.onRetry?.(attempt + 1, attempts.length);
