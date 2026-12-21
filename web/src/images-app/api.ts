@@ -209,6 +209,9 @@ async function editWithSource(
     prompt,
     sourceUrls: source.url ? [source.url] : [],
     count: 1,
+    // Keep the source framing: without it the gateway defaults to 1:1 and
+    // every edit comes back square even when the original was portrait/wide.
+    aspectRatio: source.aspect_ratio,
   });
   const url = result.urls?.[0] ?? result.url;
   if (!url) throw new ImagesApiError(502, "Unexpected server response — edit not queued.");
