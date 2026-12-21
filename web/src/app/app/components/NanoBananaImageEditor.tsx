@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { ImageGeneration } from "@/components/agents/image-generation";
 import {
   ArrowLeft,
   ArrowUp,
@@ -801,7 +802,22 @@ export function NanoBananaImageEditor({
                       : `h-full w-full object-cover transition-all duration-500 ${processingKind === "describe" || processingKind === "style" || processingKind === "resize" ? "blur-md brightness-110 scale-[1.01]" : ""}`
                   }
                 />
-                {(processingKind === "describe" || processingKind === "style") && (
+                {processingKind === "describe" && (
+                  // While the model edits the previous image, use the SAME
+                  // generating animation as the chat (dither field + progress)
+                  // over the blurred source, instead of the flat halftone.
+                  <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden [&_[aria-hidden='true']]:!bg-transparent [&_[role='img']]:!bg-transparent">
+                    <ImageGeneration
+                      status="generating"
+                      size="fluid"
+                      aspectRatio="auto"
+                      interactive={false}
+                      showStatus={false}
+                      className="h-full w-full [&_[role='img']]:!h-full"
+                    />
+                  </div>
+                )}
+                {processingKind === "style" && (
                   <div aria-hidden="true" className="nb-edit-halftone pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.68)_1.5px,transparent_1.5px)] [background-size:9px_9px] mix-blend-overlay" />
                 )}
                 {processingKind === "style" && (
