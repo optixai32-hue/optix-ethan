@@ -72,13 +72,11 @@ export function InspirationGallery({ onUse }: { onUse(entry: GalleryEntry): void
 
   // Wait for the first batch of thumbnails before revealing the grid, so the
   // cards appear together instead of popping in one by one. A short timeout
-  // guarantees the gallery never stays blank on a slow connection. Only a tab
-  // change re-gates — remote cards arriving just append to an already shown grid.
-  const previousTab = React.useRef<string | null>(null);
+  // guarantees the gallery never stays blank on a slow connection. Re-gate on
+  // EVERY change of the visible set (tab switch OR remote cards arriving):
+  // cancelling a gate without starting a new one is what left "Tout" blank.
   React.useEffect(() => {
-    const tabChanged = previousTab.current !== tab;
-    previousTab.current = tab;
-    if (!visible.length || !tabChanged) return;
+    if (!visible.length) return;
     let alive = true;
     setRevealed(false);
     const timer = window.setTimeout(() => {
