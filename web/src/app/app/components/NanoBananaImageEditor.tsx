@@ -224,6 +224,25 @@ export function NanoBananaImageEditor({
   const currentEntry =
     history.entries[history.index] ??
     ({ src: initialSrc, aspectClass: "aspect-square", ratioId: "1:1", label: "Original" } as const);
+
+  // The original image may be portrait or wide (e.g. 2:3). Detect its real
+  // dimensions so the preview shows the whole picture instead of cropping it
+  // to a square. Once an edit or a ratio change is applied, the fixed ratio
+  // used by the editor takes over again.
+  const [originalAspect, setOriginalAspect] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const image = new Image();
+    image.onload = () => {
+      if (alive && image.naturalWidth > 0 && image.naturalHeight > 0) {
+        setOriginalAspect(`${image.naturalWidth} / ${image.naturalHeight}`);
+      }
+    };
+    image.src = initialSrc;
+    return () => {
+      alive = false;
+    };
+  }, [initialSrc]);
   const [activeTool, setActiveTool] = useState<EditorToolId>("describe");
   const [hoveredTool, setHoveredTool] = useState<EditorToolId | null>(null);
   const [describeInput, setDescribeInput] = useState("");
@@ -737,12 +756,20 @@ export function NanoBananaImageEditor({
           {(() => {
             const activeRatioId = pendingRatioId ?? currentEntry.ratioId;
             const stageAspectClass = getAspectClassForRatio(activeRatioId);
-            const stageMaxWidthClass = activeRatioId === "16:9" ? "max-w-[660px]" : activeRatioId === "4:3" ? "max-w-[540px]" : activeRatioId === "3:4" ? "max-w-[360px]" : activeRatioId === "9:16" ? "max-w-[300px]" : "max-w-[460px]";
+            const showOriginalAspect =
+              history.index === 0 && pendingRatioId === null && originalAspect !== null;
+            const stageMaxWidthClass = showOriginalAspect
+              ? "max-w-[460px]"
+              : activeRatioId === "16:9" ? "max-w-[660px]" : activeRatioId === "4:3" ? "max-w-[540px]" : activeRatioId === "3:4" ? "max-w-[360px]" : activeRatioId === "9:16" ? "max-w-[300px]" : "max-w-[460px]";
             return (
               <motion.div
                 animate={show3DTilt ? { rotateY: -14, scale: 0.96, x: 10 } : { rotateY: 0, scale: 1, x: 0 }}
                 transition={{ type: "spring", stiffness: 210, damping: 24 }}
-                style={{ transformPerspective: 1200, boxShadow: `0 24px 80px rgba(0, 0, 0, 0.52), 0 0 90px ${ambientColors.glow}` }}
+                style={{
+                  transformPerspective: 1200,
+                  boxShadow: `0 24px 80px rgba(0, 0, 0, 0.52), 0 0 90px ${ambientColors.glow}`,
+                  ...(showOriginalAspect ? { aspectRatio: originalAspect } : {}),
+                }}
                 onPointerDown={(e) => {
                   if (isDesktop || activeTool === "erase" || isBusy) return;
                   const target = e.target as HTMLElement | null;
@@ -763,13 +790,13 @@ export function NanoBananaImageEditor({
                   }
                 }}
                 onPointerCancel={() => { stageSwipeStartRef.current = null; }}
-                className={`relative max-h-[56vh] md:max-h-[68vh] w-full overflow-hidden rounded-[4px] bg-black/20 transition-[max-width] duration-500 ${stageMaxWidthClass} ${stageAspectClass}`}
+                className={`relative max-h-[56vh] md:max-h-[68vh] w-full overflow-hidden rounded-[4px] bg-black/20 transition-[max-width] duration-500 ${stageMaxWidthClass} ${showOriginalAspect ? "" : stageAspectClass}`}
               >
                 <img
                   src={currentEntry.src}
                   alt="Aperçu en cours d'édition"
                   draggable={false}
-                  className={`h-full w-full object-cover transition-all duration-500 ${processingKind === "describe" || processingKind === "style" || processingKind === "resize" ? "blur-md brightness-110 scale-[1.01]" : ""}`}
+                  className={`h-full w-full ${showOriginalAspect ? "object-contain" : "object-cover"} transition-all duration-500 ${processingKind === "describe" || processingKind === "style" || processingKind === "resize" ? "blur-md brightness-110 scale-[1.01]" : ""}`}
                 />
                 {(processingKind === "describe" || processingKind === "style") && (
                   <div aria-hidden="true" className="nb-edit-halftone pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.68)_1.5px,transparent_1.5px)] [background-size:9px_9px] mix-blend-overlay" />

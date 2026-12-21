@@ -1,7 +1,7 @@
 /**
- * Nelth-IA Images — curated inspiration gallery.
- * The 10 curated cards plus the ImageKit cards loaded at runtime.
- * The 13 old Imagen template cards are intentionally not included.
+ * Nelth-IA Images — inspiration gallery.
+ * Only the ImageKit cards from the previous Imagen studio are used: no local
+ * image assets and no template cards.
  */
 
 import {
@@ -13,130 +13,15 @@ import {
 
 export interface GalleryEntry {
   id: string;
-  /** Kept for the per-category action label ("Edit text", "Reimagine", ...). */
+  /** Used for the per-category action label ("Edit text", "Reimagine", ...). */
   category: string;
   /** Previous Imagen studio tabs a card belongs to. */
   categories: string[];
   prompt: string;
   asset: string;
   ratio: string;
-  source?: "curated" | "imagekit";
 }
 
-const IK = {
-  mountain:
-    "https://ik.imagekit.io/big9hcdtmk/5%20NEW/Cinematic%20Golden-Hour%20Mountain%20Action.jpg?updatedAt=1790546340902",
-  urban:
-    "https://ik.imagekit.io/big9hcdtmk/5%20NEW/Cinematic%20Urban%20Realism%20%C3%97%203D%20Cartoon%20Character.jpg?updatedAt=1790546340843",
-  pixar:
-    "https://ik.imagekit.io/big9hcdtmk/image%20edit/Hyper-Realistic%20Human%20%C3%97%20Pixar%203D%20Character%20Studio%20Composite.jpg?updatedAt=1790535152627",
-};
-
-/** The 10 hand-picked entries from the Images app. */
-export const GALLERY_ENTRIES: GalleryEntry[] = [
-  {
-    id: "exploratrice",
-    category: "photorealistic",
-    categories: ["selection"],
-    prompt:
-      "Une exploratrice traversant une forêt tropicale mature, lumière dorée, photographie réaliste, 35 mm",
-    asset: "/home-cards/tulips.png",
-    ratio: "2:3",
-    source: "curated",
-  },
-  {
-    id: "aviatrice",
-    category: "fashion",
-    categories: ["selection", "style"],
-    prompt:
-      "Portrait d'une aviatrice rétro, casque cuir, studio photo, éclairage doux, style éditorial",
-    asset: "/home-cards/friends.png",
-    ratio: "1:1",
-    source: "curated",
-  },
-  {
-    id: "renardeau",
-    category: "3d",
-    categories: ["creators"],
-    prompt:
-      "Un renardeau 3D style Pixar, grand yeux expressifs, rendu studio, fond pastel",
-    asset: IK.pixar,
-    ratio: "1:1",
-    source: "curated",
-  },
-  {
-    id: "marche",
-    category: "illustration",
-    categories: ["design"],
-    prompt:
-      "Marché coloré animé, étals de fruits tropicaux, illustration détaillée",
-    asset: "/home-cards/interior.png",
-    ratio: "4:3",
-    source: "curated",
-  },
-  {
-    id: "villa",
-    category: "architecture",
-    categories: ["visualize"],
-    prompt:
-      "Villa moderne en béton et verre au coucher du soleil, photographie d'architecture, grand angle",
-    asset: "/home-cards/abstract.png",
-    ratio: "16:9",
-    source: "curated",
-  },
-  {
-    id: "baobabs",
-    category: "nature",
-    categories: ["visualize", "selection"],
-    prompt:
-      "Paysage de baobabs à Madagascar sous un ciel orangé, nature sauvage, photographie",
-    asset: "/home-cards/silhouette.png",
-    ratio: "4:3",
-    source: "curated",
-  },
-  {
-    id: "robe",
-    category: "fashion",
-    categories: ["style", "design"],
-    prompt:
-      "Robe de soie rouge en motion, défilé, mode haute couture, lumière de studio",
-    asset: "/home-cards/bwfaces.png",
-    ratio: "2:3",
-    source: "curated",
-  },
-  {
-    id: "casque",
-    category: "product",
-    categories: ["design"],
-    prompt:
-      "Casque audio premium sur fond neutre, rendu produit photoréaliste, éclairage doux",
-    asset: IK.urban,
-    ratio: "1:1",
-    source: "curated",
-  },
-  {
-    id: "collines",
-    category: "wallpaper",
-    categories: ["visualize"],
-    prompt:
-      "Collines verdoyantes à l'aube, brume légère, paysage cinématique, ultra grand angle",
-    asset: IK.mountain,
-    ratio: "16:9",
-    source: "curated",
-  },
-  {
-    id: "expressionnisme",
-    category: "art",
-    categories: ["creators", "style"],
-    prompt:
-      "Portrait expressionniste aux couleurs vives, touches épaisses, style peinture abstraite",
-    asset: "/home-cards/dog.png",
-    ratio: "1:1",
-    source: "curated",
-  },
-];
-
-/** Convert an Imagen studio card into a gallery entry. */
 function fromImageKitCard(card: ImagenCardItem): GalleryEntry {
   return {
     id: card.id,
@@ -145,14 +30,13 @@ function fromImageKitCard(card: ImagenCardItem): GalleryEntry {
     prompt: getCardDescription(card.pixloopPrompt) || card.title,
     asset: card.imageSrc,
     ratio: "1:1",
-    source: "imagekit",
   };
 }
 
-/** Only the 10 curated cards are available locally. */
-export const LOCAL_GALLERY_ENTRIES: GalleryEntry[] = dedupeGalleryEntries(GALLERY_ENTRIES);
+/** No local cards: the gallery is filled by fetchImageKitGalleryEntries. */
+export const LOCAL_GALLERY_ENTRIES: GalleryEntry[] = [];
 
-/** Keep the gallery fast: 10 curated + 177 ImageKit = 187 cards total. */
+/** Keep the gallery fast: 177 ImageKit cards total. */
 const MAX_IMAGEKIT_CARDS = 177;
 
 /** Fetch the ImageKit cards used by the previous Imagen studio (capped). */
@@ -179,8 +63,7 @@ export function galleryThumbnail(asset: string): string {
   }
 }
 
-/** Drop entries with a duplicate id. Several studio cards intentionally
- *  reuse the same image with a different template, so images are NOT deduped. */
+/** Drop entries with a duplicate id. */
 export function dedupeGalleryEntries(entries: GalleryEntry[]): GalleryEntry[] {
   const seenIds = new Set<string>();
   const result: GalleryEntry[] = [];
