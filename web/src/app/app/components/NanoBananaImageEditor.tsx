@@ -768,7 +768,6 @@ export function NanoBananaImageEditor({
                 style={{
                   transformPerspective: 1200,
                   boxShadow: `0 24px 80px rgba(0, 0, 0, 0.52), 0 0 90px ${ambientColors.glow}`,
-                  ...(showOriginalAspect ? { aspectRatio: originalAspect } : {}),
                 }}
                 onPointerDown={(e) => {
                   if (isDesktop || activeTool === "erase" || isBusy) return;
@@ -790,13 +789,17 @@ export function NanoBananaImageEditor({
                   }
                 }}
                 onPointerCancel={() => { stageSwipeStartRef.current = null; }}
-                className={`relative max-h-[56vh] md:max-h-[68vh] w-full overflow-hidden rounded-[4px] bg-black/20 transition-[max-width] duration-500 ${stageMaxWidthClass} ${showOriginalAspect ? "" : stageAspectClass}`}
+                className={`relative max-h-[56vh] md:max-h-[68vh] overflow-hidden transition-[max-width] duration-500 ${stageMaxWidthClass} ${showOriginalAspect ? "w-fit rounded-[32px]" : `w-full rounded-[4px] bg-black/20 ${stageAspectClass}`}`}
               >
                 <img
                   src={currentEntry.src}
                   alt="Aperçu en cours d'édition"
                   draggable={false}
-                  className={`h-full w-full ${showOriginalAspect ? "object-contain" : "object-cover"} transition-all duration-500 ${processingKind === "describe" || processingKind === "style" || processingKind === "resize" ? "blur-md brightness-110 scale-[1.01]" : ""}`}
+                  className={
+                    showOriginalAspect
+                      ? `block h-auto w-auto max-h-[56vh] md:max-h-[68vh] max-w-full rounded-[32px] transition-all duration-500 ${processingKind === "describe" || processingKind === "style" || processingKind === "resize" ? "blur-md brightness-110 scale-[1.01]" : ""}`
+                      : `h-full w-full object-cover transition-all duration-500 ${processingKind === "describe" || processingKind === "style" || processingKind === "resize" ? "blur-md brightness-110 scale-[1.01]" : ""}`
+                  }
                 />
                 {(processingKind === "describe" || processingKind === "style") && (
                   <div aria-hidden="true" className="nb-edit-halftone pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.68)_1.5px,transparent_1.5px)] [background-size:9px_9px] mix-blend-overlay" />
