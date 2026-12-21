@@ -164,6 +164,23 @@ function batchReadyItem(
   return { id: item.id ?? "", url };
 }
 
+/** All ready videos in a batch — `variations: N` produces N content items,
+ *  but each videoUrl appears at a different time, so poll until every one is
+ *  available instead of taking only content[0]. */
+function batchReadyItems(
+  batch: Awaited<ReturnType<typeof vibesPollBatch>>,
+  expected: number,
+): Array<{ id: string; url: string }> {
+  const items: Array<{ id: string; url: string }> = [];
+  for (const item of batch.content ?? []) {
+    const url = item.videoUrl;
+    if (typeof url !== "string" || url.length === 0) continue;
+    items.push({ id: item.id ?? "", url });
+    if (items.length >= expected) break;
+  }
+  return items;
+}
+
 /** Download the finished video into Supabase Storage in the BACKGROUND.
  *  Uses the gateway's own download route (itemId) for reliability, falling
  *  back to the CDN URL if that route fails. */
@@ -229,21 +246,25 @@ export async function pollVibesVideoOnce(
   return { status: "rendering" };
 }
 
-/** Submit → poll → download → persist, with safe retries and soft handoff before serverless cutoff. */
-export async function generateAndSaveVideo(
+/** Submit → poll → download → persist, with safe retries and soft handoff before serverless cutoff.
+ *  Returns every requested variation; a batch with `variations: N` contains N
+ *  content items whose video URLs become available at different times. */
+export async function generateAndSaveVideos(
   prompt: string,
   metadata: Record<string, unknown> = {},
   options: GenerateVideoOptions = {},
-): Promise<SavedVideoFile> {
+): Promise<SavedVideoFile[]> {
   const attempts = 3;
   const runStartedAt = Date.now();
   // Keep total tool wait safely inside Vercel's 300s maxDuration so the SSE
   // stream and LLM wrap-up never collide with a hard serverless kill.
   const serverDeadline = runStartedAt + 235_000;
+  const expected = Math.min(Math.max(options.variations ?? 1, 1), 4);
   let lastError: unknown = null;
 
   for (let attempt = 0; attempt < attempts; attempt++) {
     let batchId: string | null = null;
+    let collected: SavedVideoFile[] = [];
     try {
       options.onPhase?.("sending");
       if (options.sourceImage) {
@@ -276,15 +297,15 @@ export async function generateAndSaveVideo(
       options.onBatchId?.(batchId);
       options.onPhase?.("rendering");
 
-      let videoUrl: string | null = null;
-      let readyItemForPersist: { id: string; url: string } | null = null;
       let blips = 0;
       let pollCount = 0;
-      // EXACTLY the guide: poll POST /batches/{id}/poll?timeout=5 and re-poll
-      // every ~5s. A long timeout (180) returns 502 via the ALB. A batch is
-      // truly ready only when isComplete AND content[0].isLoading === false.
+      // Poll POST /batches/{id}/poll?timeout=5 and re-poll every ~5s. A batch
+      // with variations=N fills its content items at different times: keep
+      // polling until all N video URLs are present (or the deadline hits).
       for (;;) {
         if (Date.now() > serverDeadline) {
+          // Return whatever finished in time instead of losing everything.
+          if (collected.length) break;
           throw new VideoRenderPendingError(batchId, pollCount);
         }
         const pollStartedAt = Date.now();
@@ -299,15 +320,18 @@ export async function generateAndSaveVideo(
         }
         const errMsg = batchErrorMessage(batch);
         if (errMsg) {
+          if (collected.length) break; // keep the variations that finished
           throw new Error(errMsg);
         }
-        const readyItem = batchReadyItem(batch);
-        if (readyItem) {
-          // Video ready — display the direct CDN URL immediately.
-          videoUrl = readyItem.url;
-          readyItemForPersist = readyItem;
-          break;
+        for (const item of batchReadyItems(batch, expected)) {
+          if (collected.some((file) => file.url === item.url)) continue;
+          const key = `${randomUUID()}.mp4`;
+          // Display each real MP4 from the CDN directly (instant), then persist
+          // to Supabase in the background so a local copy survives CDN expiry.
+          startBackgroundPersistence(item, key);
+          collected.push(cdnVideoFile(item.url, key));
         }
+        if (collected.length >= expected) break;
         options.onPhase?.("rendering");
         // Guide cadence: wait until ~5s have elapsed since this poll started.
         // The ?timeout=5 long-poll usually already consumes most of this; sleep
@@ -315,14 +339,10 @@ export async function generateAndSaveVideo(
         const remainingMs = 5_000 - (Date.now() - pollStartedAt);
         if (remainingMs > 0) await sleep(remainingMs);
       }
-      if (!videoUrl || !readyItemForPersist) throw new Error("Video generation failed: no video URL in the batch");
+      if (!collected.length) throw new Error("Video generation failed: no video URL in the batch");
 
       options.onPhase?.("finalizing");
-      // Display the real MP4 from the CDN directly (instant), then persist to
-      // Supabase in the background so a local copy exists after CDN expiry.
-      const key = `${randomUUID()}.mp4`;
-      startBackgroundPersistence(readyItemForPersist, key);
-      return cdnVideoFile(videoUrl, key);
+      return collected;
     } catch (error) {
       if (error instanceof VideoRenderPendingError) throw error;
       lastError = error;
@@ -334,4 +354,15 @@ export async function generateAndSaveVideo(
   }
 
   throw new Error(`Video generation failed: ${String(lastError)}`);
+}
+
+/** Backward-compatible single-video helper (chat tool callers). */
+export async function generateAndSaveVideo(
+  prompt: string,
+  metadata: Record<string, unknown> = {},
+  options: GenerateVideoOptions = {},
+): Promise<SavedVideoFile> {
+  const files = await generateAndSaveVideos(prompt, metadata, options);
+  const file = files[0]!;
+  return file;
 }

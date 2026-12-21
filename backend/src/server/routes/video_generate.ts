@@ -4,7 +4,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import {
-  generateAndSaveVideo,
+  generateAndSaveVideos,
   type VideoSourceImage,
 } from "../../video-generation";
 import type { VibesAspectRatio, VibesResolution } from "../../imagine/vibes";
@@ -68,13 +68,19 @@ videoGenerateRoutes.post("/generate", async (c) => {
   }
 
   try {
-    const file = await generateAndSaveVideo(body.prompt, {}, {
+    const files = await generateAndSaveVideos(body.prompt, {}, {
       aspectRatio: body.aspectRatio as VibesAspectRatio | undefined,
       resolution: body.resolution as VibesResolution | undefined,
       variations: body.variations ?? 1,
       sourceImage: await sourceImageFrom(body.sourceUrl),
     });
-    return c.json({ url: file.url, file_id: file.id });
+    const urls = files.map((file) => file.url);
+    return c.json({
+      url: urls[0] ?? "",
+      urls,
+      file_id: files[0]?.id ?? "",
+      file_ids: files.map((file) => file.id),
+    });
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);
     return c.json({ detail }, 500);

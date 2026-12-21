@@ -131,17 +131,25 @@ export async function generate(input: GenerateInput): Promise<ImagineItem[]> {
   let fileIds: string[] = [];
 
   if (kind === "video") {
-    const result = await postJson<{ url?: string; detail?: string }>(
-      "/api/video/generate",
-      {
-        prompt,
-        aspectRatio: input.aspectRatio ?? "16:9",
-        resolution: input.resolution ?? "480p",
-        variations: count,
-        sourceUrl: sourceUrls[0],
-      },
-    );
-    urls = result.url ? [result.url] : [];
+    const result = await postJson<{
+      url?: string;
+      urls?: string[];
+      file_id?: string;
+      file_ids?: string[];
+      detail?: string;
+    }>("/api/video/generate", {
+      prompt,
+      aspectRatio: input.aspectRatio ?? "16:9",
+      resolution: input.resolution ?? "480p",
+      variations: count,
+      sourceUrl: sourceUrls[0],
+    });
+    urls = Array.isArray(result.urls) && result.urls.length
+      ? result.urls
+      : result.url
+        ? [result.url]
+        : [];
+    fileIds = result.file_ids ?? (result.file_id ? [result.file_id] : []);
   } else {
     const result = await postJson<{
       url?: string;
