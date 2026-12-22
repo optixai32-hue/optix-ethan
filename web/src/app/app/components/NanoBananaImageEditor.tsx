@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ImageGeneration } from "@/components/agents/image-generation";
 import {
   ArrowLeft,
   ArrowUp,
@@ -803,19 +802,26 @@ export function NanoBananaImageEditor({
                   }
                 />
                 {processingKind === "describe" && (
-                  // While the model edits the previous image, use the SAME
-                  // generating animation as the chat (dither field + progress)
-                  // over the blurred source, instead of the flat halftone.
-                  <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden [&_[aria-hidden='true']]:!bg-transparent [&_[role='img']]:!bg-transparent">
-                    <ImageGeneration
-                      status="generating"
-                      size="fluid"
-                      aspectRatio="auto"
-                      interactive={false}
-                      showStatus={false}
-                      className="h-full w-full [&_[role='img']]:!h-full"
+                  // Dots travel around the image frame only — the blurred
+                  // previous image stays unobstructed in the middle.
+                  <svg
+                    aria-hidden="true"
+                    fill="none"
+                    className="pointer-events-none absolute inset-[2px] z-20 h-[calc(100%-4px)] w-[calc(100%-4px)] overflow-visible"
+                  >
+                    <rect
+                      x="0"
+                      y="0"
+                      width="100%"
+                      height="100%"
+                      rx="30"
+                      stroke="rgba(255, 255, 255, 0.95)"
+                      strokeWidth="4"
+                      strokeLinecap="round"
+                      strokeDasharray="0.1 12"
+                      className="nb-edit-frame-dots"
                     />
-                  </div>
+                  </svg>
                 )}
                 {processingKind === "style" && (
                   <div aria-hidden="true" className="nb-edit-halftone pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.68)_1.5px,transparent_1.5px)] [background-size:9px_9px] mix-blend-overlay" />
