@@ -252,12 +252,12 @@ export async function generateSdImages(
   const wanted = Math.max(1, count || 1);
   // Extra attempts are silent follow-ups for text-only answers: the model's
   // own reply is read and answered so the request still ends with an image.
-  const maxAttempts = sources.length > 0 ? 2 : Math.min(wanted + 3, 8);
+  const maxAttempts = sources.length > 0 ? 4 : Math.min(wanted + 3, 8);
   const deadline = Date.now() + 235_000;
   let followUpPrompt: string | null = null;
   const attempts =
     sources.length > 0
-      ? [basePrompt, basePrompt] // image→image: keep the source scene and its format
+      ? Array.from({ length: maxAttempts }, () => basePrompt) // image→image: keep the source scene and its format
       : basePrompt.endsWith(PROMPT_ENRICHMENT) ||
           basePrompt.length + PROMPT_ENRICHMENT.length > 4000
         ? [basePrompt]
@@ -330,13 +330,14 @@ export async function generateSdImages(
       if (error instanceof NelthaiTextOnlyError) {
         // Read what the model said and answer it: quote its reply and insist
         // on producing the image. The follow-up is used by the next iteration.
-        if (error.text) {
-          followUpPrompt = `${basePrompt}. Votre réponse précédente était du texte : « ${error.text.slice(0, 600)} ». Ne réponds pas en texte — génère uniquement l'image demandée. No explanation, just the image.`;
-          logger.info("nelthaiTextFollowUp", {
-            attempt: attempt + 1,
-            answer: error.text.slice(0, 160),
-          });
-        }
+        const quoted = error.text
+          ? ` « ${error.text.slice(0, 600)} »`
+          : "";
+        followUpPrompt = `${basePrompt}. Votre réponse précédente était du texte${quoted}. Ne réponds pas en texte — génère uniquement l'image demandée à partir de l'image source. No explanation, just the edited image.`;
+        logger.info("nelthaiTextFollowUp", {
+          attempt: attempt + 1,
+          answer: error.text.slice(0, 160) || "(no text extracted)",
+        });
         failures.push({ stage: "job", detail: "text-only answer", withSources: sources.length > 0 });
       } else {
         failures.push({

@@ -27,42 +27,66 @@ interface NelthaiJob {
 }
 
 /** Extract the model's text answer when a job produced no image. The gateway
- *  uses different field names across versions, so look at known fields first
- *  then fall back to the first meaningful string in the result object. */
+ *  uses different field names across versions, so check known text keys first,
+ *  then walk the whole job for the first meaningful prose string. */
 export function textResponseOf(job: NelthaiJob): string {
-  const preferred: unknown[] = [
-    job.result?.text,
-    job.result?.response,
-    job.result?.content,
-    job.result?.message,
-    job.progress?.text,
-  ];
-  const looksLikeText = (value: unknown): value is string =>
-    typeof value === "string" &&
-    value.trim().length > 12 &&
-    !/^https?:\/\//i.test(value.trim()) &&
-    !/^(ok|done|success|true|false|null)$/i.test(value.trim());
+  const TEXT_KEYS = /^(text|response|content|message|answer|output|reply|caption|description|error|prompt_text)$/i;
+  const looksLikeText = (value: unknown): value is string => {
+    if (typeof value !== "string") return false;
+    const trimmed = value.trim();
+    return (
+      trimmed.length > 12 &&
+      !/^https?:\/\//i.test(trimmed) &&
+      !/^(ok|done|success|true|false|null)$/i.test(trimmed) &&
+      !/^[0-9a-f-]{16,}$/i.test(trimmed) && // ids / uuids
+      !/^\d{4}-\d{2}-\d{2}T/.test(trimmed) && // timestamps
+      /[a-zA-ZÀ-ÿ]{4,}/.test(trimmed) // real prose, not a raw code
+    );
+  };
 
-  for (const value of preferred) {
-    if (looksLikeText(value)) return value.trim().slice(0, 800);
-  }
-  const walk = (value: unknown, depth: number): string => {
-    if (depth > 3 || value == null) return "";
-    if (looksLikeText(value)) return value.trim().slice(0, 800);
+  // 1. Known text keys anywhere in the job (result, progress, top-level).
+  const findByKey = (value: unknown, depth: number): string => {
+    if (depth > 4 || value == null) return "";
     if (Array.isArray(value)) {
-      for (const item of value.slice(0, 5)) {
-        const found = walk(item, depth + 1);
+      for (const item of value.slice(0, 8)) {
+        const found = findByKey(item, depth + 1);
         if (found) return found;
       }
     } else if (typeof value === "object") {
-      for (const nested of Object.values(value as Record<string, unknown>).slice(0, 12)) {
-        const found = walk(nested, depth + 1);
+      const record = value as Record<string, unknown>;
+      for (const [key, nested] of Object.entries(record)) {
+        if (TEXT_KEYS.test(key) && looksLikeText(nested)) {
+          return String(nested).trim().slice(0, 800);
+        }
+      }
+      for (const nested of Object.values(record).slice(0, 16)) {
+        const found = findByKey(nested, depth + 1);
         if (found) return found;
       }
     }
     return "";
   };
-  return walk(job.result, 0);
+  const byKey = findByKey(job, 0);
+  if (byKey) return byKey;
+
+  // 2. Fallback: first prose string in result / progress / job.
+  const findProse = (value: unknown, depth: number): string => {
+    if (depth > 3 || value == null) return "";
+    if (looksLikeText(value)) return String(value).trim().slice(0, 800);
+    if (Array.isArray(value)) {
+      for (const item of value.slice(0, 5)) {
+        const found = findProse(item, depth + 1);
+        if (found) return found;
+      }
+    } else if (typeof value === "object") {
+      for (const nested of Object.values(value as Record<string, unknown>).slice(0, 12)) {
+        const found = findProse(nested, depth + 1);
+        if (found) return found;
+      }
+    }
+    return "";
+  };
+  return findProse(job.result, 0) || findProse(job.progress, 0) || findProse(job, 0);
 }
 
 async function parseError(res: Response, fallback: string): Promise<string> {
