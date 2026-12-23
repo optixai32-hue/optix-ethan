@@ -398,15 +398,22 @@
   50% { opacity: 0.88; transform: scale(1.03); }
 }
 
-@keyframes nb-edit-frame-dots {
-  0% { stroke-dashoffset: 0; opacity: 0.7; }
-  50% { opacity: 1; }
-  100% { stroke-dashoffset: -24; opacity: 0.7; }
+/* Chat ImageGeneration dither animation, confined to the image frame.
+   White dots (the editor is always dark) and an opaque-free background so
+   the blurred previous image stays visible through the middle. */
+.nb-edit-frame-dither [data-slot="image-generation"] [role="img"],
+.nb-edit-frame-dither [data-slot="image-generation"] [aria-hidden="true"] {
+  background-color: transparent !important;
 }
 
-.nb-edit-frame-dots {
-  animation: nb-edit-frame-dots 1.2s linear infinite;
-  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.85));
+.nb-edit-frame-dither canvas {
+  color: #ffffff !important;
+  box-sizing: border-box;
+  padding: 22px;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
 }
 
 @keyframes nb-edit-skeleton {
@@ -484,7 +491,8 @@
 .nb-edit-erase-aura { animation: nb-edit-erase-aura 1.1s ease-in-out infinite; will-change: opacity, filter; }
 
 @media (prefers-reduced-motion: reduce) {
-  .nb-edit-scanline, .nb-edit-halftone, .nb-edit-skeleton-sweep, .nb-edit-erase-aura, .nb-edit-frame-dots { animation: none !important; }
+  .nb-edit-scanline, .nb-edit-halftone, .nb-edit-skeleton-sweep, .nb-edit-erase-aura { animation: none !important; }
+  .nb-edit-frame-dither canvas { animation: none !important; }
 }
 
 @keyframes nb-fall {
