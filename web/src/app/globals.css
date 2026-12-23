@@ -398,23 +398,7 @@
   50% { opacity: 0.88; transform: scale(1.03); }
 }
 
-/* Chat ImageGeneration dither animation, confined to the image frame.
-   White dots (the editor is always dark) and an opaque-free background so
-   the blurred previous image stays visible through the middle. */
-.nb-edit-frame-dither [data-slot="image-generation"] [role="img"],
-.nb-edit-frame-dither [data-slot="image-generation"] [aria-hidden="true"] {
-  background-color: transparent !important;
-}
 
-.nb-edit-frame-dither canvas {
-  color: #ffffff !important;
-  box-sizing: border-box;
-  padding: 22px;
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-}
 
 @keyframes nb-edit-skeleton {
   0% { transform: translate3d(-100%, 0, 0); }
@@ -492,7 +476,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .nb-edit-scanline, .nb-edit-halftone, .nb-edit-skeleton-sweep, .nb-edit-erase-aura { animation: none !important; }
-  .nb-edit-frame-dither canvas { animation: none !important; }
 }
 
 @keyframes nb-fall {

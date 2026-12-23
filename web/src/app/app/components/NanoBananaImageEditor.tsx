@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ImageGeneration } from "@/components/agents/image-generation";
 import {
   ArrowLeft,
   ArrowUp,
@@ -194,6 +193,111 @@ function HorizontalScrollStrip({
     >
       {children}
     </Tag>
+  );
+}
+
+const DITHER_GAP = 10;
+const DITHER_FRAME_BAND = 26;
+const TWO_PI = Math.PI * 2;
+
+/**
+ * The chat ImageGeneration dither field (same Lissajous lap + travelling
+ * wave + proximity displacement), drawn in white and restricted to a narrow
+ * band around the image frame so the blurred source stays visible in the
+ * middle. Drawn directly on a canvas so no CSS mask or theme class can hide it.
+ */
+function FrameDitherOverlay() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const context = canvas?.getContext("2d");
+    if (!canvas || !context) return;
+
+    let frame = 0;
+    let width = 0;
+    let height = 0;
+    const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 };
+
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      width = rect.width || canvas.clientWidth || 280;
+      height = rect.height || canvas.clientHeight || 420;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+      pointer.x = width / 2;
+      pointer.y = height / 2;
+    };
+
+    const draw = (time: number) => {
+      context.clearRect(0, 0, width, height);
+      const angle = time / 1800;
+      pointer.targetX = width / 2 + Math.cos(angle) * width * 0.42;
+      pointer.targetY = height / 2 + Math.sin(angle * 2) * height * 0.42;
+      pointer.x += (pointer.targetX - pointer.x) * 0.08;
+      pointer.y += (pointer.targetY - pointer.y) * 0.08;
+
+      const radius = Math.min(width, height) * 0.55;
+      const columns = Math.ceil(width / DITHER_GAP) + 1;
+      const rows = Math.ceil(height / DITHER_GAP) + 1;
+      const offsetX = (width - (columns - 1) * DITHER_GAP) / 2;
+      const offsetY = (height - (rows - 1) * DITHER_GAP) / 2;
+      context.fillStyle = "#ffffff";
+
+      for (let row = 0; row < rows; row += 1) {
+        for (let column = 0; column < columns; column += 1) {
+          const anchorX = offsetX + column * DITHER_GAP;
+          const anchorY = offsetY + row * DITHER_GAP;
+          // Frame band only: skip dots in the middle of the image.
+          const edge = Math.min(anchorX, width - anchorX, anchorY, height - anchorY);
+          if (edge > DITHER_FRAME_BAND) continue;
+
+          const wave = Math.sin(time / 1400 + column * 0.28 + row * 0.22);
+          const ax = anchorX + wave * 1.4;
+          const ay = anchorY - wave * 1.2;
+          const deltaX = ax - pointer.x;
+          const deltaY = ay - pointer.y;
+          const distance = Math.hypot(deltaX, deltaY);
+          const proximity = Math.max(0, 1 - distance / radius);
+          const influence = proximity * proximity * (3 - 2 * proximity);
+          const displacement = influence * influence * 9;
+          const x = ax + (distance > 0 ? deltaX / distance : 0) * displacement;
+          const y = ay + (distance > 0 ? deltaY / distance : 0) * displacement;
+          const dotRadius = Math.max(0.4, 0.65 + influence * 0.85 + wave * 0.08);
+
+          context.globalAlpha = Math.max(
+            0,
+            Math.min(1, 0.25 + influence * 0.7 + wave * 0.06),
+          );
+          context.beginPath();
+          context.arc(x, y, dotRadius, 0, TWO_PI);
+          context.fill();
+        }
+      }
+      context.globalAlpha = 1;
+      frame = window.requestAnimationFrame(draw);
+    };
+
+    resize();
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(resize);
+    observer?.observe(canvas);
+    draw(0);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer?.disconnect();
+    };
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-20 h-full w-full rounded-[32px]"
+    />
   );
 }
 
@@ -802,21 +906,7 @@ export function NanoBananaImageEditor({
                       : `h-full w-full object-cover transition-all duration-500 ${processingKind === "describe" || processingKind === "style" || processingKind === "resize" ? "blur-md brightness-110 scale-[1.01]" : ""}`
                   }
                 />
-                {processingKind === "describe" && (
-                  // The exact chat "generating image" dither animation, masked
-                  // to the image frame only so the blurred previous image
-                  // remains unobstructed in the middle.
-                  <div className="nb-edit-frame-dither pointer-events-none absolute inset-0 z-20 overflow-hidden">
-                    <ImageGeneration
-                      status="generating"
-                      size="fluid"
-                      aspectRatio="auto"
-                      interactive={false}
-                      showStatus={false}
-                      className="h-full w-full [&_[role='img']]:!h-full"
-                    />
-                  </div>
-                )}
+                {processingKind === "describe" && <FrameDitherOverlay />}
                 {processingKind === "style" && (
                   <div aria-hidden="true" className="nb-edit-halftone pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.68)_1.5px,transparent_1.5px)] [background-size:9px_9px] mix-blend-overlay" />
                 )}
