@@ -245,6 +245,8 @@ function FrameDitherOverlay() {
       const offsetX = (width - (columns - 1) * DITHER_GAP) / 2;
       const offsetY = (height - (rows - 1) * DITHER_GAP) / 2;
       context.fillStyle = "#ffffff";
+      context.shadowColor = "rgba(0, 0, 0, 0.5)";
+      context.shadowBlur = 3;
 
       for (let row = 0; row < rows; row += 1) {
         for (let column = 0; column < columns; column += 1) {
@@ -265,11 +267,13 @@ function FrameDitherOverlay() {
           const displacement = influence * influence * 9;
           const x = ax + (distance > 0 ? deltaX / distance : 0) * displacement;
           const y = ay + (distance > 0 ? deltaY / distance : 0) * displacement;
-          const dotRadius = Math.max(0.4, 0.65 + influence * 0.85 + wave * 0.08);
+          const dotRadius = Math.max(0.9, 0.65 + influence * 0.85 + wave * 0.08);
 
+          // Visible all around the frame, with a subtle brighter travelling
+          // cluster (as in the chat animation) instead of one-sided dots.
           context.globalAlpha = Math.max(
             0,
-            Math.min(1, 0.25 + influence * 0.7 + wave * 0.06),
+            Math.min(1, 0.72 + influence * 0.28),
           );
           context.beginPath();
           context.arc(x, y, dotRadius, 0, TWO_PI);
@@ -330,24 +334,23 @@ export function NanoBananaImageEditor({
     history.entries[history.index] ??
     ({ src: initialSrc, aspectClass: "aspect-square", ratioId: "1:1", label: "Original" } as const);
 
-  // The original image may be portrait or wide (e.g. 2:3). Detect its real
-  // dimensions so the preview shows the whole picture instead of cropping it
-  // to a square. Once an edit or a ratio change is applied, the fixed ratio
-  // used by the editor takes over again.
-  const [originalAspect, setOriginalAspect] = useState<string | null>(null);
+  // Detect the real dimensions of the currently displayed image (original AND
+  // edited result) so the preview never falls back to a cropped 1:1 square.
+  // Only an explicit ratio change (pendingRatioId) overrides this.
+  const [naturalAspect, setNaturalAspect] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
     const image = new Image();
     image.onload = () => {
       if (alive && image.naturalWidth > 0 && image.naturalHeight > 0) {
-        setOriginalAspect(`${image.naturalWidth} / ${image.naturalHeight}`);
+        setNaturalAspect(`${image.naturalWidth} / ${image.naturalHeight}`);
       }
     };
-    image.src = initialSrc;
+    image.src = currentEntry.src;
     return () => {
       alive = false;
     };
-  }, [initialSrc]);
+  }, [currentEntry.src]);
   const [activeTool, setActiveTool] = useState<EditorToolId>("describe");
   const [hoveredTool, setHoveredTool] = useState<EditorToolId | null>(null);
   const [describeInput, setDescribeInput] = useState("");
@@ -862,7 +865,7 @@ export function NanoBananaImageEditor({
             const activeRatioId = pendingRatioId ?? currentEntry.ratioId;
             const stageAspectClass = getAspectClassForRatio(activeRatioId);
             const showOriginalAspect =
-              history.index === 0 && pendingRatioId === null && originalAspect !== null;
+              pendingRatioId === null && naturalAspect !== null;
             const stageMaxWidthClass = showOriginalAspect
               ? "max-w-[460px]"
               : activeRatioId === "16:9" ? "max-w-[660px]" : activeRatioId === "4:3" ? "max-w-[540px]" : activeRatioId === "3:4" ? "max-w-[360px]" : activeRatioId === "9:16" ? "max-w-[300px]" : "max-w-[460px]";
