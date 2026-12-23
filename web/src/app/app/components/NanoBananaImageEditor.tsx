@@ -197,14 +197,13 @@ function HorizontalScrollStrip({
 }
 
 const DITHER_GAP = 10;
-const DITHER_FRAME_BAND = 26;
 const TWO_PI = Math.PI * 2;
 
 /**
  * The chat ImageGeneration dither field (same Lissajous lap + travelling
- * wave + proximity displacement), drawn in white and restricted to a narrow
- * band around the image frame so the blurred source stays visible in the
- * middle. Drawn directly on a canvas so no CSS mask or theme class can hide it.
+ * wave + proximity displacement), drawn in white across the whole image over
+ * the blurred source. Drawn directly on a canvas so no CSS mask or theme class
+ * can hide it.
  */
 function FrameDitherOverlay() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -252,10 +251,6 @@ function FrameDitherOverlay() {
         for (let column = 0; column < columns; column += 1) {
           const anchorX = offsetX + column * DITHER_GAP;
           const anchorY = offsetY + row * DITHER_GAP;
-          // Frame band only: skip dots in the middle of the image.
-          const edge = Math.min(anchorX, width - anchorX, anchorY, height - anchorY);
-          if (edge > DITHER_FRAME_BAND) continue;
-
           const wave = Math.sin(time / 1400 + column * 0.28 + row * 0.22);
           const ax = anchorX + wave * 1.4;
           const ay = anchorY - wave * 1.2;
