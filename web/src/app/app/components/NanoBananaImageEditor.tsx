@@ -196,6 +196,15 @@ function HorizontalScrollStrip({
   );
 }
 
+/** The live AI agent discussed the image model's text reply instead of
+ *  producing an image — show the discussion, don't swap in the old picture. */
+class AgentTextError extends Error {
+  constructor(public readonly reply: string) {
+    super(reply);
+    this.name = "AgentTextError";
+  }
+}
+
 const DITHER_GAP = 10;
 const TWO_PI = Math.PI * 2;
 
@@ -375,6 +384,7 @@ export function NanoBananaImageEditor({
   const solidMaskCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [editorError, setEditorError] = useState<string | null>(null);
+  const [agentReply, setAgentReply] = useState<string | null>(null);
   const isBusy = processingKind !== null;
 
   useEffect(() => {
@@ -452,19 +462,24 @@ export function NanoBananaImageEditor({
     });
     const data = (await res.json().catch(() => ({}))) as {
       url?: string;
+      urls?: string[];
+      reply?: string;
       detail?: string;
     };
     if (!res.ok) {
       throw new Error(data.detail || "Impossible d'appliquer la modification.");
     }
-    if (!data.url) throw new Error("Aucune image retournée par le modèle.");
-    return data.url;
+    const url = data.url ?? data.urls?.[0];
+    if (!url && data.reply) throw new AgentTextError(data.reply);
+    if (!url) throw new Error("Aucune image retournée par le modèle.");
+    return url;
   };
 
   const handleSubmitDescribe = async (customPrompt?: string) => {
     const text = (customPrompt ?? describeInput).trim();
     if (!text || isBusy) return;
     setEditorError(null);
+    setAgentReply(null);
     setShowDescribeIdeas(false);
     setProcessingKind("describe");
     setProcessingLabel("Modification...");
@@ -486,7 +501,11 @@ export function NanoBananaImageEditor({
       setFocusedSegment(null);
       setSegmentPrompt("");
     } catch (err: unknown) {
-      setEditorError(err instanceof Error ? err.message : "Erreur pendant la modification.");
+      if (err instanceof AgentTextError) {
+        setAgentReply(err.reply);
+      } else {
+        setEditorError(err instanceof Error ? err.message : "Erreur pendant la modification.");
+      }
     } finally {
       setProcessingKind(null);
       setProcessingLabel("");
@@ -717,6 +736,14 @@ export function NanoBananaImageEditor({
 
       {editorError && (
         <div className="mx-auto mb-2 rounded-full border border-amber-300/40 bg-amber-950/80 px-4 py-1.5 text-xs text-amber-100 backdrop-blur-md">{editorError}</div>
+      )}
+
+      {agentReply && (
+        <div className="mx-auto mb-2 flex max-w-[560px] items-start gap-2 rounded-2xl border border-white/20 bg-white/12 px-4 py-2.5 text-xs leading-5 text-white/95 backdrop-blur-md">
+          <span className="shrink-0 rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-semibold">Nelth IA</span>
+          <span className="flex-1">{agentReply}</span>
+          <button type="button" onClick={() => setAgentReply(null)} aria-label="Fermer" className="shrink-0 text-white/60 hover:text-white">✕</button>
+        </div>
       )}
 
       <div className="relative flex min-h-0 flex-1 items-center px-3 sm:px-6">

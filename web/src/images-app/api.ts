@@ -156,6 +156,7 @@ export async function generate(input: GenerateInput): Promise<ImagineItem[]> {
       urls?: string[];
       file_id?: string;
       file_ids?: string[];
+      reply?: string;
       detail?: string;
     }>("/api/image/edit", {
       prompt,
@@ -169,6 +170,9 @@ export async function generate(input: GenerateInput): Promise<ImagineItem[]> {
         ? [result.url]
         : [];
     fileIds = result.file_ids ?? (result.file_id ? [result.file_id] : []);
+    if (!urls.length && result.reply) {
+      throw new ImagesApiError(502, result.reply);
+    }
   }
 
   if (!urls.length) {
@@ -204,6 +208,7 @@ async function editWithSource(
     url?: string;
     urls?: string[];
     file_id?: string;
+    reply?: string;
     detail?: string;
   }>("/api/image/edit", {
     prompt,
@@ -213,6 +218,9 @@ async function editWithSource(
     // every edit comes back square even when the original was portrait/wide.
     aspectRatio: source.aspect_ratio,
   });
+  if (!result.urls?.length && !result.url && result.reply) {
+    throw new ImagesApiError(502, result.reply);
+  }
   const url = result.urls?.[0] ?? result.url;
   if (!url) throw new ImagesApiError(502, "Unexpected server response — edit not queued.");
   const item: ImagineItem = {

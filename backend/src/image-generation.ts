@@ -13,6 +13,10 @@ import {
   type NelthaiImageSource,
   type NelthaiPhase,
 } from "./imagine/nelthai";
+import {
+  discussWithImageAgent,
+  type ImageAgentExchange,
+} from "./imagine/image_agent";
 import { getFile, putFile } from "./storage/file_store";
 import { getLLMProvider } from "./llm/factory";
 
@@ -51,6 +55,18 @@ export interface GeneratedImageBytes {
   contentType: string;
   /** Direct Nelthai CDN URL — used for immediate frontend display. */
   nelthaiUrl?: string;
+}
+
+/** The image gateway kept answering with text and the conversational agent
+ *  has a reply for the user. Carried to the route as a normal discussion,
+ *  not as a generation failure. */
+export class ImageAgentReplyError extends Error {
+  readonly reply: string;
+  constructor(reply: string) {
+    super(reply);
+    this.name = "ImageAgentReplyError";
+    this.reply = reply;
+  }
 }
 
 export interface GenerateImageOptions {
@@ -252,9 +268,11 @@ export async function generateSdImages(
   const wanted = Math.max(1, count || 1);
   // Extra attempts are silent follow-ups for text-only answers: the model's
   // own reply is read and answered so the request still ends with an image.
-  const maxAttempts = sources.length > 0 ? 4 : Math.min(wanted + 3, 8);
+  const maxAttempts = sources.length > 0 ? 6 : Math.min(wanted + 5, 10);
   const deadline = Date.now() + 235_000;
   let followUpPrompt: string | null = null;
+  let lastAgentReply: string | null = null;
+  const exchanges: ImageAgentExchange[] = [];
   const attempts =
     sources.length > 0
       ? Array.from({ length: maxAttempts }, () => basePrompt) // image→image: keep the source scene and its format
@@ -328,16 +346,39 @@ export async function generateSdImages(
       }
     } catch (error) {
       if (error instanceof NelthaiTextOnlyError) {
-        // Read what the model said and answer it: quote its reply and insist
-        // on producing the image. The follow-up is used by the next iteration.
-        const quoted = error.text
-          ? ` « ${error.text.slice(0, 600)} »`
-          : "";
-        followUpPrompt = `${basePrompt}. Votre réponse précédente était du texte${quoted}. Ne réponds pas en texte — génère uniquement l'image demandée à partir de l'image source. No explanation, just the edited image.`;
-        logger.info("nelthaiTextFollowUp", {
-          attempt: attempt + 1,
-          answer: error.text.slice(0, 160) || "(no text extracted)",
-        });
+        // No canned template: let the live LLM agent read what the image model
+        // said, discuss it with the user and rewrite the image instruction.
+        try {
+          const agent = await discussWithImageAgent({
+            request: original,
+            gatewayAnswer: error.text,
+            aspectRatio: options.aspectRatio,
+            hasSource: sources.length > 0,
+            exchanges,
+          });
+          if (agent.reply) lastAgentReply = agent.reply;
+          const nextPrompt = agent.revisedPrompt
+            ? ratioHint
+              ? `${agent.revisedPrompt} — ${ratioHint}`
+              : agent.revisedPrompt
+            : basePrompt;
+          exchanges.push({
+            gatewayAnswer: error.text,
+            agentPrompt: nextPrompt,
+          });
+          followUpPrompt = nextPrompt;
+          logger.info("nelthaiAgentFollowUp", {
+            attempt: attempt + 1,
+            turn: exchanges.length,
+            answer: error.text.slice(0, 160) || "(no text extracted)",
+            reply: agent.reply.slice(0, 160),
+            nextPrompt: nextPrompt.slice(0, 160),
+          });
+        } catch (agentError) {
+          logger.warning("image agent unavailable", {
+            error: String(agentError),
+          });
+        }
         failures.push({ stage: "job", detail: "text-only answer", withSources: sources.length > 0 });
       } else {
         failures.push({
@@ -353,6 +394,11 @@ export async function generateSdImages(
   }
 
   if (collected.length) return collected;
+
+  // The image model never produced an image: return the AI agent's real
+  // discussion so the UI shows a live answer instead of hanging or silently
+  // keeping the previous picture.
+  if (lastAgentReply) throw new ImageAgentReplyError(lastAgentReply);
 
   const diagnosis = diagnoseImageFailure(failures);
   throw new Error(diagnosis.message);

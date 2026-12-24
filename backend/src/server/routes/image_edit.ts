@@ -6,7 +6,7 @@
  */
 import { Hono } from "hono";
 import { z } from "zod";
-import { generateAndSaveImages } from "../../image-generation";
+import { generateAndSaveImages, ImageAgentReplyError } from "../../image-generation";
 import type { NelthaiImageSource } from "../../imagine/nelthai";
 import { getAuthContext } from "./chat";
 
@@ -97,6 +97,11 @@ imageEditRoutes.post("/edit", async (c) => {
       file_ids: files.map((file) => file.id),
     });
   } catch (err) {
+    // The image model kept replying in text: return the live AI agent's
+    // discussion instead of a bare generation error.
+    if (err instanceof ImageAgentReplyError) {
+      return c.json({ reply: err.reply, urls: [], detail: err.reply });
+    }
     const detail = err instanceof Error ? err.message : String(err);
     return c.json({ detail }, 500);
   }
