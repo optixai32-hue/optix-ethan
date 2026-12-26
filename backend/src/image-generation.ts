@@ -268,10 +268,13 @@ export async function generateSdImages(
   const wanted = Math.max(1, count || 1);
   // Extra attempts are silent follow-ups for text-only answers: the model's
   // own reply is read and answered so the request still ends with an image.
-  const maxAttempts = sources.length > 0 ? 6 : Math.min(wanted + 5, 10);
-  const deadline = Date.now() + 235_000;
+  const maxAttempts = sources.length > 0 ? 3 : Math.min(wanted + 2, 6);
+  const deadline = Date.now() + 150_000;
   let followUpPrompt: string | null = null;
   let lastAgentReply: string | null = null;
+  /** Agent revisions are computed in the background so the LLM latency never
+   *  delays the next image submission. */
+  let agentRevisedPrompt: string | null = null;
   const exchanges: ImageAgentExchange[] = [];
   const attempts =
     sources.length > 0
@@ -298,8 +301,14 @@ export async function generateSdImages(
     attempt < attempts.length && collected.length < wanted && Date.now() < deadline;
     attempt++
   ) {
-    // A text-only answer produces a follow-up prompt that quotes the model's
-    // own reply; otherwise use the next distinct variation prompt.
+    // Use a ready agent revision if the background LLM finished; otherwise
+    // submit immediately without waiting on it.
+    if (agentRevisedPrompt) {
+      followUpPrompt = ratioHint
+        ? `${agentRevisedPrompt} — ${ratioHint}`
+        : agentRevisedPrompt;
+      agentRevisedPrompt = null;
+    }
     const submitPrompt = followUpPrompt ?? attempts[attempt] ?? basePrompt;
     followUpPrompt = null;
     try {
@@ -316,7 +325,7 @@ export async function generateSdImages(
         : await submitNelthaiTextToImage(submitPrompt);
       const urls = await waitForNelthaiImages(jobId, {
         onPhase: (phase) => options.onPhase?.(phase),
-        timeoutMs: Math.min(90_000, Math.max(30_000, deadline - Date.now())),
+        timeoutMs: Math.min(60_000, Math.max(20_000, deadline - Date.now())),
       });
       logger.info("nelthaiResult", {
         method: isImageToImage ? "image-to-image" : "text-to-image",
@@ -346,39 +355,36 @@ export async function generateSdImages(
       }
     } catch (error) {
       if (error instanceof NelthaiTextOnlyError) {
-        // No canned template: let the live LLM agent read what the image model
-        // said, discuss it with the user and rewrite the image instruction.
-        try {
-          const agent = await discussWithImageAgent({
-            request: original,
-            gatewayAnswer: error.text,
-            aspectRatio: options.aspectRatio,
-            hasSource: sources.length > 0,
-            exchanges,
+        // The LLM agent reads the image model's reply and discusses it, but
+        // runs in the BACKGROUND: it must never add its latency to the next
+        // generation. Resubmit immediately; use the agent's revision on the
+        // following round as soon as it is ready.
+        void discussWithImageAgent({
+          request: original,
+          gatewayAnswer: error.text,
+          aspectRatio: options.aspectRatio,
+          hasSource: sources.length > 0,
+          exchanges,
+        })
+          .then((agent) => {
+            if (agent.reply) lastAgentReply = agent.reply;
+            if (agent.revisedPrompt) agentRevisedPrompt = agent.revisedPrompt;
+            logger.info("nelthaiAgentFollowUp", {
+              attempt: attempt + 1,
+              answer: error.text.slice(0, 120) || "(no text extracted)",
+              reply: agent.reply.slice(0, 120),
+              revisedPrompt: agent.revisedPrompt.slice(0, 120),
+            });
+          })
+          .catch((agentError) => {
+            logger.warning("image agent unavailable", {
+              error: String(agentError),
+            });
           });
-          if (agent.reply) lastAgentReply = agent.reply;
-          const nextPrompt = agent.revisedPrompt
-            ? ratioHint
-              ? `${agent.revisedPrompt} — ${ratioHint}`
-              : agent.revisedPrompt
-            : basePrompt;
-          exchanges.push({
-            gatewayAnswer: error.text,
-            agentPrompt: nextPrompt,
-          });
-          followUpPrompt = nextPrompt;
-          logger.info("nelthaiAgentFollowUp", {
-            attempt: attempt + 1,
-            turn: exchanges.length,
-            answer: error.text.slice(0, 160) || "(no text extracted)",
-            reply: agent.reply.slice(0, 160),
-            nextPrompt: nextPrompt.slice(0, 160),
-          });
-        } catch (agentError) {
-          logger.warning("image agent unavailable", {
-            error: String(agentError),
-          });
-        }
+
+        const immediatePrompt = basePrompt;
+        exchanges.push({ gatewayAnswer: error.text, agentPrompt: immediatePrompt });
+        followUpPrompt = immediatePrompt;
         failures.push({ stage: "job", detail: "text-only answer", withSources: sources.length > 0 });
       } else {
         failures.push({

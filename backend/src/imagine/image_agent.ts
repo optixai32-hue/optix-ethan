@@ -80,8 +80,8 @@ export async function discussWithImageAgent(params: {
     ],
     {
       temperature: 0.8,
-      maxTokens: 400,
-      signal: AbortSignal.timeout(25_000),
+      maxTokens: 200,
+      signal: AbortSignal.timeout(8_000),
     },
   );
   const content = response.content.trim();

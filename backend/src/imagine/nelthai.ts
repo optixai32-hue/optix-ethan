@@ -222,8 +222,8 @@ export async function waitForNelthaiImages(
     timeoutMs?: number;
   } = {},
 ): Promise<string[]> {
-  const pollMs = Math.max(500, options.pollMs ?? 1_500);
-  const deadline = Date.now() + Math.max(options.timeoutMs ?? 150_000, pollMs);
+  const pollMs = Math.max(500, options.pollMs ?? 1_000);
+  const deadline = Date.now() + Math.max(options.timeoutMs ?? 60_000, pollMs);
   let lastPhase: NelthaiPhase | null = null;
   let consecutiveErrors = 0;
 
