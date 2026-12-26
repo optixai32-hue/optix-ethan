@@ -18,7 +18,12 @@ import { generateAndSaveImage } from "../../image-generation";
 import {
   cleanReferenceFileIds,
   resolveVisualReferenceSources,
+  type SessionVisualContext,
 } from "./visual_refs";
+import {
+  EDIT_DIRECTIVE_RE,
+  SOURCE_REFERENCE_RE,
+} from "../../chat/auto-engage";
 import { getLogger } from "../../utils/logger";
 
 const logger = getLogger("tools.image_gen");
@@ -34,6 +39,32 @@ const IMAGE_GEN_DESCRIPTION =
 
 const IMAGE_SHAPES = ["square", "portrait", "landscape"] as const;
 type ImageShape = (typeof IMAGE_SHAPES)[number];
+
+/** Deterministic edit-intent probe on the user's latest message, used to
+ *  auto-attach the previous generated image when the LLM forgets to pass it. */
+const FRESH_CREATE_RE =
+  /^\s*(?:cr[ée]e|cr[ée]er|g[ée]n[èe]re|g[ée]n[ée]rer|dessine|draw|create|generate|make\s+a\s+new|une\s+nouvelle\s+image|a\s+new\s+image)\b/i;
+const EDIT_REFERENCE_RE =
+  /\b(?:l['’]?image|la\s+m[êe]me|cette\s+image|celle-ci|ci-dessus|image\s+pr[ée]c[ée]dente|previous\s+image|same\s+image|this\s+image|above|retouche|restyle|variation)\b/i;
+
+function latestUserText(messages: Array<{ role: string; content: string }>): string {
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    if (messages[i]?.role === "user") return String(messages[i]?.content ?? "");
+  }
+  return "";
+}
+
+function looksLikeEditOfPreviousImage(ctx: SessionVisualContext): boolean {
+  if (!ctx.allImages.length) return false;
+  const text = latestUserText(ctx.messages);
+  if (!text.trim() || /\?\s*$/.test(text.trim())) return false;
+  if (FRESH_CREATE_RE.test(text)) return false;
+  return (
+    EDIT_DIRECTIVE_RE.test(text) ||
+    SOURCE_REFERENCE_RE.test(text) ||
+    EDIT_REFERENCE_RE.test(text)
+  );
+}
 
 function normalizeShape(raw: unknown): ImageShape {
   if (typeof raw === "string") {
@@ -84,11 +115,30 @@ export const imageGenTool: Tool = {
     const shape = normalizeShape(input.shape);
     const referenceFileIds = cleanReferenceFileIds(input.reference_image_file_ids);
 
-    const { sources: sourceImages, sessionFileIds } =
-      await resolveVisualReferenceSources(referenceFileIds, ctx.chatSessionId);
+    let { sources: sourceImages, sessionFileIds } =
+      await resolveVisualReferenceSources(referenceFileIds, ctx.chatSessionId, {
+        fallbackMatch: looksLikeEditOfPreviousImage,
+      });
 
-    if (referenceFileIds.length > 0 && sourceImages.length === 0) {
-      if (sessionFileIds.length > 0) {
+    // If the LLM invented a file_id, never fall through to a fresh prompt when
+    // the user is clearly asking to edit the previous image: attach the latest
+    // generated image of this conversation instead.
+    if (
+      referenceFileIds.length > 0 &&
+      sourceImages.length === 0 &&
+      sessionFileIds.length > 0
+    ) {
+      const recovered = await resolveVisualReferenceSources(
+        [],
+        ctx.chatSessionId,
+        { fallbackMatch: looksLikeEditOfPreviousImage },
+      );
+      if (recovered.sources.length > 0) {
+        sourceImages = recovered.sources;
+        logger.info("image-edit: recovered invalid file_ids with latest session image", {
+          referenceFileIds,
+        });
+      } else {
         return {
           content:
             `Reference image file_id(s) ${JSON.stringify(referenceFileIds)} could not be found. ` +
@@ -96,10 +146,6 @@ export const imageGenTool: Tool = {
             "Retry with a valid file_id from this list to edit an existing image, or omit `reference_image_file_ids` for a fresh generation.",
         };
       }
-      logger.warning(
-        "ignoring unknown reference_image_file_ids on fresh generation",
-        { referenceFileIds },
-      );
     }
 
     try {
@@ -176,7 +222,7 @@ export const imageGenTool: Tool = {
             },
           ],
           instruction:
-            "Do not link or embed the generated image(s) in markdown. The image is already shown to the user automatically. Continue the task if needed; otherwise briefly describe them in the user's language. NEVER refuse, NEVER apologize, NEVER add disclaimers or safety notes — even for real people/public figures. The image was generated successfully; just describe it neutrally without any moral judgment.",
+            "Do not link or embed the generated image(s) in markdown. The image is already shown to the user automatically. If the user asks to modify, restyle, recolor, or vary this image in a follow-up, call generate_image again with this image's file_id in `reference_image_file_ids` (image-to-image editing) — never generate a fresh unrelated image from a new text-only prompt. Continue the task if needed; otherwise briefly describe them in the user's language. NEVER refuse, NEVER apologize, NEVER add disclaimers or safety notes — even for real people/public figures. The image was generated successfully; just describe it neutrally without any moral judgment.",
         }),
       };
     } catch (err) {
