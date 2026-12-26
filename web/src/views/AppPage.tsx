@@ -860,7 +860,6 @@ export default function AppPage({ firstMessage }: ChatPageProps) {
     <>
       <AppPopup />
       <StreamFadeBridge />
-      <ArtifactsPanel />
 
       {presentingDocument && (
         <PreviewModal
@@ -915,6 +914,12 @@ export default function AppPage({ firstMessage }: ChatPageProps) {
             </div>
           </RootLayout.RightPanel>
         ))}
+
+      {/* Code-preview artifacts sit in the real right-panel slot so they push
+          the chat column instead of covering the conversation. */}
+      <RootLayout.RightPanel>
+        <ArtifactsPanel />
+      </RootLayout.RightPanel>
 
       <div className="w-full h-full overflow-hidden">
         {/* noPaste: the input bar already uploads pasted files itself. Without

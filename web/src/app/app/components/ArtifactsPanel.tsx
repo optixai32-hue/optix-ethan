@@ -49,7 +49,7 @@ export function ArtifactsPanel() {
 
   return (
     <div
-      className="fixed inset-y-0 end-0 z-40 flex w-full max-w-[560px] flex-col border-s border-border-01 bg-background-neutral-00 shadow-2xl"
+      className="flex h-full w-[min(560px,48vw)] flex-col border-s border-border-01 bg-background-neutral-00"
       role="dialog"
       aria-label={t("title")}
     >
