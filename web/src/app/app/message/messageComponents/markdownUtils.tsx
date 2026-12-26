@@ -256,9 +256,20 @@ export const useMarkdownComponents = (
       },
       code: ({ node, className, children }) => {
         const codeText = extractCodeText(node, processedContent, children);
+        // The raw fenced slice ends with ``` only once the stream has closed
+        // the block — never auto-open on a half-streamed block.
+        const rawFence =
+          node?.position?.start?.offset != null &&
+          node?.position?.end?.offset != null
+            ? processedContent.slice(
+                node.position.start.offset,
+                node.position.end.offset
+              )
+            : "";
+        const fenceClosed = /(?:^|\n)```[ \t]*$/.test(rawFence.trimEnd());
 
         return (
-          <CodeBlock className={className} codeText={codeText}>
+          <CodeBlock className={className} codeText={codeText} fenceClosed={fenceClosed}>
             {children}
           </CodeBlock>
         );

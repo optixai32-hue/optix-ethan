@@ -7,6 +7,7 @@ import {
   isArtifactLang,
   useArtifactsStore,
 } from "@/lib/artifacts/store";
+import { useCurrentChatState } from "@/app/app/stores/useChatSessionStore";
 
 interface CodeBlockProps {
   className?: string;
@@ -14,6 +15,8 @@ interface CodeBlockProps {
   codeText: string;
   showHeader?: boolean;
   noPadding?: boolean;
+  /** True once the closing ``` of the fenced block has been streamed. */
+  fenceClosed?: boolean;
 }
 
 const MemoizedCodeLine = memo(({ content }: { content: ReactNode }) => (
@@ -28,6 +31,7 @@ export const CodeBlock = memo(function CodeBlock({
   codeText,
   showHeader = true,
   noPadding = false,
+  fenceClosed = false,
 }: CodeBlockProps) {
   const t = useTranslations("chat.messages");
   const [copied, setCopied] = useState(false);
@@ -39,6 +43,8 @@ export const CodeBlock = memo(function CodeBlock({
   const registerBlock = useArtifactsStore((s) => s.registerBlock);
   const unregisterBlock = useArtifactsStore((s) => s.unregisterBlock);
   const openPreview = useArtifactsStore((s) => s.openPreview);
+  const autoOpenArtifact = useArtifactsStore((s) => s.autoOpenArtifact);
+  const chatState = useCurrentChatState();
 
   const language = useMemo(() => {
     return className
@@ -62,6 +68,15 @@ export const CodeBlock = memo(function CodeBlock({
     });
     return () => unregisterBlock(blockId);
   }, [blockId, language, codeText, registerBlock, unregisterBlock]);
+
+  // Auto-open the Artifacts panel once an html/svg fence completes WHILE
+  // streaming, matching the Svelte ResponseMessage handleCodeUpdate behavior.
+  // Never auto-open on historical/reloaded messages.
+  useEffect(() => {
+    if (fenceClosed && canPreview && chatState === "streaming") {
+      autoOpenArtifact(codeText);
+    }
+  }, [fenceClosed, canPreview, codeText, chatState, autoOpenArtifact]);
 
   const handleCopy = useCallback(() => {
     if (!codeText) return;

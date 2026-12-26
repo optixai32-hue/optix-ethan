@@ -31,10 +31,11 @@ interface ArtifactsState {
   registerBlock: (block: RegisteredBlock) => void;
   unregisterBlock: (id: string) => void;
   openPreview: (code: string) => void;
+  autoOpenArtifact: (code: string) => void;
   closeArtifacts: () => void;
 }
 
-let sequence = 0;
+const autoOpenedCodes = new Set<string>();
 
 /** A fenced block is complete when its raw source ends with the closing ```. */
 export function isFenceClosed(raw = ""): boolean {
@@ -141,12 +142,26 @@ export const useArtifactsStore = create<ArtifactsState>((set) => ({
       };
     }),
 
-  openPreview: (code) =>
+  openPreview: (code) => {
+    autoOpenedCodes.add(code);
     set((state) => ({
       artifactCode: code,
       showArtifacts: true,
       contents: buildArtifactContents(state.registry),
-    })),
+    }));
+  },
+
+  /** Auto-open once per completed html/svg block while streaming (never reopen
+   *  the same block after the user closed the panel). */
+  autoOpenArtifact: (code) => {
+    if (!code.trim() || autoOpenedCodes.has(code)) return;
+    autoOpenedCodes.add(code);
+    set((state) => ({
+      artifactCode: code,
+      showArtifacts: true,
+      contents: buildArtifactContents(state.registry),
+    }));
+  },
 
   closeArtifacts: () => set({ showArtifacts: false, artifactCode: null }),
 }));
