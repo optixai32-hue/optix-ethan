@@ -11884,7 +11884,9 @@
       "google": {
         "label": "使用 Google 继续"
       },
-      "github": { "label": "使用 GitHub 继续" }
+      "github": {
+        "label": "使用 GitHub 继续"
+      }
     },
     "signup": {
       "cloudSignupHeading": {
@@ -12556,7 +12558,17 @@
         "copyButton": {
           "copiedLabel": "已复制！",
           "label": "复制"
-        }
+        },
+        "previewButton": {
+          "label": "预览"
+        },
+        "collapseButton": {
+          "label": "收起"
+        },
+        "expandButton": {
+          "label": "展开"
+        },
+        "collapsedLines": "隐藏 {COUNT} 行"
       },
       "customTool": {
         "authFailedStatus": {
@@ -12886,7 +12898,9 @@
           "researching": {
             "label": "正在研究"
           },
-          "searchingConnectors": { "label": "正在搜索连接器" },
+          "searchingConnectors": {
+            "label": "正在搜索连接器"
+          },
           "searchingWeb": {
             "label": "正在搜索网页"
           },
@@ -13735,6 +13749,13 @@
         "tone": "调整文本语气：{option}",
         "audience": "使文本适配受众：{option}"
       }
+    },
+    "artifacts": {
+      "title": "工件",
+      "previousVersion": "上一版本",
+      "nextVersion": "下一版本",
+      "download": "下载",
+      "close": "关闭"
     }
   },
   "common": {
@@ -16016,13 +16037,13 @@
           "label": "开始吧"
         },
         "title": "花点时间来完成设置吧。",
-      "quickActions": {
-        "write": "Écrire",
-        "learn": "Apprendre",
-        "code": "Coder",
-        "dailyLife": "Vie quotidienne",
-        "fromGmail": "Depuis Gmail"
-      }
+        "quickActions": {
+          "write": "Écrire",
+          "learn": "Apprendre",
+          "code": "Coder",
+          "dailyLife": "Vie quotidienne",
+          "fromGmail": "Depuis Gmail"
+        }
       }
     }
   },

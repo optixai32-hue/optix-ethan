@@ -11884,7 +11884,9 @@
       "google": {
         "label": "Google で続行"
       },
-      "github": { "label": "GitHubで続ける" }
+      "github": {
+        "label": "GitHubで続ける"
+      }
     },
     "signup": {
       "cloudSignupHeading": {
@@ -12556,7 +12558,17 @@
         "copyButton": {
           "copiedLabel": "コピーしました！",
           "label": "コピー"
-        }
+        },
+        "previewButton": {
+          "label": "プレビュー"
+        },
+        "collapseButton": {
+          "label": "折りたたむ"
+        },
+        "expandButton": {
+          "label": "展開"
+        },
+        "collapsedLines": "{COUNT} 行を非表示"
       },
       "customTool": {
         "authFailedStatus": {
@@ -12886,7 +12898,9 @@
           "researching": {
             "label": "リサーチ中"
           },
-          "searchingConnectors": { "label": "コネクタを検索中" },
+          "searchingConnectors": {
+            "label": "コネクタを検索中"
+          },
           "searchingWeb": {
             "label": "ウェブを検索中"
           },
@@ -13735,6 +13749,13 @@
         "tone": "テキストのトーンを調整：{option}",
         "audience": "テキストを読者に合わせる：{option}"
       }
+    },
+    "artifacts": {
+      "title": "アーティファクト",
+      "previousVersion": "前のバージョン",
+      "nextVersion": "次のバージョン",
+      "download": "ダウンロード",
+      "close": "閉じる"
     }
   },
   "common": {
@@ -16016,13 +16037,13 @@
           "label": "はじめる"
         },
         "title": "少しだけお時間をいただき、セットアップを行いましょう。",
-      "quickActions": {
-        "write": "Écrire",
-        "learn": "Apprendre",
-        "code": "Coder",
-        "dailyLife": "Vie quotidienne",
-        "fromGmail": "Depuis Gmail"
-      }
+        "quickActions": {
+          "write": "Écrire",
+          "learn": "Apprendre",
+          "code": "Coder",
+          "dailyLife": "Vie quotidienne",
+          "fromGmail": "Depuis Gmail"
+        }
       }
     }
   },

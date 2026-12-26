@@ -12558,7 +12558,17 @@
         "copyButton": {
           "copiedLabel": "Copied!",
           "label": "Copy"
-        }
+        },
+        "previewButton": {
+          "label": "Preview"
+        },
+        "collapseButton": {
+          "label": "Collapse"
+        },
+        "expandButton": {
+          "label": "Expand"
+        },
+        "collapsedLines": "{COUNT} hidden lines"
       },
       "customTool": {
         "authFailedStatus": {
@@ -13739,6 +13749,13 @@
         "tone": "Adjust the text tone: {option}",
         "audience": "Adapt the text for the audience: {option}"
       }
+    },
+    "artifacts": {
+      "title": "Artifacts",
+      "previousVersion": "Previous version",
+      "nextVersion": "Next version",
+      "download": "Download",
+      "close": "Close"
     }
   },
   "common": {
@@ -16020,13 +16037,13 @@
           "label": "Let's Go"
         },
         "title": "Let's take a moment to get you set up.",
-      "quickActions": {
-        "write": "Écrire",
-        "learn": "Apprendre",
-        "code": "Coder",
-        "dailyLife": "Vie quotidienne",
-        "fromGmail": "Depuis Gmail"
-      }
+        "quickActions": {
+          "write": "Écrire",
+          "learn": "Apprendre",
+          "code": "Coder",
+          "dailyLife": "Vie quotidienne",
+          "fromGmail": "Depuis Gmail"
+        }
       }
     }
   },

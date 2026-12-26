@@ -11884,7 +11884,9 @@
       "google": {
         "label": "Google로 계속하기"
       },
-      "github": { "label": "GitHub로 계속" }
+      "github": {
+        "label": "GitHub로 계속"
+      }
     },
     "signup": {
       "cloudSignupHeading": {
@@ -12556,7 +12558,17 @@
         "copyButton": {
           "copiedLabel": "복사됨!",
           "label": "복사"
-        }
+        },
+        "previewButton": {
+          "label": "미리보기"
+        },
+        "collapseButton": {
+          "label": "접기"
+        },
+        "expandButton": {
+          "label": "펼치기"
+        },
+        "collapsedLines": "{COUNT}줄 숨김"
       },
       "customTool": {
         "authFailedStatus": {
@@ -12886,7 +12898,9 @@
           "researching": {
             "label": "리서치 중"
           },
-          "searchingConnectors": { "label": "커넥터 검색 중" },
+          "searchingConnectors": {
+            "label": "커넥터 검색 중"
+          },
           "searchingWeb": {
             "label": "웹 검색 중"
           },
@@ -13735,6 +13749,13 @@
         "tone": "텍스트 톤 조정: {option}",
         "audience": "텍스트를 독자에 맞게 조정: {option}"
       }
+    },
+    "artifacts": {
+      "title": "아티팩트",
+      "previousVersion": "이전 버전",
+      "nextVersion": "다음 버전",
+      "download": "다운로드",
+      "close": "닫기"
     }
   },
   "common": {
@@ -16016,13 +16037,13 @@
           "label": "시작하기"
         },
         "title": "잠시 설정을 진행하겠습니다.",
-      "quickActions": {
-        "write": "Écrire",
-        "learn": "Apprendre",
-        "code": "Coder",
-        "dailyLife": "Vie quotidienne",
-        "fromGmail": "Depuis Gmail"
-      }
+        "quickActions": {
+          "write": "Écrire",
+          "learn": "Apprendre",
+          "code": "Coder",
+          "dailyLife": "Vie quotidienne",
+          "fromGmail": "Depuis Gmail"
+        }
       }
     }
   },

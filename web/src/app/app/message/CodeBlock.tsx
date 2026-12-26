@@ -1,8 +1,12 @@
 import { cn } from "@opal/utils";
 import Text from "@/refresh-components/texts/Text";
-import React, { useState, ReactNode, useCallback, useMemo, memo } from "react";
-import { SvgCheck, SvgCode, SvgCopy } from "@opal/icons";
+import React, { useState, ReactNode, useCallback, useEffect, useId, useMemo, useRef, memo } from "react";
+import { SvgCheck, SvgCode, SvgCopy, SvgEye, SvgChevronUp, SvgChevronDown } from "@opal/icons";
 import { useTranslations } from "next-intl";
+import {
+  isArtifactLang,
+  useArtifactsStore,
+} from "@/lib/artifacts/store";
 
 interface CodeBlockProps {
   className?: string;
@@ -16,6 +20,8 @@ const MemoizedCodeLine = memo(({ content }: { content: ReactNode }) => (
   <>{content}</>
 ));
 
+let blockSequence = 0;
+
 export const CodeBlock = memo(function CodeBlock({
   className = "",
   children,
@@ -25,6 +31,14 @@ export const CodeBlock = memo(function CodeBlock({
 }: CodeBlockProps) {
   const t = useTranslations("chat.messages");
   const [copied, setCopied] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const blockId = useId();
+  const seqRef = useRef<number | null>(null);
+  if (seqRef.current === null) seqRef.current = ++blockSequence;
+
+  const registerBlock = useArtifactsStore((s) => s.registerBlock);
+  const unregisterBlock = useArtifactsStore((s) => s.unregisterBlock);
+  const openPreview = useArtifactsStore((s) => s.openPreview);
 
   const language = useMemo(() => {
     return className
@@ -34,6 +48,21 @@ export const CodeBlock = memo(function CodeBlock({
       .join(" ");
   }, [className]);
 
+  const canPreview = useMemo(
+    () => isArtifactLang(language, codeText),
+    [language, codeText]
+  );
+
+  useEffect(() => {
+    registerBlock({
+      id: blockId,
+      lang: language,
+      code: codeText,
+      seq: seqRef.current ?? 0,
+    });
+    return () => unregisterBlock(blockId);
+  }, [blockId, language, codeText, registerBlock, unregisterBlock]);
+
   const handleCopy = useCallback(() => {
     if (!codeText) return;
     navigator.clipboard.writeText(codeText).then(() => {
@@ -42,27 +71,23 @@ export const CodeBlock = memo(function CodeBlock({
     });
   }, [codeText]);
 
-  const CopyButton = () => (
+  const HeaderButton = ({
+    label,
+    onClick,
+    children,
+  }: {
+    label: string;
+    onClick: () => void;
+    children: ReactNode;
+  }) => (
     <button
       type="button"
-      className="ms-auto cursor-pointer select-none"
-      onClick={handleCopy}
+      className="cursor-pointer select-none rounded-md px-1.5 py-0.5 hover:bg-background-tint-01"
+      title={label}
+      aria-label={label}
+      onClick={onClick}
     >
-      {copied ? (
-        <div className="flex items-center space-x-2">
-          <SvgCheck height={14} width={14} stroke="currentColor" />
-          <Text as="p" secondaryMono>
-            {t("codeBlock.copyButton.copiedLabel")}
-          </Text>
-        </div>
-      ) : (
-        <div className="flex items-center space-x-2">
-          <SvgCopy height={14} width={14} stroke="currentColor" />
-          <Text as="p" secondaryMono>
-            {t("codeBlock.copyButton.label")}
-          </Text>
-        </div>
-      )}
+      {children}
     </button>
   );
 
@@ -157,13 +182,67 @@ export const CodeBlock = memo(function CodeBlock({
                 height={12}
                 width={12}
                 stroke="currentColor"
-                className="my-auto"
+                className="my-auto shrink-0"
               />
               <Text secondaryMono>{language}</Text>
-              {codeText && <CopyButton />}
+              <div className="ms-auto flex items-center gap-1">
+                <HeaderButton
+                  label={collapsed ? t("codeBlock.expandButton.label") : t("codeBlock.collapseButton.label")}
+                  onClick={() => setCollapsed((v) => !v)}
+                >
+                  <span className="flex items-center gap-1">
+                    {collapsed ? (
+                      <SvgChevronDown height={13} width={13} stroke="currentColor" />
+                    ) : (
+                      <SvgChevronUp height={13} width={13} stroke="currentColor" />
+                    )}
+                    <Text secondaryMono>
+                      {collapsed
+                        ? t("codeBlock.expandButton.label")
+                        : t("codeBlock.collapseButton.label")}
+                    </Text>
+                  </span>
+                </HeaderButton>
+                {canPreview && (
+                  <HeaderButton
+                    label={t("codeBlock.previewButton.label")}
+                    onClick={() => openPreview(codeText)}
+                  >
+                    <span className="flex items-center gap-1">
+                      <SvgEye height={13} width={13} stroke="currentColor" />
+                      <Text secondaryMono>{t("codeBlock.previewButton.label")}</Text>
+                    </span>
+                  </HeaderButton>
+                )}
+                {codeText && (
+                  <HeaderButton
+                    label={copied ? t("codeBlock.copyButton.copiedLabel") : t("codeBlock.copyButton.label")}
+                    onClick={handleCopy}
+                  >
+                    <span className="flex items-center gap-1">
+                      {copied ? (
+                        <SvgCheck height={14} width={14} stroke="currentColor" />
+                      ) : (
+                        <SvgCopy height={14} width={14} stroke="currentColor" />
+                      )}
+                      <Text secondaryMono>
+                        {copied
+                          ? t("codeBlock.copyButton.copiedLabel")
+                          : t("codeBlock.copyButton.label")}
+                      </Text>
+                    </span>
+                  </HeaderButton>
+                )}
+              </div>
             </div>
           )}
-          <CodeContent />
+          {collapsed ? (
+            <div className="px-3 py-2 text-xs text-text-03 italic">
+              {t("codeBlock.collapsedLines", { COUNT: codeText.split("\n").length })}
+            </div>
+          ) : (
+            <CodeContent />
+          )}
         </div>
       ) : (
         <CodeContent />

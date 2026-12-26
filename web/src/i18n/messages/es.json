@@ -11884,7 +11884,9 @@
       "google": {
         "label": "Continuar con Google"
       },
-      "github": { "label": "Continuar con GitHub" }
+      "github": {
+        "label": "Continuar con GitHub"
+      }
     },
     "signup": {
       "cloudSignupHeading": {
@@ -12556,7 +12558,17 @@
         "copyButton": {
           "copiedLabel": "¡Copiado!",
           "label": "Copiar"
-        }
+        },
+        "previewButton": {
+          "label": "Vista previa"
+        },
+        "collapseButton": {
+          "label": "Contraer"
+        },
+        "expandButton": {
+          "label": "Expandir"
+        },
+        "collapsedLines": "{COUNT} líneas ocultas"
       },
       "customTool": {
         "authFailedStatus": {
@@ -12886,7 +12898,9 @@
           "researching": {
             "label": "Investigando"
           },
-          "searchingConnectors": { "label": "Buscando conectores" },
+          "searchingConnectors": {
+            "label": "Buscando conectores"
+          },
           "searchingWeb": {
             "label": "Buscando en la web"
           },
@@ -13735,6 +13749,13 @@
         "tone": "Ajustar el tono del texto: {option}",
         "audience": "Adaptar el texto a la audiencia: {option}"
       }
+    },
+    "artifacts": {
+      "title": "Artefactos",
+      "previousVersion": "Versión anterior",
+      "nextVersion": "Versión siguiente",
+      "download": "Descargar",
+      "close": "Cerrar"
     }
   },
   "common": {
@@ -16016,13 +16037,13 @@
           "label": "Vamos allá"
         },
         "title": "Vamos a dedicar un momento a configurarlo todo.",
-      "quickActions": {
-        "write": "Écrire",
-        "learn": "Apprendre",
-        "code": "Coder",
-        "dailyLife": "Vie quotidienne",
-        "fromGmail": "Depuis Gmail"
-      }
+        "quickActions": {
+          "write": "Écrire",
+          "learn": "Apprendre",
+          "code": "Coder",
+          "dailyLife": "Vie quotidienne",
+          "fromGmail": "Depuis Gmail"
+        }
       }
     }
   },

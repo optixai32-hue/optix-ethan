@@ -11884,7 +11884,9 @@
       "google": {
         "label": "Mit Google fortfahren"
       },
-      "github": { "label": "Mit GitHub fortfahren" }
+      "github": {
+        "label": "Mit GitHub fortfahren"
+      }
     },
     "signup": {
       "cloudSignupHeading": {
@@ -12556,7 +12558,17 @@
         "copyButton": {
           "copiedLabel": "Kopiert!",
           "label": "Kopieren"
-        }
+        },
+        "previewButton": {
+          "label": "Vorschau"
+        },
+        "collapseButton": {
+          "label": "Einklappen"
+        },
+        "expandButton": {
+          "label": "Ausklappen"
+        },
+        "collapsedLines": "{COUNT} versteckte Zeilen"
       },
       "customTool": {
         "authFailedStatus": {
@@ -12886,7 +12898,9 @@
           "researching": {
             "label": "Recherchiert"
           },
-          "searchingConnectors": { "label": "Suche nach Connectors" },
+          "searchingConnectors": {
+            "label": "Suche nach Connectors"
+          },
           "searchingWeb": {
             "label": "Durchsucht das Web"
           },
@@ -13735,6 +13749,13 @@
         "tone": "Die Tonalität des Textes anpassen: {option}",
         "audience": "Den Text an das Publikum anpassen: {option}"
       }
+    },
+    "artifacts": {
+      "title": "Artefakte",
+      "previousVersion": "Vorherige Version",
+      "nextVersion": "Nächste Version",
+      "download": "Herunterladen",
+      "close": "Schließen"
     }
   },
   "common": {
@@ -16016,13 +16037,13 @@
           "label": "Los geht’s"
         },
         "title": "Nehmen wir uns einen Moment Zeit für die Einrichtung.",
-      "quickActions": {
-        "write": "Écrire",
-        "learn": "Apprendre",
-        "code": "Coder",
-        "dailyLife": "Vie quotidienne",
-        "fromGmail": "Depuis Gmail"
-      }
+        "quickActions": {
+          "write": "Écrire",
+          "learn": "Apprendre",
+          "code": "Coder",
+          "dailyLife": "Vie quotidienne",
+          "fromGmail": "Depuis Gmail"
+        }
       }
     }
   },

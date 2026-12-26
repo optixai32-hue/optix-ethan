@@ -11884,7 +11884,9 @@
       "google": {
         "label": "Continuer avec Google"
       },
-      "github": { "label": "Continuer avec GitHub" }
+      "github": {
+        "label": "Continuer avec GitHub"
+      }
     },
     "signup": {
       "cloudSignupHeading": {
@@ -12556,7 +12558,17 @@
         "copyButton": {
           "copiedLabel": "Copié !",
           "label": "Copier"
-        }
+        },
+        "previewButton": {
+          "label": "Aperçu"
+        },
+        "collapseButton": {
+          "label": "Réduire"
+        },
+        "expandButton": {
+          "label": "Développer"
+        },
+        "collapsedLines": "{COUNT} lignes masquées"
       },
       "customTool": {
         "authFailedStatus": {
@@ -13737,6 +13749,13 @@
         "tone": "Ajuster la tonalité du texte : {option}",
         "audience": "Adapter le texte au public : {option}"
       }
+    },
+    "artifacts": {
+      "title": "Artefacts",
+      "previousVersion": "Version précédente",
+      "nextVersion": "Version suivante",
+      "download": "Télécharger",
+      "close": "Fermer"
     }
   },
   "common": {
@@ -16018,13 +16037,13 @@
           "label": "C'est parti"
         },
         "title": "Prenons un moment pour vous configurer.",
-      "quickActions": {
-        "write": "Écrire",
-        "learn": "Apprendre",
-        "code": "Coder",
-        "dailyLife": "Vie quotidienne",
-        "fromGmail": "Depuis Gmail"
-      }
+        "quickActions": {
+          "write": "Écrire",
+          "learn": "Apprendre",
+          "code": "Coder",
+          "dailyLife": "Vie quotidienne",
+          "fromGmail": "Depuis Gmail"
+        }
       }
     }
   },

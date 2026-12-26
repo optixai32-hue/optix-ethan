@@ -11884,7 +11884,9 @@
       "google": {
         "label": "المتابعة باستخدام Google"
       },
-      "github": { "label": "المتابعة باستخدام GitHub" }
+      "github": {
+        "label": "المتابعة باستخدام GitHub"
+      }
     },
     "signup": {
       "cloudSignupHeading": {
@@ -12556,7 +12558,17 @@
         "copyButton": {
           "copiedLabel": "تم النسخ!",
           "label": "نسخ"
-        }
+        },
+        "previewButton": {
+          "label": "معاينة"
+        },
+        "collapseButton": {
+          "label": "طي"
+        },
+        "expandButton": {
+          "label": "توسيع"
+        },
+        "collapsedLines": "{COUNT} أسطر مخفية"
       },
       "customTool": {
         "authFailedStatus": {
@@ -12886,7 +12898,9 @@
           "researching": {
             "label": "جارٍ البحث"
           },
-          "searchingConnectors": { "label": "جارٍ البحث عن الموصلات" },
+          "searchingConnectors": {
+            "label": "جارٍ البحث عن الموصلات"
+          },
           "searchingWeb": {
             "label": "جارٍ البحث في الويب"
           },
@@ -13735,6 +13749,13 @@
         "tone": "ضبط نبرة النص: {option}",
         "audience": "تكييف النص مع الجمهور: {option}"
       }
+    },
+    "artifacts": {
+      "title": "القطع الأثرية",
+      "previousVersion": "الإصدار السابق",
+      "nextVersion": "الإصدار التالي",
+      "download": "تنزيل",
+      "close": "إغلاق"
     }
   },
   "common": {
@@ -16016,13 +16037,13 @@
           "label": "هيا بنا"
         },
         "title": "لنأخذ لحظة لإعدادك.",
-      "quickActions": {
-        "write": "Écrire",
-        "learn": "Apprendre",
-        "code": "Coder",
-        "dailyLife": "Vie quotidienne",
-        "fromGmail": "Depuis Gmail"
-      }
+        "quickActions": {
+          "write": "Écrire",
+          "learn": "Apprendre",
+          "code": "Coder",
+          "dailyLife": "Vie quotidienne",
+          "fromGmail": "Depuis Gmail"
+        }
       }
     }
   },
