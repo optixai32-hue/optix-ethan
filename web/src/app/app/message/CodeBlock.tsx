@@ -69,11 +69,17 @@ export const CodeBlock = memo(function CodeBlock({
     return () => unregisterBlock(blockId);
   }, [blockId, language, codeText, registerBlock, unregisterBlock]);
 
-  // Auto-open the Artifacts panel once an html/svg fence completes WHILE
-  // streaming, matching the Svelte ResponseMessage handleCodeUpdate behavior.
-  // Never auto-open on historical/reloaded messages.
+  // Auto-open the Artifacts panel once an html/svg fence completes during a
+  // live response. Use "was seen open then closed" instead of gating on
+  // chatState === "streaming": chatState flips back to "input" before the
+  // final markdown re-render, which made the gate miss the closing fence.
+  const sawOpenFenceRef = useRef(false);
   useEffect(() => {
-    if (fenceClosed && canPreview && chatState === "streaming") {
+    if (!fenceClosed) {
+      sawOpenFenceRef.current = true;
+      return;
+    }
+    if (canPreview && (sawOpenFenceRef.current || chatState === "streaming")) {
       autoOpenArtifact(codeText);
     }
   }, [fenceClosed, canPreview, codeText, chatState, autoOpenArtifact]);
