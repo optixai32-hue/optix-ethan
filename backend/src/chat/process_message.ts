@@ -1338,6 +1338,11 @@ export async function processMessage(
               citationsMap[String(c.citation_number)] = c.document_id;
             }
 
+            // Emit the terminal packet BEFORE persisting the raw packet list:
+            // otherwise a reloaded session has no `stop` packet, so the client
+            // thinks the turn is still streaming and re-plays the typewriter.
+            emitter.stop(0);
+
             // Persist the response + citations (chat/persistence.py) + the raw
             // packet list so a reloaded session replays the exact timeline
             // (Thinking -> Web Search -> Thinking -> answer -> Done).
@@ -1381,7 +1386,6 @@ export async function processMessage(
                 error: null,
               }) + "\n",
             );
-            emitter.stop(0);
             return;
           }
           // Loop exhausted: the model kept calling tools until the cap.

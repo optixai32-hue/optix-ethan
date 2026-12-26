@@ -808,6 +808,32 @@ chatRoutes.get("/get-chat-session/:id", async (c) => {
   // builder the live stream used. Rows without stored packets (legacy /
   // user messages) fall back to the reduced form: message_start +
   // message_delta + section_end (create_message_packets, session_loading.py:78).
+  const defaultPlacement = {
+    turn_index: 1,
+    tab_index: 0,
+    sub_turn_index: null,
+    model_index: null,
+  };
+
+  // Historical rows saved before the terminal `stop` packet was persisted have
+  // no stop frame. Without one the client derives stopPacketSeen=false and
+  // re-plays the typewriter streaming animation on every page refresh.
+  const ensureTerminalStop = (
+    frames: Array<Record<string, unknown>>,
+    placement: Record<string, unknown>,
+  ) => {
+    const hasStop = frames.some(
+      (frame) => (frame.obj as { type?: string } | undefined)?.type === "stop",
+    );
+    if (!hasStop) {
+      frames.push({
+        placement: { ...placement },
+        obj: { type: "stop", stop_reason: null },
+      });
+    }
+    return frames;
+  };
+
   const packetLists: Array<Array<Record<string, unknown>>> = [];
   for (const row of msgRows.rows) {
     if (row.role !== "assistant") continue;
@@ -826,34 +852,37 @@ chatRoutes.get("/get-chat-session/:id", async (c) => {
         }
       }
       if (frames.length > 0) {
-        packetLists.push(frames);
+        const last = frames[frames.length - 1];
+        const placement =
+          (last?.placement as Record<string, unknown> | undefined) ??
+          defaultPlacement;
+        packetLists.push(ensureTerminalStop(frames, placement));
         continue;
       }
     }
-    const placement = {
-      turn_index: 1,
-      tab_index: 0,
-      sub_turn_index: null,
-      model_index: null,
-    };
-    packetLists.push([
-      {
-        placement: { ...placement },
-        obj: {
-          type: "message_start",
-          final_documents: null,
-          pre_answer_processing_seconds: null,
-        },
-      },
-      {
-        placement: { ...placement },
-        obj: { type: "message_delta", content: row.message ?? "" },
-      },
-      {
-        placement: { ...placement },
-        obj: { type: "section_end" },
-      },
-    ]);
+    packetLists.push(
+      ensureTerminalStop(
+        [
+          {
+            placement: { ...defaultPlacement },
+            obj: {
+              type: "message_start",
+              final_documents: null,
+              pre_answer_processing_seconds: null,
+            },
+          },
+          {
+            placement: { ...defaultPlacement },
+            obj: { type: "message_delta", content: row.message ?? "" },
+          },
+          {
+            placement: { ...defaultPlacement },
+            obj: { type: "section_end" },
+          },
+        ],
+        defaultPlacement,
+      ),
+    );
   }
 
   const personaName = await queryOne<{ name: string | null }>(
