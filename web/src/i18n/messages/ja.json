@@ -13755,7 +13755,8 @@
       "previousVersion": "前のバージョン",
       "nextVersion": "次のバージョン",
       "download": "ダウンロード",
-      "close": "閉じる"
+      "close": "閉じる",
+      "resize": "ドラッグしてサイズ変更（ダブルクリックでリセット）"
     }
   },
   "common": {

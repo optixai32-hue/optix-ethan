@@ -1,12 +1,18 @@
 "use client";
 
 /** Right-hand Artifacts panel — iframe sandbox / SVG preview of html & svg
- *  fenced code blocks, with version navigation across the conversation.
+ *  fenced code blocks, with version navigation and a draggable resize handle.
  *  Next.js port of the Svelte Artifacts.svelte + Code.svelte preview flow. */
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { SvgX, SvgDownload, SvgChevronLeft, SvgChevronRight } from "@opal/icons";
 import { useArtifactsStore } from "@/lib/artifacts/store";
+
+const WIDTH_STORAGE_KEY = "nelth-artifacts-panel-width";
+const DEFAULT_WIDTH = 560;
+const MIN_WIDTH = 300;
+/** Keep at least this much room for the chat column. */
+const CHAT_MIN_WIDTH = 360;
 
 export function ArtifactsPanel() {
   const t = useTranslations("chat.artifacts");
@@ -15,6 +21,57 @@ export function ArtifactsPanel() {
   const contents = useArtifactsStore((s) => s.contents);
   const closeArtifacts = useArtifactsStore((s) => s.closeArtifacts);
   const [manualIndex, setManualIndex] = useState<number | null>(null);
+
+  const [width, setWidth] = useState<number>(DEFAULT_WIDTH);
+  const widthRef = useRef<number>(DEFAULT_WIDTH);
+  const draggingRef = useRef(false);
+
+  useEffect(() => {
+    try {
+      const saved = Number(window.localStorage.getItem(WIDTH_STORAGE_KEY));
+      if (Number.isFinite(saved) && saved >= MIN_WIDTH) {
+        setWidth(saved);
+        widthRef.current = saved;
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const applyWidth = (next: number) => {
+    const max = Math.max(MIN_WIDTH, window.innerWidth - CHAT_MIN_WIDTH);
+    const clamped = Math.min(max, Math.max(MIN_WIDTH, Math.round(next)));
+    widthRef.current = clamped;
+    setWidth(clamped);
+  };
+
+  const onResizeStart = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    draggingRef.current = true;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    document.body.style.userSelect = "none";
+    document.body.style.cursor = "col-resize";
+  };
+
+  const onResizeMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!draggingRef.current) return;
+    applyWidth(window.innerWidth - e.clientX);
+  };
+
+  const onResizeEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!draggingRef.current) return;
+    draggingRef.current = false;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    document.body.style.userSelect = "";
+    document.body.style.cursor = "";
+    try {
+      window.localStorage.setItem(WIDTH_STORAGE_KEY, String(widthRef.current));
+    } catch {
+      /* ignore */
+    }
+  };
 
   const focusedIndex = useMemo(() => {
     if (manualIndex !== null && manualIndex >= 0 && manualIndex < contents.length) {
@@ -49,10 +106,27 @@ export function ArtifactsPanel() {
 
   return (
     <div
-      className="flex h-full w-[min(560px,48vw)] flex-col border-s border-border-01 bg-background-neutral-00"
+      className="relative flex h-full shrink-0 flex-col border-s border-border-01 bg-background-neutral-00"
+      style={{ width: `${width}px` }}
       role="dialog"
       aria-label={t("title")}
     >
+      {/* Draggable resize handle on the left edge (double-click to reset). */}
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={t("resize")}
+        title={t("resize")}
+        onPointerDown={onResizeStart}
+        onPointerMove={onResizeMove}
+        onPointerUp={onResizeEnd}
+        onPointerCancel={onResizeEnd}
+        onDoubleClick={() => applyWidth(DEFAULT_WIDTH)}
+        className="group absolute inset-y-0 start-[-3px] z-20 flex w-[7px] cursor-col-resize items-center justify-center touch-none"
+      >
+        <span className="h-full w-[2px] bg-transparent transition-colors group-hover:bg-action-selection-00 group-active:bg-action-selection-00" />
+      </div>
+
       <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border-01 px-3">
         <span className="min-w-0 flex-1 truncate text-sm font-semibold text-text-05">
           {t("title")} · {active.label}

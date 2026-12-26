@@ -13755,7 +13755,8 @@
       "previousVersion": "Vorherige Version",
       "nextVersion": "Nächste Version",
       "download": "Herunterladen",
-      "close": "Schließen"
+      "close": "Schließen",
+      "resize": "Ziehen zum Größenändern (Doppelklick zum Zurücksetzen)"
     }
   },
   "common": {

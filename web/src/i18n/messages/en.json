@@ -13755,7 +13755,8 @@
       "previousVersion": "Previous version",
       "nextVersion": "Next version",
       "download": "Download",
-      "close": "Close"
+      "close": "Close",
+      "resize": "Drag to resize the artifacts panel (double-click to reset)"
     }
   },
   "common": {

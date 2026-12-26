@@ -13755,7 +13755,8 @@
       "previousVersion": "이전 버전",
       "nextVersion": "다음 버전",
       "download": "다운로드",
-      "close": "닫기"
+      "close": "닫기",
+      "resize": "드래그하여 크기 조절 (더블 클릭으로 초기화)"
     }
   },
   "common": {
