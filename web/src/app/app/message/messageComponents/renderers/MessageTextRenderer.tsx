@@ -462,13 +462,24 @@ export const MessageTextRenderer: MessageRenderer<
         </ScrollableTable>
       ),
       code: ({ node, className, children }) => {
-        const codeText = extractCodeText(
-          node,
-          processedContentRef.current,
-          children
-        );
+        const content = processedContentRef.current;
+        const codeText = extractCodeText(node, content, children);
+        const startOffset = node?.position?.start?.offset;
+        const endOffset = node?.position?.end?.offset;
+        const rawFence =
+          startOffset != null && endOffset != null
+            ? content.slice(startOffset, endOffset)
+            : "";
+        const tail = endOffset != null ? content.slice(endOffset) : "";
+        const fenceClosed =
+          /(?:^|\n)```[ \t]*$/.test(rawFence.trimEnd()) ||
+          /^[ \t]*```[ \t]*(?:\n|$)/.test(tail);
         return (
-          <CodeBlock className={className} codeText={codeText}>
+          <CodeBlock
+            className={className}
+            codeText={codeText}
+            fenceClosed={fenceClosed}
+          >
             {children}
           </CodeBlock>
         );
