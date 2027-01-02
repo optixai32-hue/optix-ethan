@@ -870,56 +870,57 @@ export default function AppPage({ firstMessage }: ChatPageProps) {
 
       <FederatedOAuthModal />
 
-      {retrievalEnabled &&
-        (isMobile ? (
-          documentSidebarVisible && (
-            <Modal
-              open
-              onOpenChange={() => updateCurrentDocumentSidebarVisible(false)}
-            >
-              <Modal.Content>
-                <Modal.Header
-                  icon={SvgFileText}
-                  title={t("sourcesModal.title")}
-                  onClose={() => updateCurrentDocumentSidebarVisible(false)}
-                />
-                <Modal.Body>
-                  {/* IMPORTANT: this is a memoized component, and it's very important
+      {retrievalEnabled && isMobile && documentSidebarVisible && (
+        <Modal
+          open
+          onOpenChange={() => updateCurrentDocumentSidebarVisible(false)}
+        >
+          <Modal.Content>
+            <Modal.Header
+              icon={SvgFileText}
+              title={t("sourcesModal.title")}
+              onClose={() => updateCurrentDocumentSidebarVisible(false)}
+            />
+            <Modal.Body>
+              {/* IMPORTANT: this is a memoized component, and it's very important
                 for performance reasons that this stays true. MAKE SURE that all function
                 props are wrapped in useCallback. */}
-                  <DocumentsSidebar
-                    setPresentingDocument={setPresentingDocument}
-                    modal
-                    closeSidebar={handleMobileDocumentSidebarClose}
-                    selectedDocuments={selectedDocuments}
-                  />
-                </Modal.Body>
-              </Modal.Content>
-            </Modal>
-          )
-        ) : (
-          <RootLayout.RightPanel>
-            <div
-              className={cn(
-                "overflow-hidden transition-all duration-300 ease-in-out h-full",
-                documentSidebarVisible ? "w-100" : "w-0"
-              )}
-            >
               <DocumentsSidebar
                 setPresentingDocument={setPresentingDocument}
-                modal={false}
-                closeSidebar={handleDesktopDocumentSidebarClose}
+                modal
+                closeSidebar={handleMobileDocumentSidebarClose}
                 selectedDocuments={selectedDocuments}
               />
-            </div>
-          </RootLayout.RightPanel>
-        ))}
+            </Modal.Body>
+          </Modal.Content>
+        </Modal>
+      )}
 
-      {/* Code-preview artifacts sit in the real right-panel slot so they push
-          the chat column instead of covering the conversation. */}
-      <RootLayout.RightPanel>
-        <ArtifactsPanel />
-      </RootLayout.RightPanel>
+      {/* ONE RightPanel slot shared by the citations sidebar and the code
+          artifacts panel. Two RootLayout.RightPanel instances overwrite each
+          other's slot, which previously blocked the citations panel. */}
+      {!isMobile && (
+        <RootLayout.RightPanel>
+          <div className="flex h-full flex-row">
+            {retrievalEnabled && (
+              <div
+                className={cn(
+                  "overflow-hidden transition-all duration-300 ease-in-out h-full",
+                  documentSidebarVisible ? "w-100" : "w-0"
+                )}
+              >
+                <DocumentsSidebar
+                  setPresentingDocument={setPresentingDocument}
+                  modal={false}
+                  closeSidebar={handleDesktopDocumentSidebarClose}
+                  selectedDocuments={selectedDocuments}
+                />
+              </div>
+            )}
+            <ArtifactsPanel />
+          </div>
+        </RootLayout.RightPanel>
+      )}
 
       <div className="w-full h-full overflow-hidden">
         {/* noPaste: the input bar already uploads pasted files itself. Without
