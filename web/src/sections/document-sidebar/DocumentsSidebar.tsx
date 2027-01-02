@@ -138,8 +138,25 @@ const DocumentsSidebar = memo(
     );
     const selectedDocumentIds =
       selectedDocuments?.map((document) => document.document_id) || [];
-    const currentDocuments = selectedMessage.documents || null;
-    const dedupedDocuments = removeDuplicateDocs(currentDocuments || []);
+    // Citations come from the packets (getCitations above), and the document
+    // metadata they point to is carried by search/fetch document packets.
+    // `selectedMessage.documents` is null on reloaded sessions, so always
+    // merge in the packet documents — otherwise the panel opens blank.
+    const packetDocuments = new Map<string, OnyxDocument>();
+    for (const packet of selectedMessage?.packets ?? []) {
+      const obj = packet?.obj as
+        | { documents?: OnyxDocument[] }
+        | undefined;
+      if (!Array.isArray(obj?.documents)) continue;
+      for (const doc of obj.documents) {
+        if (doc.document_id) packetDocuments.set(doc.document_id, doc);
+      }
+    }
+    const currentDocuments = [
+      ...(selectedMessage.documents ?? []),
+      ...Array.from(packetDocuments.values()),
+    ];
+    const dedupedDocuments = removeDuplicateDocs(currentDocuments);
     const citedDocuments = dedupedDocuments
       .filter(
         (doc) =>

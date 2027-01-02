@@ -779,6 +779,25 @@ chatRoutes.get("/get-chat-session/:id", async (c) => {
     [sessionId, limit],
   );
 
+  /** Recover cited/search documents from the persisted packet list so the
+   *  citations sidebar is populated after a page reload. */
+  const docsFromPackets = (packets: unknown): Array<Record<string, unknown>> => {
+    if (!Array.isArray(packets)) return [];
+    const docs = new Map<string, Record<string, unknown>>();
+    for (const raw of packets) {
+      const obj = (raw as { obj?: { type?: string; documents?: unknown } } | null)?.obj;
+      if (!obj || !Array.isArray(obj.documents)) continue;
+      for (const doc of obj.documents) {
+        if (doc && typeof doc === "object") {
+          const record = doc as Record<string, unknown>;
+          const id = record.document_id;
+          if (typeof id === "string" && id) docs.set(id, record);
+        }
+      }
+    }
+    return [...docs.values()];
+  };
+
   const messages = msgRows.rows.map((row, idx, all) => ({
     chat_session_id: sessionId,
     message_id: row.id,
@@ -789,7 +808,7 @@ chatRoutes.get("/get-chat-session/:id", async (c) => {
     // MessageType enum values (configs/constants.py:414, OpenAI standards):
     // "user" / "assistant" — the DB role column stores exactly these.
     message_type: row.role,
-    context_docs: null,
+    context_docs: row.role === "assistant" ? docsFromPackets(row.packets) : null,
     citations: (row.citations as Record<string, string> | null) ?? null,
     time_sent: new Date(row.created_at).toISOString(),
     files: Array.isArray(row.files) ? row.files : [],
